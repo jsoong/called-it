@@ -114,7 +114,7 @@ depends_on = ["T07", "H04"]
 wait_for = ["H02"]
 wait_until = "2026-12-17T23:00:00-05:00"
 tools_extra = "WebFetch,WebSearch"
-due = "2026-12-18T03:00:00-05:00"      # after the Linq bot (T12) and web round (T10); reveals say "no forecast" until then
+due = "2026-12-18T00:30:00-05:00"      # after the Linq bot (T12) and web round (T10); reveals say "no forecast" until then
 
 [[task]]
 id = "T09"
@@ -134,7 +134,7 @@ complexity = "medium"
 est_min = 50
 depends_on = ["T07", "T09"]
 post_deploy = [{ method = "GET", path = "/live", expect_status = 200 }]
-due = "2026-12-18T01:00:00-05:00"
+due = "2026-12-18T02:30:00-05:00"
 
 [[task]]
 id = "T11"
