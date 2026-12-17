@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Proof{% endblock %}
+{% block banner %}{% include "partials/building_banner.html" %}{% endblock %}
+{% block content %}
+<h1>Proof</h1>
+<p class="lede">Receipts for what runs behind the game, drawn from live logs as each part ships. Nothing here is typed in by hand.</p>
+
+<div class="card">
+  <h2 style="margin-top:0">Texting craft</h2>
+  <p>The iMessage and SMS features the text game uses (typing indicator, reactions, contact card), each with a note on where you'll see it. Arrives with text play in v2.</p>
+</div>
+<div class="card">
+  <h2 style="margin-top:0">Live text feed, anonymized</h2>
+  <p>Recent game messages with names and numbers removed, so you can watch rounds being played and settled.</p>
+</div>
+<div class="card">
+  <h2 style="margin-top:0">Open-weight AI forecasters</h2>
+  <p>The open-weight models we ask for a probability on every question: model IDs, how many calls, typical latency, and one full sample request and response.</p>
+</div>
+{% endblock %}

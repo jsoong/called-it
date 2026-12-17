@@ -1,0 +1,68 @@
+/* Base styles that keep every page legible even if the Tailwind CDN is slow or blocked.
+   Unlayered, so they sit above Tailwind's preflight; Tailwind utility classes are still available. */
+:root {
+  --ink: #0f172a;
+  --muted: #334155;
+  --paper: #f8fafc;
+  --card: #ffffff;
+  --line: #cbd5e1;
+  --accent: #1d4ed8;
+  --accent-ink: #ffffff;
+  --live: #b91c1c;
+  --replay: #6d28d9;
+  --note: #92400e;
+  --note-bg: #fef3c7;
+}
+
+html { font-size: 18px; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--paper);
+}
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.wrap { max-width: 56rem; margin: 0 auto; padding: 0 1.25rem; }
+
+.site-header { background: var(--ink); color: #fff; }
+.site-header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding-top: 0.9rem; padding-bottom: 0.9rem; }
+.brand { color: #fff; font-weight: 800; font-size: 1.35rem; text-decoration: none; letter-spacing: 0.01em; }
+.nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none; }
+.nav a { color: #e2e8f0; text-decoration: none; padding: 0.2rem 0; border-bottom: 3px solid transparent; }
+.nav a:hover { color: #fff; }
+.nav a[aria-current="page"] { color: #fff; border-bottom-color: #60a5fa; font-weight: 700; }
+
+.banner { font-weight: 700; padding: 0.6rem 0; }
+.banner-note { background: var(--note-bg); color: var(--note); }
+.banner-live { background: var(--live); color: #fff; }
+.banner-replay { background: var(--replay); color: #fff; }
+
+main { padding: 2rem 0 3rem; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 0.75rem; }
+h2 { font-size: 1.4rem; line-height: 1.3; margin: 2rem 0 0.6rem; }
+h3 { font-size: 1.15rem; margin: 1.2rem 0 0.4rem; }
+p, ul, ol { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.4rem; }
+li { margin: 0.3rem 0; }
+.lede { font-size: 1.25rem; color: var(--muted); }
+.muted { color: var(--muted); }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 0.75rem; padding: 1.25rem 1.4rem; margin: 1.25rem 0; }
+.card > :last-child { margin-bottom: 0; }
+.pill { display: inline-block; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+        background: #e0e7ff; color: #3730a3; border-radius: 999px; padding: 0.1rem 0.7rem; }
+.steps { counter-reset: step; list-style: none; padding-left: 0; }
+.steps li { counter-increment: step; position: relative; padding-left: 2.4rem; margin: 0.7rem 0; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 0.05rem; width: 1.7rem; height: 1.7rem;
+                    border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 700;
+                    display: flex; align-items: center; justify-content: center; font-size: 0.95rem; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.grid-2 .card { margin: 0; }
+
+.site-footer { border-top: 1px solid var(--line); background: #fff; color: var(--muted); font-size: 1rem; }
+.site-footer .wrap { padding-top: 1.25rem; padding-bottom: 1.5rem; }
+.site-footer p { margin: 0 0 0.4rem; }

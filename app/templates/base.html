@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Called It{% endblock %} · Called It</title>
+  <meta name="description" content="Forecast today's weather against weather models and open-weight AI. Play on the web, no login.">
+  <link rel="stylesheet" href="/static/site.css">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">Called It</a>
+      <nav aria-label="Main">
+        <ul class="nav">
+          {% for href, label in nav %}
+          <li><a href="{{ href }}"{% if path == href %} aria-current="page"{% endif %}>{{ label }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  {% block banner %}{% endblock %}
+
+  <main>
+    <div class="wrap">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>
+        Weather data:
+        <a href="https://open-meteo.com/">Open-Meteo</a>
+        (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>),
+        <a href="https://www.weather.gov/">NOAA / National Weather Service</a> and the
+        <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>.
+        Official readings decide every score.
+      </p>
+      <p>
+        <a href="/about">How it works and what's real</a>
+        · <a href="/changelog">Changelog</a>
+        {% if github_repo_url %}· <a href="{{ github_repo_url }}">Source code</a>{% endif %}
+        · Version {{ site_version }}
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
