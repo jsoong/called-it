@@ -108,6 +108,7 @@ def make_templates(settings: Settings, version_info: dict[str, str]) -> Jinja2Te
         clock=formatting.clock_label,
         when=formatting.when_label,
         targetday=formatting.target_day_label,
+        ago=formatting.ago_label,
     )
     return templates
 

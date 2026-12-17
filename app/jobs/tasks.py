@@ -18,6 +18,10 @@ T09 jobs:
   a source failed, a question is late, or the ACIS fallback settled something in the last hour (OPS-3, D-024).
 - `flush_held_messages` (5 min): outside `SMS_QUIET_HOURS`, send held/pending settlement texts with their stored
   idempotency keys. Fails when a send failed.
+
+T16 job:
+- `alerts_check` (5 min): any registered job whose latest finished run failed 2+ times in a row → a ≤ 10-line post to
+  `ALERT_WEBHOOK_URL`, at most once per job per hour (`app/ops/alerts.py`, OPS-3). Fails when a post failed.
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ from datetime import timedelta
 
 from app.data.inputs import refresh_inputs
 from app.jobs.scheduler import HEARTBEAT_EVERY, JobContext, JobRegistry
+from app.ops import alerts
 from app.services import notify, settlement, slate
 
 log = logging.getLogger(__name__)
@@ -40,6 +45,7 @@ REFRESH_FORECASTS_FIRST_RUN = timedelta(seconds=30)
 ROLL_SLATE_EVERY = timedelta(minutes=5)
 SETTLE_DAILY_EVERY = timedelta(minutes=15)
 FLUSH_HELD_EVERY = timedelta(minutes=5)
+ALERTS_CHECK_EVERY = timedelta(minutes=5)
 
 
 class WeatherRefreshError(RuntimeError):
@@ -56,6 +62,10 @@ class SettlementNeedsAttention(RuntimeError):
 
 class SettlementTextsFailed(RuntimeError):
     """At least one settlement text could not be sent (recorded on its `message_log` row)."""
+
+
+class AlertDeliveryFailed(RuntimeError):
+    """At least one due failure alert could not be posted to `ALERT_WEBHOOK_URL` (retried at the next check)."""
 
 
 @REGISTRY.job("lease_heartbeat", every=HEARTBEAT_EVERY, leader_only=False)
@@ -133,3 +143,15 @@ async def flush_held_messages(ctx: JobContext) -> None:
         log.info("flush_held_messages: sent %s, failed %s, skipped %s", report.sent, report.failed, report.skipped)
     if report.failed:
         raise SettlementTextsFailed("; ".join(report.errors)[:400])
+
+
+@REGISTRY.job("alerts_check", every=ALERTS_CHECK_EVERY)
+async def alerts_check(ctx: JobContext) -> None:
+    """Post a failure alert for every registered job that failed twice or more in a row, at most once per job per
+    hour (SPEC §8.1, §8.3)."""
+    report = await alerts.check_and_alert(ctx.session_factory, ctx.http_client(), ctx.settings, REGISTRY.names(),
+                                          ctx.now())
+    if report.sent or report.failed or report.unconfigured:
+        log.info("alerts_check: %s", report.summary())
+    if report.failed:
+        raise AlertDeliveryFailed("; ".join(f"{job}: {error}" for job, error in sorted(report.failed.items()))[:400])

@@ -258,7 +258,7 @@ def test_lifespan_starts_and_stops_the_scheduler_when_enabled(tmp_path: Path, cl
         assert service is not None and service.running
         assert {job.id for job in service.scheduler.get_jobs()} == set(tasks.REGISTRY.names())
         assert app.state.lease.is_leader(datetime.now(UTC))
-        body = client.get("/status").json()
+        body = client.get("/status.json").json()
         assert body["scheduler"] == {"enabled": True, "running": True, "leader": True}
     assert app.state.scheduler is None
     probe = make_engine(url)
