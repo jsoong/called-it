@@ -127,12 +127,17 @@ JobFunc = Callable[[JobContext], Any]  # sync (runs in a worker thread) or async
 
 @dataclass(frozen=True)
 class JobSpec:
-    """A registered job: `func(ctx)` every `every`; `leader_only` jobs run only on the lease holder."""
+    """A registered job: `func(ctx)` every `every`; `leader_only` jobs run only on the lease holder.
+
+    `start_after` (optional) runs the first tick that long after the scheduler starts instead of one full interval
+    later (T07: fetch forecasts soon after a fresh deploy so the live slate doesn't wait 20 minutes).
+    """
 
     name: str
     func: JobFunc
     every: timedelta
     leader_only: bool = True
+    start_after: timedelta | None = None
 
 
 class JobRegistry:
@@ -147,14 +152,17 @@ class JobRegistry:
             raise ValueError(f"job {spec.name!r} is already registered")
         if spec.every <= timedelta(0):
             raise ValueError(f"job {spec.name!r} needs a positive interval")
+        if spec.start_after is not None and spec.start_after < timedelta(0):
+            raise ValueError(f"job {spec.name!r} can't start before the scheduler")
         self._jobs[spec.name] = spec
         return spec
 
-    def job(self, name: str, every: timedelta, leader_only: bool = True) -> Callable[[JobFunc], JobFunc]:
+    def job(self, name: str, every: timedelta, leader_only: bool = True,
+            start_after: timedelta | None = None) -> Callable[[JobFunc], JobFunc]:
         """Decorator form of `add`: `@registry.job("roll_slate", every=timedelta(minutes=5))`."""
 
         def decorate(func: JobFunc) -> JobFunc:
-            self.add(JobSpec(name=name, func=func, every=every, leader_only=leader_only))
+            self.add(JobSpec(name=name, func=func, every=every, leader_only=leader_only, start_after=start_after))
             return func
 
         return decorate
@@ -263,10 +271,14 @@ def build_scheduler(registry: JobRegistry, ctx: JobContext) -> AsyncIOScheduler:
     """An `AsyncIOScheduler` (UTC) with one interval job per spec, each wrapped by `run_job`.
 
     `max_instances=1` + `coalesce` keep a slow job from piling up; the first run of every job is one interval after
-    start (the lease is claimed directly at startup, see `SchedulerService.start`).
+    start, or `start_after` after start when the spec sets it (the lease is claimed directly at startup, see
+    `SchedulerService.start`).
     """
     scheduler = AsyncIOScheduler(timezone=UTC)
     for spec in registry:
+        first_run: dict[str, Any] = {}
+        if spec.start_after is not None:
+            first_run["next_run_time"] = ctx.now() + spec.start_after
         scheduler.add_job(
             run_job,
             trigger=IntervalTrigger(seconds=spec.every.total_seconds(), timezone=UTC),
@@ -277,6 +289,7 @@ def build_scheduler(registry: JobRegistry, ctx: JobContext) -> AsyncIOScheduler:
             max_instances=1,
             coalesce=True,
             misfire_grace_time=60,
+            **first_run,
         )
     return scheduler
 

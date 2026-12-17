@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,7 +19,7 @@ from app import admin
 from app.changelog import CHANGELOG_PATH
 from app.channels import web
 from app.config import Settings, get_settings
-from app.db import init_db, make_engine, make_session_factory
+from app.db import init_db, make_engine, make_session_factory, utcnow
 from app.jobs.scheduler import JobContext, JobRegistry, LeaderLease, SchedulerService, make_holder_id
 from app.jobs.tasks import REGISTRY
 from app.ops import health, status
@@ -46,10 +46,12 @@ def create_app(
     changelog_path: Path = CHANGELOG_PATH,
     replay_path: Path = REPLAY_V1_PATH,
     job_registry: JobRegistry | None = None,
+    clock: Callable[[], datetime] | None = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own `settings`, a fixed `now` for `started_at`, another changelog or
-    replay document, or their own job registry."""
+    replay document, their own job registry, or a `clock` (`app.state.clock`: what routes and jobs take as "now")."""
     settings = settings or get_settings()
+    clock = clock or utcnow
     engine = make_engine(settings.database_url)
     session_factory = make_session_factory(engine)
     registry = REGISTRY if job_registry is None else job_registry
@@ -61,7 +63,7 @@ def create_app(
         app.state.schema_version = init_db(engine)
         service: SchedulerService | None = None
         if settings.scheduler_enabled:
-            service = SchedulerService(JobContext(engine, session_factory, settings, lease), registry)
+            service = SchedulerService(JobContext(engine, session_factory, settings, lease, clock=clock), registry)
             service.start()
         app.state.scheduler = service
         try:
@@ -75,6 +77,7 @@ def create_app(
 
     app = FastAPI(title="Called It", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
+    app.state.clock = clock
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.lease = lease

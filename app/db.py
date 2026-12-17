@@ -182,9 +182,15 @@ def _baseline(conn: Connection) -> None:
     """v1: the SPEC §4 tables, created by `create_all()` (nothing to alter on a fresh database)."""
 
 
+def _snapshot_anchor_model(conn: Connection) -> None:
+    """v2 (T07): `forecast_snapshots.nbm_model` says which model gave the anchor (NBM, `gfs_seamless`, S0 fallback)."""
+    add_column_if_missing(conn, "forecast_snapshots", "nbm_model", "VARCHAR(32)")
+
+
 # Append new steps here (never edit or reorder applied ones). Each must be idempotent.
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(1, "baseline: SPEC §4 tables", _baseline),
+    Migration(2, "forecast_snapshots.nbm_model", _snapshot_anchor_model),
 )
 
 

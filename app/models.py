@@ -105,6 +105,9 @@ class ForecastSnapshot(Base):
     nbm_run_utc: Mapped[datetime | None]  # None → shown as "latest (fetched HH:MMZ)" (D-011)
     nbm_fetched_at: Mapped[datetime]
     nbm_value_f: Mapped[float] = mapped_column(Float)
+    # Which model gave the anchor (T07, D-021): ncep_nbm_conus | gfs_seamless (fallback, never called "NBM") |
+    # threshold (S0 fallback anchored at T, no forecast data). NULL on rows written before migration 2 = NBM.
+    nbm_model: Mapped[str | None] = mapped_column(String(32))
     nbm_argmax_utc: Mapped[datetime | None]  # SPEC `nbm_argmax_local`: instant of the NBM daily max (daily only)
     ens_families: Mapped[str] = mapped_column(String(16))  # ECMWF+GEFS | GEFS | ECMWF | NONE
     ens_cycles: Mapped[dict[str, Any] | None]  # family → cycle UTC ISO string or None
