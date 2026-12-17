@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     sms_quiet_hours: str = "23:00-07:30"
     alert_webhook_url: SecretStr | None = None
     judge_keyword: SecretStr = SecretStr("JUDGE")
+    # Background jobs (SPEC §8.1) start in the FastAPI lifespan; tests turn this off (tests/conftest.py).
+    scheduler_enabled: bool = True
 
     # --- Linq ---
     linq_api_key: SecretStr | None = None
