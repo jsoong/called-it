@@ -63,16 +63,46 @@ forecast time (23 per station per run).
 | `n_x` | `null` | **always null for NBS** (it's the field name for GFS/NAM MOS) |
 
 - **Daytime max = `txn` on the row whose `ftime_utc` is 00Z the day after the target date.** The 12Z `txn` is the
-  overnight minimum (on every Dec 14–16 run the 00Z value is the warm one and the 12Z value the cold one). This is
-  the MOS convention of a daytime (~7 AM–7 PM local standard time) max reported at 00Z; the NBM text-card definition
-  page (vlab.noaa.gov) returned 403 to our fetch, so the window is from convention + the data, not the card. SPEC
-  and REQUIREMENTS say `n_x`; see D-007.
+  overnight minimum (on every Dec 14–16 run the 00Z value is the warm one and the 12Z value the cold one). SPEC and
+  REQUIREMENTS say `n_x`; see D-007.
+- **`txn` window (T01):** the NBM text-bulletin card (v4.2) and the NBM weather-elements table define `TXN` as an
+  18-hour max/min, with **MaxT valid 12Z → 06Z the next day**, reported on the 00Z row. That is 7 AM–1 AM EST for
+  KNYC and 6 AM–midnight CST for KMDW, not the 7 AM–7 PM LST of older MOS products, which T03 had assumed. Source:
+  a web search returned the card text; vlab.noaa.gov still answers 403 to direct fetches, so we couldn't open the
+  page itself. Nothing changes in the replay (the anchor is still `txn` at 00Z); the hand-check doc wording is fixed.
+  The official CLI high is midnight → midnight LST, so the NBS max can miss a high set just after midnight (KNYC
+  Dec 15: 65 °F at 3:03 AM).
 - **Runs kept:** IEM's docs say NBS/NBE are saved hourly, then only 1/7/13/19Z after 7 days. Reality on Dec 17: for
   Dec 13–16 only the **00, 06, 12 and 18Z** NBS runs exist (01/07/13/19Z and the in-between hours return 404). The
   00/06/12/18Z runs should remain fetchable; if they are pruned later, the fixtures are the record.
 - **Point in time** (SPEC §5.10): latest run with cycle time ≤ 13:00 UTC − 6 h = 07:00 UTC on the target date → the
   **06Z** run for every Dec 14–16 item (D-008). Its text reaches users ~1 h after the cycle time.
 - Dec 14–16 06Z daytime max (`txn`): KNYC 64, 64, 46; KMDW 40, 34, 33.
+
+## Afternoon preliminary vs overnight final CLI (T01)
+
+Re-verified on 2026-12-17 by `scripts/spike_weather.py` (CLI JSON Dec 14–16 rows: same highs and final products as
+above). New: the list of every CLI product a PIL issued on a day.
+
+`GET https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?pil=CLINYC&date=2026-12-16` → 200, pandas "table"
+JSON, `data` rows with `entered` (`"2026-12-16T21:56:00Z"`), `pil`, `product_id`, `cccc`, `count`, `link`,
+`text_link` (`/api/1/nwstext/<product_id>`).
+
+| PIL | Products on Dec 16 (UTC) | What they are |
+|---|---|---|
+| CLINYC | 07:11 (`202612160711-…`), 21:56 (`202612162156-…`) | final for Dec 15; **preliminary for Dec 16** (4:56 PM EST) |
+| CLIMDW | 06:35, 22:34 | final for Dec 15; preliminary for Dec 16 (4:34 PM CST) |
+
+The Dec 16 finals came the next night (KNYC 06:18Z, KMDW 06:39Z Dec 17). The preliminary text says
+`...THE CENTRAL PARK NY CLIMATE SUMMARY FOR DECEMBER 16 2026...` / `VALID TODAY AS OF 0400 PM LOCAL TIME.` and lists
+the temperature under `TODAY`; the final says `YESTERDAY` and has no "valid as of" line. `parse_cli_text` reads both
+(the first `MAXIMUM` after `TEMPERATURE (F)`), so text alone can't tell them apart without that line. The JSON
+`product` timestamp rule (SPEC §5.7: `product_ts_utc ≥ next local midnight`) rejects both preliminaries (21:56Z <
+05:00Z Dec 17; 22:34Z < 06:00Z Dec 17). Here the preliminary maxima (57, 32) equal the finals, but nothing
+guarantees that: a high after 4 PM would change it.
+
+At 14:30Z on Dec 17 the CLI JSON had **no** Dec 17 row yet: a row appears with the afternoon preliminary, then is
+replaced by the final the next night. So "row exists" never means "settled"; only the timestamp rule does.
 
 ## Fixtures (`tests/fixtures/iem/`, refresh with `python scripts/build_replay_v1.py --fetch`)
 
@@ -82,3 +112,6 @@ forecast time (23 per station per run).
 - `nbs_2026-12-{14,15,16}T{00,06,12}Z.json` — both stations per file; fields
   `model, station, runtime, ftime, runtime_utc, ftime_utc, tmp, dpt, n_x, txn, xnd`; rows up to 12Z the day after
   the target date. The 12Z runs are there on purpose: they are later than the cutoff and must never be used.
+- T01 (refresh with `python scripts/spike_weather.py --only iem`; names avoid the replay build's `cli_K*`/`cli_text_*`
+  globs): `cli_prelim_202612162156-KOKX-CDUS41-CLINYC.txt`, `cli_prelim_202612162234-KLOT-CDUS43-CLIMDW.txt`
+  (preliminary bulletins, same trim) and `afos_list_{CLINYC,CLIMDW}_2026-12-16.json` (product lists).

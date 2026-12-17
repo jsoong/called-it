@@ -450,7 +450,7 @@ def render_handcheck(doc: dict[str, Any], candidates: Sequence[Candidate], fx: F
         "## How to verify an item in 3 steps",
         "",
         "1. Open the **NBM MOS** URL, find the row with `ftime_utc` = 00Z the day after the date: its `txn` is `x̂`",
-        "   (the NBS daytime max, roughly 7 AM–7 PM local; the 12Z `txn` is the overnight low).",
+        "   (the NBS max for the 12Z–06Z window per the NBM text card; the 12Z `txn` is the overnight low).",
         "2. Check the arithmetic: `z = (T − 0.5 − x̂) / 2.5`, `P_ref = 1 − Φ(z)` (any normal table).",
         "3. Open the **CLI bulletin** URL: `MAXIMUM` under `TEMPERATURE (F) / YESTERDAY` is the official high;",
         "   the CLI JSON row has the same `high` and `product`. Outcome = 1 if high ≥ T.",
