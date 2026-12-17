@@ -19,6 +19,21 @@ Claude Code build runner (see `autopilot/RUNBOOK.md`).
 
 The default web page will be a 45-second **Blind Replay** of days that already settled.
 
+## The math (`app/core/`, pure Python, tested against hand-computed values)
+
+- **Baseline** (the leaderboard zero): the chance the official reading reaches `T`, centered on the NBM forecast
+  `x̂`. Without ensemble members it is a Normal curve: `P = 1 − Φ((T − c − x̂) / σ)`, where `c` = 0.5 °F for daily
+  highs (official highs are whole degrees) and 0 for hourly readings. `σ` is a per-station spread prior (2.5 °F for
+  New York and Chicago daily highs, 1.5 °F hourly), to be refit after the event. The 82-member ensemble version
+  (per-model demeaning, spread floor) is next.
+- **Thresholds:** whole degrees from `⌊x̂⌋ − 2` to `⌈x̂⌉ + 3` whose baseline sits between 15% and 85%; each question
+  aims at 30%, 50% or 70% in a rotating order, so a flat "50%" can't keep pace with the baseline.
+- **Reading your answer:** plain rules, no AI. `65`, `65%`, `.65`, `65 percent`, `coin flip` all work; a quoted
+  temperature like `45F` is ignored; two different numbers get one friendly re-ask instead of a guess.
+- **Scoring:** Brier score `(p − outcome)²` (lower is better); your **edge** is the baseline's Brier minus yours
+  (positive means you beat it). The leaderboard ranks by mean edge and marks anyone with fewer than 10 settled
+  forecasts as provisional.
+
 ## What's real, precomputed or mocked
 
 - **Today:** placeholder pages only; no live questions, no text messages, no AI calls yet.
