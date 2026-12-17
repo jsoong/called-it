@@ -83,3 +83,28 @@ One entry per task, newest last (format: SPEC §11).
 - Not done / follow-ups: not viewed in a real browser (headless run): Jason should check the page on a phone and
   the projector after deploy. Share block after the summary is WEB-8 (T18). BACKLOG: locale for date names, htmx
   self-hosting.
+
+## T01 Spike: verify weather APIs, record fixtures — 2026-12-17 09:45 ET
+- Built: `scripts/spike_weather.py` (re-runnable, read-only GETs; `--no-write`, `--only`) checks every SPEC §7
+  weather source for KNYC/KMDW and records trimmed fixtures in `tests/fixtures/{openmeteo,iem,nws,awc,acis}/`:
+  (a) NBM forecast + `ncep_nbm_conus/static/meta.json` run time (+ meta stability around the fetch) and the
+  `gfs_seamless` fallback; (b) ECMWF `ecmwf_ifs025` (51) and GEFS `gfs025` (31) ensembles, one call each and combined,
+  hourly and native 3-hourly, weighted cost from `X-RateLimit-Cost`, and each family's cycle via
+  `ecmwf_ifs025_ensemble` / `ncep_gefs025` meta.json; (c) IEM CLI Dec 14–16 finals plus real afternoon preliminary
+  bulletins and AFOS product lists; (d) NBS 06Z runs; (e) NWS observations; (f) AWC METAR JSON, cross-checked report
+  by report against NWS; (g) ACIS `maxt` vs CLI; (h) NWS station metadata → new `app/stations.py` registry
+  (KNYC, KMDW, KMIA, KLAX). Notes: `docs/api-notes/{openmeteo,nws,awc,acis}.md` (new), `iem.md` (extended);
+  `docs/SPIKE_REPORT.md` (25/25 PASS, surprises, budget, hand-offs). Corrected the `txn` window wording in
+  `scripts/build_replay_v1.py`'s hand-check text and regenerated `docs/replay_v1_handcheck.md` (JSON unchanged).
+- Decisions: D-011 (NBM run label only when meta.json is stable and settled, else "latest (fetched …)"), D-012 (NWS
+  raw text has no `METAR` prefix: routine = `SLP` group), D-013 (one ensemble call per family, hourly series),
+  D-014 (H1 reads AWC and NWS, AWC text first: NWS blanked raw text it had shown minutes earlier), D-015 (NBS `txn`
+  max window 12Z→06Z, correcting T03's 7 AM–7 PM note).
+- Verified: live spike run 14:38 UTC, 25 checks passed; `pytest -q -m "not live"` 485 passed (42 new in
+  `tests/test_fixtures.py`: every fixture parses with the fields later code uses and carries provenance, registry =
+  NWS metadata, NWS routine rule = AWC `metarType` on 39 shared reports, ACIS = CLI highs Dec 10–16, preliminary CLI
+  rejected by `is_final_cli`, hourly ≥ native member maxima, validator negative cases); `ruff check .` clean;
+  `scripts/check_invariants.py` OK; `scripts/build_replay_v1.py --check` OK.
+- Not done / follow-ups: production adapters are T06 (use D-011..D-014 and the notes); the transient "null
+  `temperature` with a T-group" NWS case was seen live but not caught in a fixture (T06 should build it synthetically).
+  BACKLOG: re-run the spike Friday morning; eyeball the NBM text card for D-015.

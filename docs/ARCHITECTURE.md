@@ -2,7 +2,7 @@
 
 Kept current by every task. Target layout and rules: SPEC §2.1 and §3. This file says what exists **now**.
 
-## Module map (as of T04)
+## Module map (as of T01)
 
 | Module | What it does |
 |---|---|
@@ -22,9 +22,11 @@ Kept current by every task. Target layout and rules: SPEC §2.1 and §3. This fi
 | `app/core/thresholds.py` | `pick_threshold(anchor_f, band, p_of_threshold)` → `ThresholdPick` or `None` (SPEC §5.4): candidates `⌊x̂⌋−2…⌈x̂⌉+3`, valid `[0.15, 0.85]`, closest to the band target, ties → lower `T`. `band_for(date, slot)`, `question_slot(code, h1_index)`. Takes a `p_of_threshold` callable so it works for both reference forms. |
 | `app/core/parser.py` | `parse_probability(text) -> Parsed(value, reason)` (SPEC §5.5, D-005). Regex + `Decimal`, no LLM. |
 | `app/core/scoring.py` | `brier`, `edge`, `score_forecast(p, y, p_ref, p_raw, model_ps) -> ForecastScore` (mirrors `scores`), `aggregate_leaderboard(ScoreEntry...) -> [LeaderboardRow]` (mean edge desc, ties → more settled, provisional < 10; D-006). |
+| `app/stations.py` | Station registry (SPEC §5.1, T01): `Station` (id, city, NWS name, time zone, CLI PIL, lat/lon, elevation) for KNYC, KMDW, KMIA, KLAX, verified against `api.weather.gov/stations/<ID>`; `GAME_STATIONS` (KNYC, KMDW); `get_station` (KeyError on unknown ids). σ priors stay in `core/reference.py`. |
 | `app/timeutil.py` | `as_utc` (rejects naive), `local_midnight_utc`, `next_local_midnight_utc(day, tz)` (the CLI "final" boundary, SPEC §5.7), `iso_utc`. |
 | `app/data/iem.py` | IEM URLs + pure parsing (T03): CLI JSON rows (`parse_cli_payload`, `cli_product_time`, `is_final_cli`, `settled_high`), raw CLI bulletin (`parse_cli_text`), NBS MOS rows (`parse_nbs_payload`, `nbs_daytime_max` = `txn` at 00Z, D-007) and the replay point-in-time run (`select_replay_run`, D-008). Async fetchers arrive in T06/T09. |
 | `scripts/build_replay_v1.py` | Builds `data/replay/blind_replay_v1.json` + `docs/replay_v1_handcheck.md` from `tests/fixtures/iem/` (offline); `--fetch` refreshes the fixtures (read-only GETs); `--check` validates the committed JSON offline (schema, recomputed `p_ref`/`T`/band, NBS and CLI agreement, final-CLI rule, exact rebuild) — T03's extra gate. Selection rule: D-009. |
+| `scripts/spike_weather.py` | T01 spike (network, read-only GETs): checks every SPEC §7 weather source for KNYC/KMDW and refreshes `tests/fixtures/{openmeteo,iem,nws,awc,acis}/`; `--no-write`, `--only`. Its pure validators (`validate_*`, `report_kind`, `tgroup_temp_c`, `member_columns`, `cross_check_nws_awc`) are reused offline by `tests/test_fixtures.py`. Production adapters are T06's. |
 | `data/replay/blind_replay_v1.json` | 3 Blind Replay items (KNYC Dec 14, KMDW Dec 14, KMDW Dec 15) with `visible_before_answer` (the only fields a page may show before the answer). Loaded once at startup by `app/services/replay.py`. |
 | `data/changelog.yaml` | Public changelog (PROG-1), rendered at `/changelog`; its newest entry is `/version`'s `version` (D-001). v1 added in T04. |
 | `scripts/check_invariants.py` | SPEC §9 scans (frozen after T00; T22 may only add checks). See D-003. |
@@ -76,4 +78,15 @@ Normal values, threshold tables, the §5.5 parser table + property test, Brier/e
 Blind Replay service (`test_replay_service.py`: deck validation fails closed, `ReplayPrompt` has no hidden field,
 percent input, history round trip and tampering, Brier/edge/summary by hand) and web (`test_replay_web.py`: landing,
 blind scan of every pre-answer card for each item's date/baseline/high/outcome/sources, reveal with both Brier scores,
-summary after 3, reload resets, no-JS full page, bad input, paused deck); display formatting (`test_formatting.py`).
+summary after 3, reload resets, no-JS full page, bad input, paused deck); display formatting (`test_formatting.py`); recorded weather fixtures (`test_fixtures.py`: every T01 fixture parses with the fields later code uses, station registry = NWS metadata, NWS routine rule = AWC `metarType`, ACIS = CLI highs, real afternoon preliminary CLI rejected by the final-product rule, hourly vs native ensemble maxima).
+
+## Weather inputs (verified in T01; adapters arrive in T06)
+
+```
+Open-Meteo forecast (models=ncep_nbm_conus, hourly °F, local tz) ──► NBM anchor x̂ ┐  run label: ncep_nbm_conus/static/meta.json (D-011)
+Open-Meteo ensemble models=ecmwf_ifs025 (51) ┐ one call per family (D-013)        ├─► reference (core) ─► thresholds
+Open-Meteo ensemble models=gfs025 (31) ──────┘ cycles: <domain>/static/meta.json ┘
+AWC /api/data/metar  ┐ keyed by obs time, AWC text first, routine = METAR prefix or SLP group (D-012, D-014) ─► H1 obs + settlement
+NWS /observations   ─┘
+IEM CLI JSON (final-product timestamp rule) ─► daily-high settlement;  ACIS StnData maxt ─► labeled fallback
+```
