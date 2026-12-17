@@ -120,16 +120,20 @@ def question_target(question: Question) -> Target:
     return question.target_date
 
 
-def guard_trips(question: Question, snapshot: ForecastSnapshot | None, now: datetime) -> bool:
-    """True when an open daily question targets local today (before noon) and its latest snapshot puts today's NBM
-    maximum before 12:00 local: the cold-front guard closes it (SPEC §5.1)."""
-    if question.kind != KIND_DAILY or snapshot is None or snapshot.nbm_argmax_utc is None:
+def targets_local_today(question: Question, now: datetime) -> bool:
+    """True for a daily question whose target date is the station's local today, before local noon."""
+    if question.kind != KIND_DAILY:
         return False
-    tz = get_station(question.station).tz
-    local = local_time(now, tz)
-    if question.target_date != local.date() or local.time() >= LOCK_TIME_LOCAL:
+    local = local_time(now, get_station(question.station).tz)
+    return question.target_date == local.date() and local.time() < LOCK_TIME_LOCAL
+
+
+def guard_trips(question: Question, argmax_utc: datetime | None, now: datetime) -> bool:
+    """True when an open daily question targets local today (before noon) and the NBM maximum for today falls before
+    12:00 local: the cold-front guard closes it (SPEC §5.1). No known maximum → no trip."""
+    if argmax_utc is None or not targets_local_today(question, now):
         return False
-    return local_time(snapshot.nbm_argmax_utc, tz).time() < LOCK_TIME_LOCAL
+    return local_time(argmax_utc, get_station(question.station).tz).time() < LOCK_TIME_LOCAL
 
 
 # ==================================================================================================== snapshots
@@ -271,12 +275,23 @@ def close_due(session: Session, now: datetime) -> list[tuple[int, str]]:
     return closed
 
 
+def todays_nbm_argmax(session: Session, question: Question, now: datetime) -> datetime | None:
+    """The freshest known NBM maximum time for a question's target day: the usable NBM now (the guard is NBM-only, so
+    it also works while the ensembles are stale and no new snapshot can be written), else the latest snapshot's."""
+    nbm = usable_inputs(session, question.station, question.target_date, now).nbm
+    if nbm is not None:
+        return nbm.argmax_utc
+    snapshot = latest_snapshot(session, question.id, at=now)
+    return snapshot.nbm_argmax_utc if snapshot is not None else None
+
+
 def apply_cold_front_guard(session: Session, now: datetime) -> list[tuple[int, str]]:
-    """Close open "today" daily questions whose latest snapshot puts today's NBM maximum before noon (SPEC §5.1)."""
+    """Close open "today" daily questions whose NBM maximum for today is before local noon (SPEC §5.1)."""
     closed = []
     for question in open_questions(session, now):
-        snapshot = latest_snapshot(session, question.id, at=now)
-        if guard_trips(question, snapshot, now):
+        if not targets_local_today(question, now):
+            continue
+        if guard_trips(question, todays_nbm_argmax(session, question, now), now):
             reason = "cold-front guard: NBM maximum before local noon"
             close_question(question, now, reason, early=True)
             closed.append((question.id, reason))

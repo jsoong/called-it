@@ -203,6 +203,28 @@ def test_cold_front_guard_closes_an_open_today_question_and_moves_its_deadline(d
     assert replacement.target_date == DEC19 and replacement.id != d1.id
 
 
+def test_guard_uses_a_fresh_nbm_run_even_when_no_new_snapshot_can_be_written(db) -> None:
+    seed(db, utc(2026, 12, 17, 18))
+    roll(db, utc(2026, 12, 17, 18))
+    d1 = open_by_code(db)["D1"]  # Dec 18, opened Dec 17 13:00 ET
+    later = utc(2026, 12, 18, 13)  # 08:00 ET: ensembles are 19 h old (unusable), a fresh NBM run arrives
+    with session_scope(db) as session:
+        seed_nbm(session, "KNYC", later, transform=morning_max(DEC18, hour=6))
+    report = refresh(db, later)
+    assert d1.id in report.kept  # no new snapshot without a usable family ...
+    assert (d1.id, "cold-front guard: NBM maximum before local noon") in report.closed  # ... but the guard trips
+    assert len(snapshots(db, d1.id)) == 1
+
+
+def test_guard_ignores_tomorrow_questions(db) -> None:
+    seed(db, utc(2026, 12, 17, 18))
+    roll(db, utc(2026, 12, 17, 18))  # 13:00 ET Dec 17: D1 targets Dec 18
+    with session_scope(db) as session:
+        seed_nbm(session, "KNYC", utc(2026, 12, 17, 19), transform=morning_max(DEC18, hour=6))
+    report = roll(db, utc(2026, 12, 17, 19))  # Dec 18's max is in the morning, but Dec 18 isn't "today" yet
+    assert report.closed == [] and open_by_code(db)["D1"].target_date == DEC18
+
+
 def test_guard_never_reopens_a_day_that_already_ran(db) -> None:
     at = utc(2026, 12, 18, 13)
     with session_scope(db) as session:
@@ -437,6 +459,26 @@ def test_refresh_forecasts_opens_the_slate_from_fixtures_and_triggers_the_model_
         assert _job("refresh_forecasts", _ctx(db, clock)) == "ok"
     assert hooked == [[]]  # the hook runs every time; with no new snapshot it gets no question ids
     assert all(len(snapshots(db, q.id)) == 1 for q in questions(db))
+
+
+def test_end_to_end_job_prompt_lock_reveal_on_recorded_data(db) -> None:
+    fake, clock = FakeOpenMeteo(), FakeClock()
+    with fake.mock():
+        assert _job("refresh_forecasts", _ctx(db, clock)) == "ok"
+    with session_scope(db) as session:
+        player = add_player(session, channel="sms")
+        step = play.next_step(session, player, clock.now + timedelta(minutes=1))
+        assert (step.prompt.code, step.prompt.station_label, step.prompt.nbm_value_f) == ("D1", "Central Park", 43.1)
+        question = session.get(Question, step.prompt.question_id)
+        snap = slate.latest_snapshot(session, question.id)
+        result = play.lock(session, player=player, question=question, p=0.35, lock_ts=clock.now + timedelta(minutes=2),
+                           prompt_snapshot_id=player.prompt_snapshot_id)
+        shown = play.reveal(session, session.get(play.Forecast, result.forecast_id))
+    assert result.ok and shown.p == 0.35 and shown.hidden.p_ref == snap.p_ref
+    assert 0.15 <= shown.hidden.p_ref <= 0.85
+    assert (shown.hidden.raw.m, shown.hidden.raw.k, shown.hidden.raw.family_note) == (82, snap.k_raw, None)
+    assert shown.facts.nbm_run_utc == utc(2026, 12, 17, 12) and shown.facts.prompt_nbm_value_f is None
+    assert shown.hidden.models == () and shown.hidden.crowd is None  # no models configured, nobody else yet
 
 
 def test_refresh_forecasts_fails_on_a_source_error_but_still_refreshes_the_slate(db) -> None:
