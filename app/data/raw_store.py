@@ -1,23 +1,29 @@
 """Raw payload store (DATA-5, SPEC §7): every external response is saved as received in `raw_payloads`.
 
-Adapters (T06+) call `store_raw_payload` right after a fetch and keep the returned id on the snapshot or settlement
-that used it (NFR-7: every number traces to stored data). `latest_raw_payload` serves per-run/per-15-minute caches.
-URLs and params must not carry credentials (keys travel in headers): a credential-looking parameter raises.
+Adapters call `fetch_and_store` (GET through `app/data/http.py`, then `store_raw_payload` in a worker thread) and
+keep the returned id on the snapshot or settlement that used it (NFR-7: every number traces to stored data).
+`latest_raw_payload` serves the per-15-minute caches (`max_age`). URLs and params must not carry credentials (keys
+travel in headers): a credential-looking parameter raises.
 """
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import re
 from collections.abc import Mapping
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
+import httpx
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
+from app.data.http import Clock, FetchResult, Sleep, fetch
+from app.db import session_scope, utcnow
 from app.models import RawPayload
 from app.timeutil import as_utc
 
@@ -97,3 +103,55 @@ def latest_raw_payload(
 def payload_json(row: RawPayload) -> Any:
     """The stored body parsed as JSON (raises `ValueError` when it isn't JSON)."""
     return json.loads(row.body)
+
+
+# ------------------------------------------------------------------------------------------------ fetch + store
+@dataclass(frozen=True)
+class StoredFetch:
+    """A response and the `raw_payloads` row that holds it. `from_cache` = served from a stored row, no request."""
+
+    result: FetchResult
+    raw_payload_id: int
+    from_cache: bool = False
+
+    def json(self) -> Any:
+        """The body parsed as JSON."""
+        return self.result.json()
+
+
+def _store_result(factory: sessionmaker[Session], source: str, result: FetchResult,
+                  params: Mapping[str, Any] | None) -> int:
+    with session_scope(factory) as session:
+        row = store_raw_payload(session, source=source, url=result.url, body=result.text,
+                                fetched_at=result.fetched_at, http_status=result.status, params=params)
+        return row.id
+
+
+def _cached_result(factory: sessionmaker[Session], source: str, params: Mapping[str, Any] | None,
+                   since: datetime) -> StoredFetch | None:
+    with session_scope(factory) as session:
+        row = latest_raw_payload(session, source, params, fetched_since=since)
+        if row is None:
+            return None
+        result = FetchResult(url=row.url, status=row.http_status or 200, text=row.body, started_at=row.fetched_at,
+                             fetched_at=row.fetched_at)
+        return StoredFetch(result=result, raw_payload_id=row.id, from_cache=True)
+
+
+async def fetch_and_store(client: httpx.AsyncClient, factory: sessionmaker[Session], *, source: str, url: str,
+                          params: Mapping[str, Any] | None = None, headers: Mapping[str, str] | None = None,
+                          clock: Clock = utcnow, sleep: Sleep = asyncio.sleep,
+                          max_age: timedelta | None = None) -> StoredFetch:
+    """GET `url` and store the response in `raw_payloads` (any status), returning both.
+
+    With `max_age`, a stored 2xx response for the same (`source`, `params`) fetched within `max_age` is returned
+    instead (no request). Raises `FetchError` when no response arrived; a non-2xx response is stored, then returned
+    (callers check `result.ok` or call `result.raise_for_status()`). Database work runs in a worker thread.
+    """
+    if max_age is not None:
+        cached = await asyncio.to_thread(_cached_result, factory, source, params, clock() - max_age)
+        if cached is not None:
+            return cached
+    result = await fetch(client, url, params=params, headers=headers, clock=clock, sleep=sleep)
+    raw_id = await asyncio.to_thread(_store_result, factory, source, result, params)
+    return StoredFetch(result=result, raw_payload_id=raw_id)
