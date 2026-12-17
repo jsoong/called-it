@@ -2,7 +2,7 @@
 
 Kept current by every task. Target layout and rules: SPEC §2.1 and §3. This file says what exists **now**.
 
-## Module map (as of T02)
+## Module map (as of T03)
 
 | Module | What it does |
 |---|---|
@@ -19,6 +19,10 @@ Kept current by every task. Target layout and rules: SPEC §2.1 and §3. This fi
 | `app/core/thresholds.py` | `pick_threshold(anchor_f, band, p_of_threshold)` → `ThresholdPick` or `None` (SPEC §5.4): candidates `⌊x̂⌋−2…⌈x̂⌉+3`, valid `[0.15, 0.85]`, closest to the band target, ties → lower `T`. `band_for(date, slot)`, `question_slot(code, h1_index)`. Takes a `p_of_threshold` callable so it works for both reference forms. |
 | `app/core/parser.py` | `parse_probability(text) -> Parsed(value, reason)` (SPEC §5.5, D-005). Regex + `Decimal`, no LLM. |
 | `app/core/scoring.py` | `brier`, `edge`, `score_forecast(p, y, p_ref, p_raw, model_ps) -> ForecastScore` (mirrors `scores`), `aggregate_leaderboard(ScoreEntry...) -> [LeaderboardRow]` (mean edge desc, ties → more settled, provisional < 10; D-006). |
+| `app/timeutil.py` | `as_utc` (rejects naive), `local_midnight_utc`, `next_local_midnight_utc(day, tz)` (the CLI "final" boundary, SPEC §5.7), `iso_utc`. |
+| `app/data/iem.py` | IEM URLs + pure parsing (T03): CLI JSON rows (`parse_cli_payload`, `cli_product_time`, `is_final_cli`, `settled_high`), raw CLI bulletin (`parse_cli_text`), NBS MOS rows (`parse_nbs_payload`, `nbs_daytime_max` = `txn` at 00Z, D-007) and the replay point-in-time run (`select_replay_run`, D-008). Async fetchers arrive in T06/T09. |
+| `scripts/build_replay_v1.py` | Builds `data/replay/blind_replay_v1.json` + `docs/replay_v1_handcheck.md` from `tests/fixtures/iem/` (offline); `--fetch` refreshes the fixtures (read-only GETs); `--check` validates the committed JSON offline (schema, recomputed `p_ref`/`T`/band, NBS and CLI agreement, final-CLI rule, exact rebuild) — T03's extra gate. Selection rule: D-009. |
+| `data/replay/blind_replay_v1.json` | 3 Blind Replay items (KNYC Dec 14, KMDW Dec 14, KMDW Dec 15) with `visible_before_answer` (the only fields a page may show before the answer). Served by T04. |
 | `scripts/check_invariants.py` | SPEC §9 scans (frozen after T00; T22 may only add checks). See D-003. |
 
 ## Request flow
@@ -37,9 +41,20 @@ player text ──► parser.parse_probability ──► p                      
 p, y, P_ref, P_raw, model p's ──► scoring.score_forecast ──► scores row ──► aggregate_leaderboard
 ```
 
+## Blind Replay v1 data flow (offline build, T03)
+
+```
+IEM NBS MOS 06Z run (txn @ 00Z) ─► x̂ ─┐
+SPEC §5.4 band by date + slot ────────┼─► reference.p_ref / thresholds.pick_threshold ─► T, P_ref
+IEM CLI JSON (final product) + bulletin MAXIMUM ─► official high ─► outcome
+6 city-days ─► first combination covering low/mid/high + both stations (outcome-blind) ─► 3 items ─► JSON + hand-check doc
+```
+
 ## Tests
 
 `tests/conftest.py` builds `Settings(_env_file=None)` with a temp SQLite file and an empty changelog, so tests never
 read the developer's `.env`. Suites: health/version, pages (nav, attribution, banned words), config + DB URL,
 changelog parsing, deploy files, invariant checker; core math (`test_core_*`: hand-computed
-Normal values, threshold tables, the §5.5 parser table + property test, Brier/edge, leaderboard).
+Normal values, threshold tables, the §5.5 parser table + property test, Brier/edge, leaderboard); IEM parsing
+(`test_iem.py`: final-CLI timestamps, bulletin cross-check, NBS `txn`, point-in-time run) and the replay data
+(`test_replay_v1.py`: committed JSON = fresh build, hand values, outcome-blind selection, `--check` tamper cases).

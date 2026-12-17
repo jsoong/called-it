@@ -11,3 +11,9 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   real players send it. (T02)
 - Parser: numbers glued to letters on the left (`"Q2: 70"`) count as tokens → `ambiguous`. Fine while prompts never
   show such codes; revisit if SMS copy starts showing `D1`/`H1`. (T02)
+- `next_local_midnight_utc` uses wall-clock midnight; the CLI climate day is local *standard* time, so in summer it
+  ends at 01:00 daylight time. Irrelevant for a December event; fix before reusing settlement in DST. (T03)
+- Confirm the NBS `txn` daytime window (~7 AM–7 PM LST) from the NBM text card when T01 can reach it (vlab returned
+  403 to T03). (T03)
+- Blind Replay v1 has no item from Dec 16 (the outcome-blind rule filled all bands by Dec 15). v2 (T19) adds Friday
+  rounds anyway. (T03)

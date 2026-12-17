@@ -6,3 +6,4 @@ Written by the autopilot at each merge (times ET; active = agent working time, e
 |---|---|---|---|---|---|---|---|
 | Thu 08:41 ET | T00 | Bootstrap a deployable skeleton | low → xhigh | 1 | 14m | 0 | 0m |
 | Thu 09:02 ET | T02 | Core math: Normal reference, thresholds, parser, scoring | medium → xhigh | 1 | 8m | 0 | 0m |
+| Thu 09:15 ET | T03 | Blind Replay v1 data (Dec 14-16, hand-checked) | medium → xhigh | 1 | 12m | 0 | 0m |

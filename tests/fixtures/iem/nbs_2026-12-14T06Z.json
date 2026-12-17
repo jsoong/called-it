@@ -1,0 +1,295 @@
+{
+ "_fixture": {
+  "url": "https://mesonet.agron.iastate.edu/api/1/mos.json?station=KNYC&station=KMDW&model=NBS&runtime=2026-12-14T06:00Z",
+  "fetched_utc": "2026-12-17T14:10:53Z",
+  "trimmed": "fields ['model', 'station', 'runtime', 'ftime', 'runtime_utc', 'ftime_utc', 'tmp', 'dpt', 'n_x', 'txn', 'xnd']; rows with ftime_utc <= 2026-12-15T12:00"
+ },
+ "schema": {
+  "fields": [
+   {
+    "name": "model",
+    "type": "string",
+    "extDtype": "str"
+   },
+   {
+    "name": "runtime",
+    "type": "string",
+    "extDtype": "str"
+   },
+   {
+    "name": "ftime",
+    "type": "string",
+    "extDtype": "str"
+   },
+   {
+    "name": "n_x",
+    "type": "string"
+   },
+   {
+    "name": "tmp",
+    "type": "integer"
+   },
+   {
+    "name": "dpt",
+    "type": "integer"
+   },
+   {
+    "name": "station",
+    "type": "string",
+    "extDtype": "str"
+   },
+   {
+    "name": "txn",
+    "type": "number"
+   },
+   {
+    "name": "xnd",
+    "type": "number"
+   },
+   {
+    "name": "runtime_utc",
+    "type": "datetime"
+   },
+   {
+    "name": "ftime_utc",
+    "type": "datetime"
+   }
+  ]
+ },
+ "data": [
+  {
+   "model": "NBS",
+   "station": "KMDW",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-14 12:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-14T12:00:00.000",
+   "tmp": 35,
+   "dpt": 20,
+   "n_x": null,
+   "txn": null,
+   "xnd": null
+  },
+  {
+   "model": "NBS",
+   "station": "KMDW",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-14 15:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-14T15:00:00.000",
+   "tmp": 37,
+   "dpt": 26,
+   "n_x": null,
+   "txn": null,
+   "xnd": null
+  },
+  {
+   "model": "NBS",
+   "station": "KMDW",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-14 18:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-14T18:00:00.000",
+   "tmp": 37,
+   "dpt": 27,
+   "n_x": null,
+   "txn": null,
+   "xnd": null
+  },
+  {
+   "model": "NBS",
+   "station": "KMDW",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-14 21:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-14T21:00:00.000",
+   "tmp": 36,
+   "dpt": 27,
+   "n_x": null,
+   "txn": null,
+   "xnd": null
+  },
+  {
+   "model": "NBS",
+   "station": "KMDW",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-15 00:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-15T00:00:00.000",
+   "tmp": 37,
+   "dpt": 27,
+   "n_x": null,
+   "txn": 40.0,
+   "xnd": 1.0
+  },
+  {
+   "model": "NBS",
+   "station": "KMDW",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-15 03:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-15T03:00:00.000",
+   "tmp": 36,
+   "dpt": 25,
+   "n_x": null,
+   "txn": null,
+   "xnd": null
+  },
+  {
+   "model": "NBS",
+   "station": "KMDW",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-15 06:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-15T06:00:00.000",
+   "tmp": 33,
+   "dpt": 21,
+   "n_x": null,
+   "txn": null,
+   "xnd": null
+  },
+  {
+   "model": "NBS",
+   "station": "KMDW",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-15 09:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-15T09:00:00.000",
+   "tmp": 30,
+   "dpt": 19,
+   "n_x": null,
+   "txn": null,
+   "xnd": null
+  },
+  {
+   "model": "NBS",
+   "station": "KMDW",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-15 12:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-15T12:00:00.000",
+   "tmp": 28,
+   "dpt": 17,
+   "n_x": null,
+   "txn": 26.0,
+   "xnd": 3.0
+  },
+  {
+   "model": "NBS",
+   "station": "KNYC",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-14 12:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-14T12:00:00.000",
+   "tmp": 50,
+   "dpt": 45,
+   "n_x": null,
+   "txn": null,
+   "xnd": null
+  },
+  {
+   "model": "NBS",
+   "station": "KNYC",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-14 15:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-14T15:00:00.000",
+   "tmp": 58,
+   "dpt": 51,
+   "n_x": null,
+   "txn": null,
+   "xnd": null
+  },
+  {
+   "model": "NBS",
+   "station": "KNYC",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-14 18:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-14T18:00:00.000",
+   "tmp": 61,
+   "dpt": 54,
+   "n_x": null,
+   "txn": null,
+   "xnd": null
+  },
+  {
+   "model": "NBS",
+   "station": "KNYC",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-14 21:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-14T21:00:00.000",
+   "tmp": 60,
+   "dpt": 54,
+   "n_x": null,
+   "txn": null,
+   "xnd": null
+  },
+  {
+   "model": "NBS",
+   "station": "KNYC",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-15 00:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-15T00:00:00.000",
+   "tmp": 61,
+   "dpt": 56,
+   "n_x": null,
+   "txn": 64.0,
+   "xnd": 1.0
+  },
+  {
+   "model": "NBS",
+   "station": "KNYC",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-15 03:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-15T03:00:00.000",
+   "tmp": 63,
+   "dpt": 58,
+   "n_x": null,
+   "txn": null,
+   "xnd": null
+  },
+  {
+   "model": "NBS",
+   "station": "KNYC",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-15 06:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-15T06:00:00.000",
+   "tmp": 64,
+   "dpt": 59,
+   "n_x": null,
+   "txn": null,
+   "xnd": null
+  },
+  {
+   "model": "NBS",
+   "station": "KNYC",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-15 09:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-15T09:00:00.000",
+   "tmp": 64,
+   "dpt": 59,
+   "n_x": null,
+   "txn": null,
+   "xnd": null
+  },
+  {
+   "model": "NBS",
+   "station": "KNYC",
+   "runtime": "2026-12-14 06:00",
+   "ftime": "2026-12-15 12:00",
+   "runtime_utc": "2026-12-14T06:00:00.000",
+   "ftime_utc": "2026-12-15T12:00:00.000",
+   "tmp": 63,
+   "dpt": 60,
+   "n_x": null,
+   "txn": 61.0,
+   "xnd": 3.0
+  }
+ ]
+}

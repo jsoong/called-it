@@ -73,3 +73,36 @@ count share a rank (1, 2, 2, 4) and are listed by lower mean Brier, then partici
 (`ValueError`); a model with no forecast gets `None`, never a score.
 **Consequence:** leaderboard order is deterministic; a bad stored value stops scoring loudly instead of producing a
 number (T09 must catch and alert, not skip silently).
+
+## D-007 NBS daytime max comes from IEM's `txn` field, not `n_x` (T03)
+**Context:** SPEC §5.10/§7 and WEB-2 say the Blind Replay anchor is the NBS "daytime max `n_x`". In IEM's MOS JSON
+for `model=NBS`, `n_x` is null on every row; the max/min is in `txn` (00Z row = daytime max, 12Z row = overnight
+min), with its NBM spread in `xnd`. Verified on all nine Dec 14–16 00/06/12Z runs for KNYC and KMDW.
+**Decision:** `x̂` = `txn` on the row whose `ftime_utc` is 00Z the day after the target date
+(`app/data/iem.py:nbs_daytime_max`). Same quantity the requirement means (NBM MOS daytime max), different field name.
+**Consequence:** `docs/api-notes/iem.md` records the field. The window (~7 AM–7 PM local standard time) is the MOS
+convention plus the data; the NBM text card page returned 403, so T01 should confirm it if it can reach the card.
+
+## D-008 Point-in-time NBS run = latest cycle ≤ 07:00 UTC, which is the 06Z run (T03)
+**Context:** SPEC §5.10: "the latest NBS run issued ≥ 6 h before 13:00 UTC on the target date". IEM only has the
+00/06/12/18Z NBS runs for Dec 13–16 (its docs say hourly, then 1/7/13/19Z after 7 days; reality differs).
+**Decision:** "issued" = the run's cycle time (`runtime_utc`), the only time IEM provides. Pick the latest run with
+cycle ≤ 07:00 UTC on the target date → 06Z for all six city-days; fail closed if that run is more than 12 h older
+than the cutoff (a stale run is not what a player saw that morning). Later runs (12Z) are kept in the fixtures to
+prove they are never used.
+**Consequence:** the 06Z text goes out about an hour after its cycle time, still before 7 AM local and the daytime
+max window. Labels read "run 06Z" (SPEC §5.2 style).
+
+## D-009 Blind Replay v1 item selection and JSON shape (T03)
+**Context:** the card says "keep 3 items valid in [0.15, 0.85], cover low/mid/high bands, include both cities" but
+not which 3 when more qualify; picking by outcome would bias the replay. SPEC §5.10 lists the item fields.
+**Decision:** outcome-blind rule: list the 6 city-days by date, then KNYC (D1, slot 0) before KMDW (D2, slot 1);
+keep the first 3-item combination (itertools order) that covers low, mid and high and both stations → KNYC Dec 14
+(low), KMDW Dec 14 (mid), KMDW Dec 15 (high). Three distinct dates are impossible with both cities and all bands
+(each date's two slots get two different bands), so dates may repeat. Items keep every §5.10 field plus audit fields
+(`station_name`, `continuity`, `band`, `observed_high_time`, `nbm_run_utc`, `nbs_xnd_f`, `cli_product_utc`);
+`sources` is an object `{nbm_mos, cli_json, cli_text}`; ids are opaque (`v1-1`…) so they reveal no date. The
+document lists `visible_before_answer` (the only fields a page may show before the answer). The build also requires
+the raw CLI bulletin's `MAXIMUM` to equal the JSON `high`.
+**Consequence:** T04 renders pre-answer HTML from `visible_before_answer` only. `--check` fails if the JSON is not
+exactly what the fixtures build, so hand-picked or edited items can't slip in.

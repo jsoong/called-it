@@ -39,3 +39,23 @@ One entry per task, newest last (format: SPEC §11).
   no-LLM).
 - Not done / follow-ups: member math (steps 1–3, 5) is T02B behind `p_ref(..., members=...)`; T03 uses
   `p_ref(...)` + `pick_threshold(...)` with `sigma_floor_for(station, "daily_high")`. Parser leftovers in BACKLOG.md.
+
+## T03 Blind Replay v1 data (Dec 14–16, hand-checked) — 2026-12-17 09:25 ET
+- Built: verified IEM CLI JSON, raw CLI bulletins and IEM NBS MOS JSON by hand (live GETs) and recorded trimmed
+  fixtures in `tests/fixtures/iem/` (CLI Dec 10–16 for KNYC/KMDW, 6 bulletins, NBS 00/06/12Z runs for Dec 14–16) with
+  notes in `docs/api-notes/iem.md`. `app/data/iem.py` (pure: URLs, CLI rows + final-product rule, bulletin `MAXIMUM`,
+  NBS rows, `txn` daytime max, point-in-time run) and `app/timeutil.py` (local-midnight helpers).
+  `scripts/build_replay_v1.py` builds `data/replay/blind_replay_v1.json` + `docs/replay_v1_handcheck.md` from the
+  fixtures with T02's `p_ref`/`pick_threshold`; `--fetch` refreshes fixtures; `--check` validates offline (schema,
+  recomputed `p_ref`, `T`, band, NBS and CLI agreement, final CLI, bulletin cross-check, exact rebuild, hand-check
+  doc mentions). Items: KNYC Dec 14 (NBM 64, T 66, 27%, high 65 → no), KMDW Dec 14 (40, T 40, 58%, 38 → no),
+  KMDW Dec 15 (34, T 33, 73%, 33 → yes). Badge "Dec 14–16 settled NWS highs; NBM MOS"; no raw-sims line.
+- Decisions: D-007 (NBS max is `txn`, `n_x` is null), D-008 (06Z run = latest cycle ≤ 07:00 UTC; IEM keeps only
+  00/06/12/18Z; 12 h staleness guard), D-009 (outcome-blind selection rule, extra audit fields,
+  `visible_before_answer`, opaque ids). No fallback to Open-Meteo needed: IEM NBS had every Dec 14–16 run.
+- Verified: `pytest -q -m "not live"` 327 passed (59 new: `test_iem.py`, `test_replay_v1.py`); `ruff check .` clean;
+  `scripts/check_invariants.py` OK; `scripts/build_replay_v1.py --check` OK. Each item's numbers re-derived by hand
+  in the hand-check doc (raw NBS row, CLI row, bulletin line, z-table, band arithmetic, Brier).
+- Not done / follow-ups: T04 must render only `visible_before_answer` fields before the answer (ids are opaque;
+  `sources` URLs contain dates). T01 extends `docs/api-notes/iem.md` (confirm the `txn` window). BACKLOG: DST note on
+  the climate-day boundary, no Dec 16 item.
