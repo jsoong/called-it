@@ -11,6 +11,13 @@ T07 jobs:
 - `roll_slate` (5 min, database only): close past-deadline and cold-front-guard questions, open what's missing.
   Fails when a game station has no open question (paused, OPS-4), naming the reasons, so alerts fire (§5.4 "log +
   alert").
+
+T09 jobs:
+- `settle_daily` (15 min): settle due daily highs from the final IEM CLI (ACIS fallback 6 h after the expected
+  time), score every locked forecast, queue settlement texts, then send what is due outside quiet hours. Fails when
+  a source failed, a question is late, or the ACIS fallback settled something in the last hour (OPS-3, D-024).
+- `flush_held_messages` (5 min): outside `SMS_QUIET_HOURS`, send held/pending settlement texts with their stored
+  idempotency keys. Fails when a send failed.
 """
 
 from __future__ import annotations
@@ -22,7 +29,7 @@ from datetime import timedelta
 
 from app.data.inputs import refresh_inputs
 from app.jobs.scheduler import HEARTBEAT_EVERY, JobContext, JobRegistry
-from app.services import slate
+from app.services import notify, settlement, slate
 
 log = logging.getLogger(__name__)
 
@@ -31,6 +38,8 @@ REGISTRY = JobRegistry()
 REFRESH_FORECASTS_EVERY = timedelta(minutes=20)
 REFRESH_FORECASTS_FIRST_RUN = timedelta(seconds=30)
 ROLL_SLATE_EVERY = timedelta(minutes=5)
+SETTLE_DAILY_EVERY = timedelta(minutes=15)
+FLUSH_HELD_EVERY = timedelta(minutes=5)
 
 
 class WeatherRefreshError(RuntimeError):
@@ -39,6 +48,14 @@ class WeatherRefreshError(RuntimeError):
 
 class SlatePaused(RuntimeError):
     """A game station has no open question: inputs unusable or no valid threshold (OPS-4 paused)."""
+
+
+class SettlementNeedsAttention(RuntimeError):
+    """`settle_daily` hit a source error, a late question, or a recent ACIS-fallback settlement (OPS-3)."""
+
+
+class SettlementTextsFailed(RuntimeError):
+    """At least one settlement text could not be sent (recorded on its `message_log` row)."""
 
 
 @REGISTRY.job("lease_heartbeat", every=HEARTBEAT_EVERY, leader_only=False)
@@ -86,3 +103,33 @@ async def roll_slate(ctx: JobContext) -> None:
     await trigger_refresh_models(ctx, report.new_snapshots)
     if report.paused:
         raise SlatePaused(f"live round paused: {report.paused_text()}")
+
+
+@REGISTRY.job("settle_daily", every=SETTLE_DAILY_EVERY)
+async def settle_daily(ctx: JobContext) -> None:
+    """Settle due daily highs from official readings, score them, and send or hold the settlement texts (SPEC §5.7,
+    §8.1)."""
+    quiet = notify.quiet_hours_from(ctx.settings.sms_quiet_hours)
+    report = await settlement.settle_daily(ctx.http_client(), ctx.session_factory, ctx.now(), quiet=quiet,
+                                           clock=ctx.clock)
+    if report.due or report.needs_attention:
+        log.info("settle_daily: %s", report.summary())
+    sent = await notify.dispatch_due(ctx.session_factory, notify.notifier_from(ctx), ctx.now(), quiet,
+                                     ctx.settings.nebius_model_list)
+    if sent.sent or sent.failed or sent.held_back:
+        log.info("settle_daily texts: sent %s, failed %s, skipped %s, held %s", sent.sent, sent.failed, sent.skipped,
+                 sent.held_back)
+    if report.needs_attention:
+        raise SettlementNeedsAttention(report.attention_text())
+
+
+@REGISTRY.job("flush_held_messages", every=FLUSH_HELD_EVERY)
+async def flush_held_messages(ctx: JobContext) -> None:
+    """Outside quiet hours, send any held or pending settlement texts with their stored keys (SPEC §5.7, §8.1)."""
+    quiet = notify.quiet_hours_from(ctx.settings.sms_quiet_hours)
+    report = await notify.dispatch_due(ctx.session_factory, notify.notifier_from(ctx), ctx.now(), quiet,
+                                       ctx.settings.nebius_model_list)
+    if report.sent or report.failed or report.skipped:
+        log.info("flush_held_messages: sent %s, failed %s, skipped %s", report.sent, report.failed, report.skipped)
+    if report.failed:
+        raise SettlementTextsFailed("; ".join(report.errors)[:400])

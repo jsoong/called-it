@@ -253,9 +253,12 @@ class MessageLog(Base):
     direction: Mapped[str] = mapped_column(String(4))  # in | out
     kind: Mapped[str] = mapped_column(String(16))  # consent | question | reveal | next | settlement | help | …
     question_code: Mapped[str | None] = mapped_column(String(4))
+    # The question a settlement text is about (T09, migration 3), so held texts are rebuilt from storage.
+    question_id: Mapped[int | None] = mapped_column(ForeignKey("questions.id"))
     idempotency_key: Mapped[str | None] = mapped_column(String(128), unique=True)  # outbound only
     linq_message_id: Mapped[str | None] = mapped_column(String(128))
-    status: Mapped[str | None] = mapped_column(String(8))  # sent | held | failed
+    # sent | held (quiet hours) | pending (due now, not yet dispatched) | failed | skipped (player stopped / no chat)
+    status: Mapped[str | None] = mapped_column(String(8))
     sent_at: Mapped[datetime | None]
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     ok: Mapped[bool | None] = mapped_column(Boolean)
