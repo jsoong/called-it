@@ -26,6 +26,12 @@ def test_every_spec_variable_is_a_setting_and_in_env_example() -> None:
         assert name in example_keys, name
 
 
+def test_every_setting_is_listed_in_env_example() -> None:
+    example = (REPO / ".env.example").read_text(encoding="utf-8")
+    example_keys = {line.split("=", 1)[0] for line in example.splitlines() if "=" in line and not line.startswith("#")}
+    assert {name.upper() for name in Settings.model_fields} <= example_keys
+
+
 def test_defaults_without_env(clean_env) -> None:
     s = Settings(_env_file=None)
     assert s.app_env == "dev" and not s.is_prod

@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Column, Integer, MetaData, String, Table, func, inspect, select, text
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.schema import CreateIndex, CreateTable
 
 from app.config import Settings
 from app.db import (
@@ -230,6 +231,17 @@ def test_model_defaults_and_json_round_trip(ready) -> None:
         assert session.get(AppKV, "linq.subscription").value == {"id": "sub_1", "events": ["message.received"]}
         assert session.get(AppKV, "linq.subscription").updated_at.tzinfo == timezone.utc
         assert session.scalars(select(Settlement)).one().settled_at == NOW
+
+
+def test_every_table_compiles_for_postgres() -> None:
+    dialect = postgresql.psycopg.dialect()
+    for table in Base.metadata.sorted_tables:
+        ddl = str(CreateTable(table).compile(dialect=dialect))
+        for column in table.columns:
+            if isinstance(column.type, UTCDateTime):
+                assert f"{column.name} TIMESTAMP WITH TIME ZONE" in ddl, f"{table.name}.{column.name}"
+        for index in table.indexes:
+            str(CreateIndex(index).compile(dialect=dialect))
 
 
 # --------------------------------------------------------------------------------------------------- migrations

@@ -264,7 +264,7 @@ def init_db(
     now = now or utcnow()
     with engine.begin() as conn:
         if conn.dialect.name == "postgresql":
-            conn.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _INIT_LOCK_KEY})
+            conn.execute(text("SELECT pg_advisory_xact_lock(CAST(:key AS BIGINT))"), {"key": _INIT_LOCK_KEY})
         metadata.create_all(conn, checkfirst=True)
         run_migrations(conn, migrations, now)
         check_schema(conn, metadata)
