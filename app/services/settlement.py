@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
@@ -354,14 +354,3 @@ async def settle_daily(client: httpx.AsyncClient, factory: sessionmaker[Session]
                                   f"({reading.source})")
     report.recent_fallbacks = await asyncio.to_thread(_recent_fallbacks, factory, now)
     return report
-
-
-def describe_settlement(settlement: Settlement | None) -> Mapping[str, object] | None:
-    """Admin JSON for a settlement row (no secrets, no player data)."""
-    if settlement is None:
-        return None
-    return {"id": settlement.id, "observed_f": settlement.observed_f, "outcome": settlement.outcome,
-            "source": settlement.source, "product_id": settlement.product_id,
-            "product_ts_utc": as_utc(settlement.product_ts_utc).isoformat() if settlement.product_ts_utc else None,
-            "raw_payload_id": settlement.raw_payload_id,
-            "settled_at": as_utc(settlement.settled_at).isoformat(), "void_reason": settlement.void_reason}
