@@ -1,8 +1,10 @@
 """Admin routes (SPEC §6.3): bearer `ADMIN_TOKEN`, 401 otherwise, never linked publicly.
 
 `require_admin` guards the whole router. Fail closed: with no `ADMIN_TOKEN` configured every admin call is 401.
-T05: the guard and `GET /admin/jobs`. T07: `POST /admin/seed-shadow` (S0, idempotent; `tester_p` arrives with T09)
-and `GET /admin/shadow`. Later cards add the other §6.3 commands to `router`.
+T05: the guard and `GET /admin/jobs`. T07: `POST /admin/seed-shadow` (S0, idempotent) and `GET /admin/shadow`.
+T09: `tester_p` on seed-shadow (the `autopilot-tester` forecast), `POST /admin/shadow/attach-testers` (scores at once
+when S0 is already settled) and `POST /admin/settlements/{question_id}/resend` (`force=1`: testers only, fresh key).
+Later cards add the other §6.3 commands to `router`.
 
 Admin JSON may show a shadow question's baseline: shadow questions never reach players (I15), and admin isn't a
 player surface. Player ids only — never phone numbers or chat ids.
@@ -10,6 +12,7 @@ player surface. Player ids only — never phone numbers or chat ids.
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 from datetime import date, datetime
 from typing import Any
@@ -18,11 +21,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db import lease_holder, utcnow
+from app.db import lease_holder, session_scope, utcnow
 from app.deps import db_session
 from app.jobs.scheduler import LEASE_NAME
-from app.models import Forecast, JobRun, Question, Score, Settlement
-from app.services import slate
+from app.models import Forecast, JobRun, MessageLog, Question, Score, Settlement
+from app.services import notify, shadow, slate
 from app.timeutil import iso_utc
 
 UNAUTHORIZED = HTTPException(status_code=401, detail="unauthorized", headers={"WWW-Authenticate": "Bearer"})
@@ -103,11 +106,22 @@ def _shadow_json(session: Session, question: Question) -> dict[str, Any]:
         "forecasts": [
             {"id": f.id, "player_id": f.player_id, "p": f.p, "origin": f.origin, "locked_at": _iso(f.locked_at),
              "snapshot_id": f.snapshot_id,
-             "score": None if f.id not in scores else {"brier": scores[f.id].brier, "brier_ref": scores[f.id].brier_ref,
-                                                       "edge": scores[f.id].edge}}
+             "score": None if f.id not in scores else {
+                 "brier": scores[f.id].brier, "brier_ref": scores[f.id].brier_ref,
+                 "brier_raw": scores[f.id].brier_raw, "edge": scores[f.id].edge}}
             for f in forecasts
         ],
+        "texts": _texts_json(session, question.id),
     }
+
+
+def _texts_json(session: Session, question_id: int) -> list[dict[str, Any]]:
+    """Settlement text rows for a question: key, player id, status, times (never a body or a phone number)."""
+    rows = session.scalars(select(MessageLog).where(MessageLog.question_id == question_id,
+                                                    MessageLog.kind == notify.KIND_SETTLEMENT)
+                           .order_by(MessageLog.id))
+    return [{"key": r.idempotency_key, "player_id": r.player_id, "status": r.status, "created_at": _iso(r.created_at),
+             "sent_at": _iso(r.sent_at), "error": r.error} for r in rows]
 
 
 @router.post("/seed-shadow")
@@ -115,17 +129,78 @@ def admin_seed_shadow(
     request: Request,
     station: str = Query(..., min_length=3, max_length=8),
     day: date = Query(..., alias="date"),
+    tester_p: float | None = Query(None, ge=0.0, le=1.0),
 ) -> dict[str, Any]:
     """Seed S0 for (station, date): a closed shadow daily-high question with a snapshot (SPEC §5.1). Idempotent: a
-    second call returns the same question with `created: false`."""
+    second call returns the same question with `created: false`. With `tester_p`, the built-in `autopilot-tester`
+    player also gets one `admin_shadow` forecast on it (first one stands; scored at once if S0 already settled)."""
     now = request.app.state.clock()
     try:
         with slate.slate_transaction(request.app.state.session_factory) as session:
             question, created = slate.seed_shadow(session, station, day, now)
+            tester = None
+            if tester_p is not None:
+                player = shadow.ensure_autopilot_tester(session, now)
+                tester = shadow.add_shadow_forecast(session, question, player, tester_p, now).as_json()
             body = _shadow_json(session, question)
     except KeyError:
         raise HTTPException(status_code=400, detail="unknown station") from None
-    return {"created": created, **body}
+    return {"created": created, "tester_forecast": tester, **body}
+
+
+@router.post("/shadow/attach-testers")
+def admin_attach_testers(
+    request: Request,
+    day: date = Query(..., alias="date"),
+    p: float = Query(..., ge=0.0, le=1.0),
+    station: str | None = Query(None, min_length=3, max_length=8),
+) -> dict[str, Any]:
+    """Give every tester player without one an `admin_shadow` forecast `p` on that date's shadow question(s) (SPEC
+    §5.1); if a question is already settled, its scores are written at once. 404 when no shadow question exists."""
+    now = request.app.state.clock()
+    with slate.slate_transaction(request.app.state.session_factory) as session:
+        questions = shadow.shadow_questions_on(session, day, station)
+        if not questions:
+            raise HTTPException(status_code=404, detail="no shadow question for that date")
+        results = shadow.attach_testers(session, day, p, now, station)
+        return {"date": day.isoformat(), "p": p, "attached": [r.as_json() for r in results],
+                "shadow": [_shadow_json(session, q) for q in questions]}
+
+
+@router.post("/settlements/{question_id}/resend")
+async def admin_resend_settlement(
+    request: Request,
+    question_id: int,
+    force: bool = Query(False),
+) -> dict[str, Any]:
+    """Queue settlement texts again (SPEC §6.3), then send what is due outside quiet hours. Reuses each player's
+    `settle-{question}-{player}` key, so only players who never got the text are queued; `force=1` re-sends to tester
+    players only with a fresh `settle-{question}-{player}-r{n}` key. 404 unknown question, 409 not settled."""
+    now = request.app.state.clock()
+    settings = request.app.state.settings
+    factory = request.app.state.session_factory
+    quiet = notify.quiet_hours_from(settings.sms_quiet_hours)
+
+    def plan() -> notify.ResendReport:
+        with session_scope(factory) as session:
+            question = session.get(Question, question_id)
+            if question is None:
+                raise HTTPException(status_code=404, detail="unknown question")
+            if question.status != slate.STATUS_SETTLED:
+                raise HTTPException(status_code=409, detail=f"question is {question.status}, not settled")
+            return notify.plan_resend(session, question, now, quiet, force=force)
+
+    report = await asyncio.to_thread(plan)
+    sent = await notify.dispatch_due(factory, notify.notifier_from(request.app.state), now, quiet,
+                                     settings.nebius_model_list)
+    in_quiet = quiet.contains(now)
+    return {
+        "question_id": question_id, "force": force, "queued": report.queued, "requeued": report.requeued,
+        "already": report.already, "quiet_hours": {"window": quiet.label(), "now_quiet": in_quiet,
+                                                   "release_at": iso_utc(quiet.release_at(now))},
+        "dispatch": {"sent": sent.sent, "failed": sent.failed, "skipped": sent.skipped, "held": sent.held_back,
+                     "busy": sent.busy, "errors": sent.errors},
+    }
 
 
 @router.get("/shadow")

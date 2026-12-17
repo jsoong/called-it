@@ -187,10 +187,17 @@ def _snapshot_anchor_model(conn: Connection) -> None:
     add_column_if_missing(conn, "forecast_snapshots", "nbm_model", "VARCHAR(32)")
 
 
+def _message_log_question(conn: Connection) -> None:
+    """v3 (T09): `message_log.question_id` names the question a settlement text is about, so a held text can be
+    rebuilt from storage when quiet hours end (`question_code` alone is ambiguous across days)."""
+    add_column_if_missing(conn, "message_log", "question_id", "INTEGER")
+
+
 # Append new steps here (never edit or reorder applied ones). Each must be idempotent.
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(1, "baseline: SPEC §4 tables", _baseline),
     Migration(2, "forecast_snapshots.nbm_model", _snapshot_anchor_model),
+    Migration(3, "message_log.question_id", _message_log_question),
 )
 
 

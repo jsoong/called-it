@@ -55,6 +55,18 @@ class LeaderboardRow:
     provisional: bool
 
 
+def daily_high_outcome(high_f: int, threshold_f: int) -> int:
+    """Outcome of "daily high ≥ T °F?" from the official whole-degree high: `y = 1[high ≥ T]` (SPEC §5.7).
+
+    The CLI high is an integer, so no continuity correction here (it lives in the forecast side, §5.3). Booleans and
+    non-integers raise `ValueError` (fail closed: settle only from a real reading).
+    """
+    for name, value in (("high_f", high_f), ("threshold_f", threshold_f)):
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ValueError(f"{name} must be a whole °F integer, got {value!r}")
+    return 1 if high_f >= threshold_f else 0
+
+
 def brier(p: float, outcome: int) -> float:
     """Brier score `(p − y)²` for probability `p` in [0, 1] and outcome `y` in {0, 1}. Lower is better."""
     _check_probability(p, "p")

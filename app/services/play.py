@@ -224,7 +224,8 @@ def _locked_ids(session: Session, player_id: int, question_ids: Sequence[int]) -
     return set(session.scalars(query))
 
 
-def _valid_probability(value: float | None) -> float | None:
+def valid_probability(value: float | None) -> float | None:
+    """`value` as a float when it is a finite probability in [0, 1] (not a bool); otherwise `None`."""
     if value is None or not isinstance(value, (int, float)) or isinstance(value, bool):
         return None
     value = float(value)
@@ -276,12 +277,12 @@ def _model_picks(snapshots: Sequence[ModelSnapshot], models: ModelNames) -> tupl
     picks = []
     for model_id, name in models:
         row = by_id.get(model_id)
-        picks.append(ModelPick(model_id, name, _valid_probability(row.p) if row else None,
+        picks.append(ModelPick(model_id, name, valid_probability(row.p) if row else None,
                                row.model_ts if row else None, row.id if row else None))
     configured = {model_id for model_id, _ in models}
     for row in sorted(snapshots, key=lambda s: s.model_id):
         if row.model_id not in configured:
-            picks.append(ModelPick(row.model_id, row.model_id, _valid_probability(row.p), row.model_ts, row.id))
+            picks.append(ModelPick(row.model_id, row.model_id, valid_probability(row.p), row.model_ts, row.id))
     return tuple(picks)
 
 
@@ -341,7 +342,7 @@ def lock(session: Session, *, player: Player, question: Question, p: float, lock
     `p` must be a probability in [0, 1] (channels parse first; `ValueError` otherwise). `lock_ts` is when the answer
     reached the app: `webhook_events.received_at` on SMS, request receipt time on web.
     """
-    value = _valid_probability(p)
+    value = valid_probability(p)
     if value is None:
         raise ValueError(f"p must be a probability in [0, 1], got {p!r}")
     lock_ts = as_utc(lock_ts)

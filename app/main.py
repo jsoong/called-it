@@ -23,6 +23,7 @@ from app.db import init_db, make_engine, make_session_factory, utcnow
 from app.jobs.scheduler import JobContext, JobRegistry, LeaderLease, SchedulerService, make_holder_id
 from app.jobs.tasks import REGISTRY
 from app.ops import health, status
+from app.services.notify import Notifier, NullNotifier
 from app.services.replay import REPLAY_V1_PATH, ReplayDataError, ReplayDeck, load_deck
 from app.version import resolve_sha, resolve_version
 
@@ -47,9 +48,11 @@ def create_app(
     replay_path: Path = REPLAY_V1_PATH,
     job_registry: JobRegistry | None = None,
     clock: Callable[[], datetime] | None = None,
+    notifier: Notifier | None = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own `settings`, a fixed `now` for `started_at`, another changelog or
-    replay document, their own job registry, or a `clock` (`app.state.clock`: what routes and jobs take as "now")."""
+    replay document, their own job registry, a `clock` (`app.state.clock`: what routes and jobs take as "now"), or a
+    settlement-text `notifier` (default `NullNotifier` until T12 brings Linq)."""
     settings = settings or get_settings()
     clock = clock or utcnow
     engine = make_engine(settings.database_url)
@@ -63,7 +66,8 @@ def create_app(
         app.state.schema_version = init_db(engine)
         service: SchedulerService | None = None
         if settings.scheduler_enabled:
-            service = SchedulerService(JobContext(engine, session_factory, settings, lease, clock=clock), registry)
+            service = SchedulerService(JobContext(engine, session_factory, settings, lease, clock=clock,
+                                                  notifier=app.state.notifier), registry)
             service.start()
         app.state.scheduler = service
         try:
@@ -78,6 +82,7 @@ def create_app(
     app = FastAPI(title="Called It", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.clock = clock
+    app.state.notifier = notifier or NullNotifier()
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.lease = lease
