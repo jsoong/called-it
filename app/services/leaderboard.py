@@ -217,14 +217,20 @@ def leaderboard(session: Session, models: ModelNames = (), cohort: str = COHORT_
                        references=reference_rows(session, models), counts=cohort_counts(session))
 
 
+def player_standing(session: Session, player: Player) -> tuple[PlayerRow | None, int]:
+    """`(row, players in the cohort)` for `player` in their own cohort (testers rank among testers); the row is
+    `None` while they have no settled live forecast."""
+    rows = player_rows(session, COHORT_TESTERS if player.is_tester else COHORT_OUTSIDE)
+    return next((row for row in rows if row.player_id == player.id), None), len(rows)
+
+
 def player_rank(session: Session, player: Player) -> tuple[int | None, int, bool]:
     """`(rank, players in the cohort, provisional)` for `player` in their own cohort (testers rank among testers);
     rank `None` (provisional) while they have no settled live forecast."""
-    rows = player_rows(session, COHORT_TESTERS if player.is_tester else COHORT_OUTSIDE)
-    mine = next((row for row in rows if row.player_id == player.id), None)
+    mine, n_players = player_standing(session, player)
     if mine is None:
-        return None, len(rows), True
-    return mine.rank, len(rows), mine.provisional
+        return None, n_players, True
+    return mine.rank, n_players, mine.provisional
 
 
 # ================================================================================================== scorecard

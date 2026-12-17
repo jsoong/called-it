@@ -132,3 +132,28 @@ li { margin: 0.3rem 0; }
   .replay-q { font-size: 1.4rem; }
   .card { padding: 1rem; }
 }
+
+/* ---- Live round, My calls, play by text (T10) ---- */
+.banner-live .banner-tag { color: var(--live); }
+.live-question { border-color: var(--live); }
+.live-reveal { border-color: var(--accent); background: #eff6ff; }
+.live-done { border-color: var(--ink); }
+.scorecard { border-color: var(--ink); }
+.next-title { margin-top: 1.6rem; }
+.notice { font-weight: 700; border-radius: 0.5rem; padding: 0.6rem 0.9rem; margin: 0.8rem 0; }
+.notice-info { background: #e0f2fe; color: #075985; }
+.notice-error { background: #fee2e2; color: var(--live); }
+.waiting-eta { margin-top: -0.6rem; }
+.me-summary .summary-headline { margin-bottom: 0.4rem; }
+.nickname-form h2 { margin-top: 0; }
+.nickname-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.nickname-input { flex: 1 1 14rem; max-width: 22rem; font-size: 1.15rem; padding: 0.5rem 0.65rem; border: 2px solid var(--line);
+                  border-radius: 0.5rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0);
+           white-space: nowrap; border: 0; }
+.text-panel { border-width: 2px; border-color: #16a34a; }
+.text-panel h2 { margin-top: 0; }
+.text-panel-row { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: center; justify-content: space-between; }
+.text-panel-copy { flex: 1 1 18rem; }
+.text-panel-number { font-size: 1.35rem; }
+.qr { width: 200px; height: 200px; background: #fff; border: 1px solid var(--line); border-radius: 0.5rem; }

@@ -1,0 +1,36 @@
+{# Reveal for one locked live forecast (SPEC §5.6): every number from play.reveal, aligned to the player's lock. #}
+{% set h = r.hidden %}{% set f = r.facts %}
+<section class="card replay-card live-reveal" aria-labelledby="lr-{{ r.forecast_id }}">
+  <div class="replay-meta">
+    <span class="pill">Locked</span>
+    <span class="muted small">{{ r.locked_at|when(r.tz) }}</span>
+  </div>
+  <p class="replay-place">{{ r.city }} · {{ f.station_label }} <span class="muted">({{ r.station }})</span></p>
+  {% if r.kind == "hourly_temp" and r.target_time_utc %}
+  <h2 class="replay-q" id="lr-{{ r.forecast_id }}">Temperature at {{ r.target_time_utc|when(r.tz) }}: {{ r.threshold_f|temp }} or more?</h2>
+  {% else %}
+  <h2 class="replay-q" id="lr-{{ r.forecast_id }}">Official high {{ r.target_date|targetday(now, r.tz) }}: {{ r.threshold_f|temp }} or more?</h2>
+  {% endif %}
+  <table class="replay-table">
+    <thead>
+      <tr><th scope="col">Who</th><th scope="col">Chance</th></tr>
+    </thead>
+    <tbody>
+      <tr class="row-you"><th scope="row">You</th><td>{{ r.p|pct }}</td></tr>
+      <tr><th scope="row">Baseline <span class="muted">(NBM-centered)</span></th><td>{{ h.p_ref|pct }}</td></tr>
+      {% if h.raw %}
+      <tr><th scope="row">Raw sims <span class="muted">({{ h.raw.k }} of {{ h.raw.m }}{% if h.raw.family_note %}, {{ h.raw.family_note }}{% endif %})</span></th><td>{{ h.raw.p|pct }}</td></tr>
+      {% endif %}
+      {% for m in h.models %}
+      <tr><th scope="row">{{ m.name }} <span class="muted">(open AI{% if m.model_ts %}, {{ m.model_ts|clock(r.tz) }}{% endif %})</span></th>
+        <td>{% if m.p is not none %}{{ m.p|pct }}{% else %}<span class="muted">no forecast</span>{% endif %}</td></tr>
+      {% else %}
+      <tr><th scope="row">Open-weight AI</th><td><span class="muted">not running yet</span></td></tr>
+      {% endfor %}
+      {% if h.crowd %}
+      <tr><th scope="row">Crowd <span class="muted">(n={{ h.crowd.n }}{% if h.crowd.provisional %}, prov.{% endif %})</span></th><td>{{ h.crowd.p|pct }}</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+  <p class="replay-facts muted">{{ f.anchor_name }} {{ f.nbm_value_f|temp }}{% if f.prompt_nbm_value_f is not none %} (was {{ f.prompt_nbm_value_f|temp }} at prompt){% endif %}, {{ f.nbm_run_utc|runlabel(f.nbm_fetched_at) }} · {{ f.station_label }}</p>
+</section>

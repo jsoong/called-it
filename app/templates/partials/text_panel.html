@@ -1,0 +1,14 @@
+{# Play-by-text panel (WEB-4). `text_panel` is None (panel hidden) when LINQ_PHONE_NUMBER is unset. #}
+{% if text_panel %}
+<section class="card text-panel" aria-labelledby="text-panel-title">
+  <div class="text-panel-row">
+    <div class="text-panel-copy">
+      <h2 id="text-panel-title">Play by text</h2>
+      <p class="text-panel-number">Text <strong>{{ text_panel.keyword }}</strong> to <a href="{{ text_panel.sms_href }}">{{ text_panel.number_display }}</a></p>
+      <p><a class="button" href="{{ text_panel.sms_href }}">Text {{ text_panel.keyword }} now</a></p>
+      <p class="muted small">Same live questions and the same scoring as the web. On a phone, scan the code or tap the button. iMessage shows typing and reactions; plain SMS works too. Text STOP anytime.</p>
+    </div>
+    <img class="qr" src="/qr.svg" width="200" height="200" alt="QR code: text {{ text_panel.keyword }} to {{ text_panel.number_display }}">
+  </div>
+</section>
+{% endif %}
