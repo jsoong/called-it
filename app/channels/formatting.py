@@ -6,7 +6,7 @@ Pure display helpers: they never compute game numbers, only format the ones serv
 from __future__ import annotations
 
 import math
-from datetime import date
+from datetime import UTC, date, datetime
 
 MINUS = "\u2212"  # typographic minus, so "−0.015" reads clearly on a projector
 
@@ -32,6 +32,16 @@ def signed(value: float) -> str:
 def temp_f(value: float) -> str:
     """A temperature in °F without a trailing `.0`: `64.0` → `"64°F"`, `38.5` → `"38.5°F"`."""
     return f"{_number(value)}°F"
+
+
+def nbm_run_label(run_utc: datetime | None, fetched_at: datetime | None) -> str:
+    """How the NBM run is shown (SPEC §5.2, D-011): `"run 06Z"`, or `"latest (fetched 14:38Z)"` when the run is
+    unknown (meta.json failed, stalled or unsettled, or the `gfs_seamless` fallback)."""
+    if run_utc is not None:
+        return f"run {run_utc.astimezone(UTC):%H}Z"
+    if fetched_at is not None:
+        return f"latest (fetched {fetched_at.astimezone(UTC):%H:%M}Z)"
+    return "latest"
 
 
 def day_label(day: date) -> str:

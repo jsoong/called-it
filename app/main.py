@@ -69,6 +69,7 @@ def create_app(
         finally:
             if service is not None:
                 service.shutdown()
+                await service.ctx.aclose()
             app.state.scheduler = None
             engine.dispose()
 
