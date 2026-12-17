@@ -1,0 +1,26 @@
+527
+CDUS43 KLOT 160635
+CLIMDW
+
+CLIMATE REPORT
+NATIONAL WEATHER SERVICE CHICAGO IL
+1235 AM CST WED DEC 16 2026
+
+...................................
+
+...THE CHICAGO-MIDWAY CLIMATE SUMMARY FOR DECEMBER 15 2026...
+
+CLIMATE NORMAL PERIOD: 1991 TO 2020
+CLIMATE RECORD PERIOD: 1928 TO 2026
+
+
+WEATHER ITEM   OBSERVED TIME   RECORD YEAR NORMAL DEPARTURE LAST
+                VALUE   (LST)  VALUE       VALUE  FROM      YEAR
+                                                  NORMAL
+...................................................................
+TEMPERATURE (F)
+ YESTERDAY
+  MAXIMUM         33   3:50 PM  66    2021  38     -5       22
+  MINIMUM         20  11:54 PM  -8    1951  25     -5        3
+                                      1989
+  AVERAGE         27                        31     -4       13

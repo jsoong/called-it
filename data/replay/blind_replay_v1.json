@@ -1,0 +1,102 @@
+{
+  "version": "v1",
+  "badge": "Dec 14–16 settled NWS highs; NBM MOS",
+  "about": "Three settled daily highs from Dec 14–16, 2026. You see the morning NBM forecast and the question; the date, the baseline and the official high stay hidden until you answer.",
+  "method": {
+    "baseline": "Normal around the NBM MOS daytime max: P = 1 − Φ((T − 0.5 − NBM) / σ_floor)",
+    "anchor": "IEM NBS MOS txn (daytime max, 00Z row) from the latest run at or before 07:00 UTC that day",
+    "settlement": "IEM CLI daily high (°F), final bulletin only (issued after local midnight)",
+    "threshold": "SPEC §5.4: band by date and slot (KNYC = D1, KMDW = D2), valid 15–85%, closest to the band target, ties to the lower T",
+    "selection": "first 3 city-days (date order, KNYC before KMDW) covering low/mid/high and both stations; outcomes are never used to choose",
+    "raw_sims": false
+  },
+  "visible_before_answer": [
+    "id",
+    "station",
+    "city",
+    "station_name",
+    "nbm_f",
+    "nbm_run_label",
+    "threshold_f"
+  ],
+  "items": [
+    {
+      "id": "v1-1",
+      "station": "KNYC",
+      "city": "New York",
+      "station_name": "Central Park",
+      "nbm_f": 64,
+      "nbm_run_label": "run 06Z",
+      "threshold_f": 66,
+      "p_ref": 0.27425311775007355,
+      "sigma_floor": 2.5,
+      "continuity": 0.5,
+      "band": "low",
+      "observed_high_f": 65,
+      "observed_high_time": "1141 PM",
+      "outcome": 0,
+      "date": "2026-12-14",
+      "nbm_run_utc": "2026-12-14T06:00:00Z",
+      "nbs_xnd_f": 1.0,
+      "cli_product": "202612150641-KOKX-CDUS41-CLINYC",
+      "cli_product_utc": "2026-12-15T06:41:00Z",
+      "sources": {
+        "nbm_mos": "https://mesonet.agron.iastate.edu/api/1/mos.json?station=KNYC&model=NBS&runtime=2026-12-14T06:00Z",
+        "cli_json": "https://mesonet.agron.iastate.edu/json/cli.py?station=KNYC&year=2026",
+        "cli_text": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612150641-KOKX-CDUS41-CLINYC"
+      }
+    },
+    {
+      "id": "v1-2",
+      "station": "KMDW",
+      "city": "Chicago",
+      "station_name": "Midway",
+      "nbm_f": 40,
+      "nbm_run_label": "run 06Z",
+      "threshold_f": 40,
+      "p_ref": 0.579259709439103,
+      "sigma_floor": 2.5,
+      "continuity": 0.5,
+      "band": "mid",
+      "observed_high_f": 38,
+      "observed_high_time": "1001 AM",
+      "outcome": 0,
+      "date": "2026-12-14",
+      "nbm_run_utc": "2026-12-14T06:00:00Z",
+      "nbs_xnd_f": 1.0,
+      "cli_product": "202612150635-KLOT-CDUS43-CLIMDW",
+      "cli_product_utc": "2026-12-15T06:35:00Z",
+      "sources": {
+        "nbm_mos": "https://mesonet.agron.iastate.edu/api/1/mos.json?station=KMDW&model=NBS&runtime=2026-12-14T06:00Z",
+        "cli_json": "https://mesonet.agron.iastate.edu/json/cli.py?station=KMDW&year=2026",
+        "cli_text": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612150635-KLOT-CDUS43-CLIMDW"
+      }
+    },
+    {
+      "id": "v1-3",
+      "station": "KMDW",
+      "city": "Chicago",
+      "station_name": "Midway",
+      "nbm_f": 34,
+      "nbm_run_label": "run 06Z",
+      "threshold_f": 33,
+      "p_ref": 0.7257468822499265,
+      "sigma_floor": 2.5,
+      "continuity": 0.5,
+      "band": "high",
+      "observed_high_f": 33,
+      "observed_high_time": "350 PM",
+      "outcome": 1,
+      "date": "2026-12-15",
+      "nbm_run_utc": "2026-12-15T06:00:00Z",
+      "nbs_xnd_f": 2.0,
+      "cli_product": "202612160635-KLOT-CDUS43-CLIMDW",
+      "cli_product_utc": "2026-12-16T06:35:00Z",
+      "sources": {
+        "nbm_mos": "https://mesonet.agron.iastate.edu/api/1/mos.json?station=KMDW&model=NBS&runtime=2026-12-15T06:00Z",
+        "cli_json": "https://mesonet.agron.iastate.edu/json/cli.py?station=KMDW&year=2026",
+        "cli_text": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612160635-KLOT-CDUS43-CLIMDW"
+      }
+    }
+  ]
+}
