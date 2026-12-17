@@ -32,3 +32,10 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   `/status`, but a daily job could drop heartbeat rows older than 2 days. (T05)
 - Run `tests/test_db_postgres.py` (`-m live`, `TEST_POSTGRES_URL` = a scratch Postgres) once: T05 had no Postgres
   locally, so the Postgres path is covered by DDL compile tests and the deploy's `/healthz` only. (T05)
+- Raw payload growth: every IEM CLI poll stores the whole-year file (~440 KB) at most every 15 min per station while
+  settlement waits, plus ~50 small Open-Meteo/meta rows an hour. Fine for the event (tens of MB); dedupe identical
+  bodies or prune old rows if it runs longer. (T06)
+- NWS observations: only the first page is read (windows are a few hours, one page). Follow `pagination.next` if a
+  caller ever asks for a day or more. (T06)
+- `/status` (T16) could list `freshness.all_states` (last good fetch per source) and today's Open-Meteo call weight;
+  alert once per `gfs_seamless` or single-family episode (OPS-3). (T06)

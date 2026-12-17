@@ -11,3 +11,4 @@ Written by the autopilot at each merge (times ET; active = agent working time, e
 | Thu 09:45 ET | T01 | Spike: verify weather APIs, record fixtures | medium → xhigh | 1 | 17m | 0 | 0m |
 | Thu 10:04 ET | T02B | Ensemble reference: per-model demeaning, floor, raw sims | high → max | 1 | 18m | 0 | 0m |
 | Thu 10:22 ET | T05 | Database, migrations, scheduler with leader lease | medium → xhigh | 1 | 17m | 0 | 0m |
+| Thu 10:51 ET | T06 | Weather adapters (NBM, ensembles, IEM, NWS) + snapshots | high → max | 1 | 27m | 0 | 0m |

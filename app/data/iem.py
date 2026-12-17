@@ -13,22 +13,39 @@ NBS MOS JSON (`/api/1/mos.json?station=KNYC&model=NBS&runtime=...`): `{"schema":
 per (station, run, 3-hourly forecast time). IEM keeps NBS runs at 00/06/12/18Z. The daytime maximum lives in `txn` on
 the row whose `ftime_utc` is 00Z after the target date (`n_x` is null for NBS); the 12Z `txn` is the overnight minimum
 and `xnd` is the NBM spread of that max/min (°F).
+
+Async fetchers (T06) store every response in `raw_payloads` and record the last good fetch (`app/data/freshness.py`):
+`fetch_cli_rows` serves the whole-year CLI file from storage for 15 minutes per station (SPEC §5.7), `fetch_nbs_runs`
+reads one NBS run.
 """
 
 from __future__ import annotations
 
+import asyncio
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
+import httpx
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.data.freshness import FetchState, remember_ok
+from app.data.http import Clock, Sleep
+from app.data.raw_store import fetch_and_store
+from app.db import utcnow
 from app.timeutil import as_utc, next_local_midnight_utc
 
 IEM_BASE = "https://mesonet.agron.iastate.edu"
 CLI_JSON_URL = IEM_BASE + "/json/cli.py?station={station}&year={year}"
 NBS_MOS_URL = IEM_BASE + "/api/1/mos.json?{stations}&model=NBS&runtime={runtime}"
 NWSTEXT_URL = IEM_BASE + "/api/1/nwstext/{product}"
+CLI_ENDPOINT = IEM_BASE + "/json/cli.py"
+MOS_ENDPOINT = IEM_BASE + "/api/1/mos.json"
+CLI_CACHE = timedelta(minutes=15)  # SPEC §5.7: the CLI file is the whole year; cache it per station
+CLI_SOURCE = "iem_cli"
+NBS_SOURCE = "iem_nbs"
 
 # Point in time for Blind Replay (SPEC §5.10): the latest NBS run issued ≥ 6 h before 13:00 UTC on the target date.
 REPLAY_REFERENCE_HOUR_UTC = 13
@@ -79,6 +96,21 @@ class CliRow:
     high_time: str | None
     product: str
     product_ts_utc: datetime
+
+    @property
+    def high(self) -> int | None:
+        """The daily high (°F) as published, `None` when missing (card name for `high_f`)."""
+        return self.high_f
+
+    @property
+    def product_id(self) -> str:
+        """The CLI product id (`settlements.product_id`), e.g. `202612150641-KOKX-CDUS41-CLINYC`."""
+        return self.product
+
+    def is_final_for(self, day: date, tz_name: str) -> bool:
+        """True when this row is the final report for climate day `day`: it is that day's row and its product was
+        issued at/after the local midnight ending the day (SPEC §5.7). An afternoon preliminary is never final."""
+        return self.valid == day and self.product_ts_utc >= next_local_midnight_utc(day, tz_name)
 
 
 def cli_product_time(product: str) -> datetime:
@@ -222,3 +254,90 @@ def nbs_daytime_max(rows: Iterable[NbsRow], station: str, runtime_utc: datetime,
         if row.station == station and row.runtime_utc == run and row.ftime_utc == want and row.txn_f is not None:
             return row
     return None
+
+
+@dataclass(frozen=True)
+class NbsRun:
+    """One NBS MOS run for one station: its cycle time and 3-hourly rows (SPEC §5.10 replay, §7 benchmark)."""
+
+    station: str
+    runtime_utc: datetime
+    rows: tuple[NbsRow, ...]
+
+    def daytime_max(self, target: date) -> float | None:
+        """The NBS daytime max (`txn` on the 00Z row after `target`, D-007/D-015) in °F, or `None` if absent."""
+        row = nbs_daytime_max(self.rows, self.station, self.runtime_utc, target)
+        return row.txn_f if row is not None else None
+
+
+def parse_nbs_runs(payload: Mapping[str, Any]) -> list[NbsRun]:
+    """NBS rows grouped into runs per (station, runtime), ordered by station then runtime, rows by forecast time."""
+    groups: dict[tuple[str, datetime], list[NbsRow]] = {}
+    for row in parse_nbs_payload(payload):
+        groups.setdefault((row.station, row.runtime_utc), []).append(row)
+    return [NbsRun(station=station, runtime_utc=runtime, rows=tuple(sorted(rows, key=lambda r: r.ftime_utc)))
+            for (station, runtime), rows in sorted(groups.items())]
+
+
+# ---------------------------------------------------------------------------------------------- async fetchers
+def cli_params(station: str, year: int) -> dict[str, Any]:
+    """Query for one station's whole-year CLI JSON."""
+    return {"station": station, "year": year}
+
+
+def nbs_params(stations: Sequence[str], runtime_utc: datetime) -> dict[str, Any]:
+    """Query for one NBS run at up to 6 stations (`station` repeats)."""
+    if not 1 <= len(stations) <= 6:
+        raise ValueError("IEM MOS accepts 1 to 6 stations per request")
+    return {"station": list(stations), "model": "NBS", "runtime": as_utc(runtime_utc).strftime("%Y-%m-%dT%H:%MZ")}
+
+
+@dataclass(frozen=True)
+class CliFetch:
+    """Parsed CLI rows plus the stored raw payload they came from (`from_cache`: no request was made)."""
+
+    rows: list[CliRow]
+    raw_payload_id: int
+    fetched_at: datetime
+    from_cache: bool
+
+
+async def fetch_cli_rows(client: httpx.AsyncClient, factory: sessionmaker[Session], station: str, year: int, *,
+                         clock: Clock = utcnow, sleep: Sleep = asyncio.sleep,
+                         max_age: timedelta = CLI_CACHE) -> CliFetch:
+    """The station's CLI rows for `year`, from a stored response ≤ `max_age` old, else a new GET (stored).
+
+    Raises `FetchError` (no answer or non-2xx) or `ValueError`/`KeyError` (unparsable payload).
+    """
+    stored = await fetch_and_store(client, factory, source=CLI_SOURCE, url=CLI_ENDPOINT,
+                                   params=cli_params(station, year), clock=clock, sleep=sleep, max_age=max_age)
+    stored.result.raise_for_status()
+    rows = parse_cli_payload(stored.json())
+    fetched_at = stored.result.fetched_at
+    if not stored.from_cache:
+        await remember_ok(factory, FetchState(CLI_SOURCE, station, fetched_at, stored.raw_payload_id), fetched_at)
+    return CliFetch(rows=rows, raw_payload_id=stored.raw_payload_id, fetched_at=fetched_at,
+                    from_cache=stored.from_cache)
+
+
+@dataclass(frozen=True)
+class NbsFetch:
+    """Parsed NBS runs plus the stored raw payload they came from."""
+
+    runs: list[NbsRun]
+    raw_payload_id: int
+    fetched_at: datetime
+
+
+async def fetch_nbs_runs(client: httpx.AsyncClient, factory: sessionmaker[Session], stations: Sequence[str],
+                         runtime_utc: datetime, *, clock: Clock = utcnow,
+                         sleep: Sleep = asyncio.sleep) -> NbsFetch:
+    """One NBS run for `stations` (IEM answers 404 for a run it doesn't have → `FetchError`)."""
+    stored = await fetch_and_store(client, factory, source=NBS_SOURCE, url=MOS_ENDPOINT,
+                                   params=nbs_params(stations, runtime_utc), clock=clock, sleep=sleep)
+    stored.result.raise_for_status()
+    runs = parse_nbs_runs(stored.json())
+    fetched_at = stored.result.fetched_at
+    await remember_ok(factory, FetchState(NBS_SOURCE, ",".join(stations), fetched_at, stored.raw_payload_id),
+                      fetched_at)
+    return NbsFetch(runs=runs, raw_payload_id=stored.raw_payload_id, fetched_at=fetched_at)

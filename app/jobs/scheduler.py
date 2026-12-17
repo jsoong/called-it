@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import httpx
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 from pydantic import SecretStr
@@ -27,6 +28,7 @@ from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
+from app.data.http import make_client
 from app.db import release_lease, session_scope, try_acquire_lease, utcnow
 from app.models import JobRun
 
@@ -96,10 +98,24 @@ class JobContext:
     settings: Settings
     lease: LeaderLease
     clock: Clock = field(default=utcnow)
+    http: httpx.AsyncClient | None = None  # shared by async jobs (SPEC §7); created on first use
 
     def now(self) -> datetime:
         """The current UTC time from the injected clock."""
         return self.clock()
+
+    def http_client(self) -> httpx.AsyncClient:
+        """The process's one shared async HTTP client for the weather adapters (SPEC §7). Call it from async jobs
+        only: it is created on first use inside the event loop that runs them."""
+        if self.http is None:
+            self.http = make_client()
+        return self.http
+
+    async def aclose(self) -> None:
+        """Close the shared HTTP client, if one was created (lifespan shutdown)."""
+        if self.http is not None:
+            client, self.http = self.http, None
+            await client.aclose()
 
     def session(self) -> AbstractContextManager[Session]:
         """`with ctx.session() as s:` — one committed unit of work (rolls back on error)."""
