@@ -46,3 +46,30 @@ Files come from `git ls-files --cached --others --exclude-standard` (filesystem 
 `/leaderboard` in the nav on every page, and NFR-11 rules out empty states.
 **Decision:** both routes render a short "what you'll see here" page until T10/T18 replace them.
 **Consequence:** no dead nav links from v1 on; T10 and T18 replace the route functions in `app/channels/web.py`.
+
+## D-005 Parser details SPEC §5.5 leaves open (T02)
+**Context:** answers lock permanently (no edits), so a wrong read can't be undone. §5.5 fixes the 30-case table and
+the main rules but not a few common shapes: a special phrase next to another number, dashes between numbers,
+temperatures written with a space or in words, and yes/no variants.
+**Decision:** `app/core/parser.py` keeps every §5.5 rule and adds:
+- a special phrase still wins first, but if the rest of the message names a *different* probability
+  (`"not a coin flip, 70"`) the result is `ambiguous`; `"coin flip so 50%"` stays 0.50;
+- a minus sign counts only at the start of a token (`(?<![\w.])-`), so `"65-70%"` is 65 and 70% (unique % → 0.70)
+  rather than 65 and −70; `"-5"` and `"it's -10"` are still rejected as `out_of_range`;
+- temperature exclusion also covers `°` after a space (`"41 °F"`), `º`, and `deg`/`degrees` (`"45 degrees? 70"` →
+  0.70); `[FC]\b` stays "immediately after the number" as specified;
+- `yeah`/`yep`/`yup`/`nope`/`nah` (and trailing `.!?`) count as bare yes/no; empty or blank text has reason `empty`;
+- ASCII digits only; `％` counts as `%`; values are converted with `Decimal` so `"99.9"` stores exactly 0.999.
+Reasons are `phrase`/`percent`/`fraction` on success and `empty`/`yes_no`/`no_number`/`ambiguous`/`out_of_range`.
+**Consequence:** more replies get one polite re-ask instead of a wrong permanent lock. Channels pick their re-ask
+copy from `Parsed.reason`.
+
+## D-006 Leaderboard ties and fail-closed scoring inputs (T02)
+**Context:** SPEC §5.8 ranks by mean edge, ties → more settled forecasts, but doesn't say what happens when both
+match, and float sums (`(0.1 + 0.2) / 2`) can split a real tie.
+**Decision:** `aggregate_leaderboard` compares means rounded to 9 decimals; rows equal on mean edge *and* settled
+count share a rank (1, 2, 2, 4) and are listed by lower mean Brier, then participant id. Threshold picks use the same
+9-decimal tie rule. `brier()` rejects probabilities outside [0, 1] or non-finite and outcomes other than 0/1
+(`ValueError`); a model with no forecast gets `None`, never a score.
+**Consequence:** leaderboard order is deterministic; a bad stored value stops scoring loudly instead of producing a
+number (T09 must catch and alert, not skip silently).
