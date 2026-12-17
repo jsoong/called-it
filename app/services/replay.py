@@ -42,7 +42,7 @@ MSG_EMPTY = "Pick a chance from 0 to 100 first."
 MSG_NOT_WHOLE = "Use a whole number from 0 to 100."
 MSG_RESTART = "That replay got out of step, so it starts again from question 1."
 
-_PERCENT_RE = re.compile(r"\d{1,3}")
+_PERCENT_RE = re.compile(r"[0-9]{1,3}")  # ASCII digits only, like the SMS parser (D-005)
 _EDGE_EPSILON = 1e-12
 
 

@@ -1,3 +1,16 @@
 # Public changelog (PROG-1), rendered at /changelog newest first. Format: SPEC §11.
 # Only milestone cards (T04, T14, T19, T21, T23) add entries; every change names its source.
-[]
+- version: v1
+  date: "2026-12-17 09:30 ET"
+  title: "Blind Replay: three settled days, played blind"
+  tag_url: "<GITHUB_REPO_URL>/tree/v1"
+  changes:
+    - what: "The home page opens straight into a Blind Replay of three settled daily highs (New York Central Park, Chicago Midway, Dec 14–16): see the morning NBM forecast, call the chance, lock, then see the official high, the baseline and both Brier scores, with a summary after the third."
+      source: "own test"
+      evidence: "automated walkthrough: landing to summary in 4 page loads, a reload starts fresh, and every pre-answer card is scanned for the date, baseline, official high and outcome (none found)"
+    - what: "Every replay number comes from recorded public data, rebuilt and checked offline: the NBM MOS 06Z run for the forecast and the final NWS daily climate report for the answer."
+      source: "own test"
+      evidence: "build_replay_v1.py --check recomputes each baseline, threshold and outcome from the recorded IEM files; the hand-check notes show the arithmetic for all 3 items"
+    - what: "About page: what's real, precomputed or not yet live, how the replay was built, the math (including the continuity correction), stations, data attribution and AI tools."
+      source: "own test"
+      evidence: "page tests check the Open-Meteo CC BY 4.0 link, NOAA/NWS/IEM attribution and the AI tools note"

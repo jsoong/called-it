@@ -2,34 +2,52 @@
 {% block title %}About{% endblock %}
 {% block content %}
 <h1>About Called It</h1>
-<p class="lede">You forecast the chance of a real weather outcome, lock it in, and get scored by the official reading, alongside weather models, open-weight AI and other players.</p>
+<p class="lede">You call the chance of a real weather outcome, lock it in, and get scored by the official reading, alongside weather models, open-weight AI and other players.</p>
 
 <h2>What's real, precomputed or mocked</h2>
 <div class="card">
-  <p><strong>Right now:</strong> this site is being built. The pages are in place; the games arrive version by version (see the <a href="/changelog">changelog</a>).</p>
+  <p><strong>Live today (v1):</strong> the Blind Replay. Live rounds on the web and by text open with v2; the <a href="/changelog">changelog</a> lists each release.</p>
   <ul>
-    <li><strong>Real:</strong> official NWS readings settle every live question. Forecasts come from public weather models and are stored as shown.</li>
-    <li><strong>Precomputed:</strong> Blind Replay days are settled history, prepared in advance and labeled on screen.</li>
-    <li><strong>Mocked:</strong> nothing a player sees. Automated tests use recorded data; they never touch the live game.</li>
+    <li><strong>Real:</strong> every number in the Blind Replay comes from public records. The forecast is the National Blend of Models (NBM) MOS forecast as issued that morning; the answer is the official NWS daily high from the final daily climate report. From v2, official NWS readings settle every live question, and forecasts are stored exactly as players saw them.</li>
+    <li><strong>Precomputed:</strong> the Blind Replay days. Three settled daily highs from Dec 14–16, 2026 were prepared in advance from recorded data and hand-checked; each card carries the label "Dec 14–16 settled NWS highs; NBM MOS". Your Brier score and edge are computed when you answer.</li>
+    <li><strong>Not in v1:</strong> the 82 physics simulations, the open-weight AI picks and the crowd. They need live forecasts and arrive with live rounds, so the replay compares you with the baseline only.</li>
+    <li><strong>Mocked:</strong> nothing a player sees. Automated tests use recorded data and never touch the live game.</li>
   </ul>
 </div>
 
-<h2>Stations</h2>
+<h2>How the Blind Replay was built</h2>
 <ul>
-  <li><strong>KNYC</strong>: New York, Central Park</li>
-  <li><strong>KMDW</strong>: Chicago, Midway Airport</li>
+  <li><strong>Forecast you see:</strong> the NBM MOS daytime high (NOAA's <code>NBS</code> text guidance) from the 06Z run, the latest run at or before 07:00 UTC that morning, so nothing from later in the day leaks in.</li>
+  <li><strong>Answer:</strong> the official high from the NWS daily climate report, using only the final report issued after local midnight, not the afternoon preliminary one.</li>
+  <li><strong>Which days:</strong> a fixed rule picks the first three city-days that cover a low, middle and high threshold and both cities. Outcomes are never used to choose.</li>
+  <li><strong>Blind:</strong> before you answer, the page shows only the city, station, morning forecast, its run and the threshold. The date, the baseline and the official high are not in the page until you lock.</li>
+  <li><strong>Checked:</strong> a script rebuilds the replay from the recorded source data and fails if any number differs{% if github_repo_url %}; the <a href="{{ github_repo_url }}/blob/main/docs/replay_v1_handcheck.md">hand-check notes</a> show each item's arithmetic{% endif %}.</li>
 </ul>
 
-<h2>How scoring works</h2>
-<p>Each forecast gets a Brier score: the squared gap between your probability and what happened (1 if it did, 0 if not). Lower is better. Your edge is the baseline's Brier score minus yours, so a positive edge means you beat the weather-model baseline.</p>
+<h2>Stations</h2>
+<ul>
+  <li><strong>KNYC</strong>: New York, Central Park (America/New_York). Settles from the NWS daily climate report CLINYC.</li>
+  <li><strong>KMDW</strong>: Chicago, Midway Airport (America/Chicago). Settles from CLIMDW.</li>
+</ul>
+<p class="muted">A daily high covers local standard time, midnight to midnight.</p>
+
+<h2>The math</h2>
+<ul>
+  <li><strong>Baseline</strong> (the leaderboard zero): the chance the official reading reaches the threshold <em>T</em>, centered on the NBM forecast <em>x̂</em>. In the Blind Replay it is a Normal curve: P = 1 − Φ((T − c − x̂) / σ), with σ = 2.5 °F for New York and Chicago daily highs. These spreads are priors, to be refit after the event. From v2 the live baseline takes its shape from 82 ensemble members (ECMWF and GEFS), each model's members re-centered on the NBM forecast with a minimum spread.</li>
+  <li><strong>Continuity correction <em>c</em>:</strong> official daily highs are whole °F, so "high ≥ T" is scored as "≥ T − 0.5" on the continuous forecast (c = 0.5). The fixed-hour question (v3) settles on the METAR reading, given to 0.1 °C and converted to decimal °F, so it compares ≥ T directly and has no correction (c = 0).</li>
+  <li><strong>Thresholds:</strong> whole degrees near the forecast whose baseline sits between 15% and 85%. Each question aims at a 30%, 50% or 70% baseline in a rotating order, so a flat 50% can't keep pace.</li>
+  <li><strong>Scoring:</strong> each forecast gets a Brier score, (chance − outcome)², where the outcome is 1 if it happened and 0 if not. Lower is better. Your <strong>edge</strong> is the baseline's Brier score minus yours, so a positive edge means you beat the baseline.</li>
+  <li><strong>Leaderboard</strong> (from v3): ranked by mean edge; anyone with fewer than 10 settled forecasts is marked Provisional.</li>
+</ul>
 
 <h2>Data sources and attribution</h2>
 <ul>
-  <li>Forecasts and ensembles: <a href="https://open-meteo.com/">Open-Meteo</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</li>
-  <li>Official observations and daily climate reports: <a href="https://www.weather.gov/">NOAA / National Weather Service</a> (public domain), retrieved through the <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>.</li>
+  <li>Live forecasts and ensembles (from v2): <a href="https://open-meteo.com/">Open-Meteo</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</li>
+  <li>Official observations and daily climate reports: <a href="https://www.weather.gov/">NOAA / National Weather Service</a> (public domain), retrieved through the <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a> (Iowa State University).</li>
+  <li>Blind Replay forecasts: NOAA National Blend of Models MOS guidance (<code>NBS</code>), from the Iowa Environmental Mesonet's MOS archive.</li>
 </ul>
 
 <h2>AI tools</h2>
-<p>The code is written by Claude Code (Claude Opus 5.5) from a written spec, one task at a time, with tests at every step. In the game, open-weight models hosted on Nebius Token Factory make their own forecasts from the same facts players see; they never parse answers, settle questions or score anyone.</p>
-<p class="muted">All application code was written from Dec 17, 2026 in this project's repository.</p>
+<p>The code is written by Claude Code (Claude Opus 5.5) from a written spec, one task at a time, with tests at every step. From v2, open-weight models hosted on Nebius Token Factory make their own forecasts from the same facts players see; they never parse answers, settle questions or score anyone. No AI runs in the Blind Replay.</p>
+<p class="muted">All application code was written from Dec 17, 2026 in this project's repository{% if github_repo_url %} (<a href="{{ github_repo_url }}">source code</a>){% endif %}.</p>
 {% endblock %}
