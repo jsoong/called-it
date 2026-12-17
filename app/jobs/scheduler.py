@@ -249,10 +249,7 @@ def build_scheduler(registry: JobRegistry, ctx: JobContext) -> AsyncIOScheduler:
     `max_instances=1` + `coalesce` keep a slow job from piling up; the first run of every job is one interval after
     start (the lease is claimed directly at startup, see `SchedulerService.start`).
     """
-    scheduler = AsyncIOScheduler(
-        timezone=UTC,
-        job_defaults={"coalesce": True, "max_instances": 1, "misfire_grace_time": 60},
-    )
+    scheduler = AsyncIOScheduler(timezone=UTC)
     for spec in registry:
         scheduler.add_job(
             run_job,
@@ -261,6 +258,9 @@ def build_scheduler(registry: JobRegistry, ctx: JobContext) -> AsyncIOScheduler:
             id=spec.name,
             name=spec.name,
             replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+            misfire_grace_time=60,
         )
     return scheduler
 
