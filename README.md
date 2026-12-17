@@ -26,6 +26,15 @@ next day. A summary closes the round; a reload starts fresh. It works without Ja
 3. Then see the weather-model baseline, 82 physics simulations, open-weight AI picks and the crowd.
 4. The official NWS reading settles it; everyone gets a Brier score (lower is better).
 
+The live slate (server side since T07; the web and text screens arrive with v2): each city always has exactly one
+open daily-high question. Before local noon it asks about today's high, unless the NBM forecast puts today's high
+before noon (a cold front: the morning's observations would give the answer away), in which case it asks about
+tomorrow; it locks at local noon on that day, and the next one opens. The threshold `T` is picked so the baseline sits
+between 15% and 85%, aiming low/mid/high in turn, and stays fixed; the baseline is refreshed whenever a new NBM run or
+ensemble cycle arrives. Your lock is scored against the snapshot that was current when your answer reached us, and
+the reveal says so when the NBM moved by 1 °F or more since you saw the question. If fresh forecast data is missing,
+no new question opens and the live round says it's paused; nothing is ever made up.
+
 
 ## The math (`app/core/`, pure Python, tested against hand-computed values)
 
@@ -59,6 +68,8 @@ next day. A summary closes the round; a reload starts fresh. It works without Ja
   (`data/replay/blind_replay_v1.json`, `docs/replay_v1_handcheck.md`) and loaded as is: the page never recomputes the
   baseline or the outcome, and if the file fails validation the replay shows a paused notice instead of numbers.
 - **Real (as features ship):** official NWS readings settle every live question; forecasts are stored as shown.
+  Since T07 the server opens the live questions from real Open-Meteo NBM and ECMWF/GEFS ensemble data and stores
+  every snapshot it shows; players can't reach them until `/live` ships (v2).
 - **Precomputed:** Blind Replay days are settled history prepared in advance and labeled on screen. v1 uses three
   settled Dec 14–16, 2026 daily highs (New York Central Park, Chicago Midway): the morning NBM MOS forecast (IEM
   `NBS` 06Z run, daytime max), the official NWS high from the final daily climate report, and a Normal baseline
@@ -111,6 +122,11 @@ TEST_POSTGRES_URL=postgresql://user:pw@localhost:5432/scratch python -m pytest -
 Railway, one service, one replica, one worker (`Procfile`, `railway.json`), health check `/healthz`, Python 3.12
 (`.python-version`), Postgres via `DATABASE_URL`. Every setting is listed in `.env.example`; set the same values as
 Railway variables.
+
+Background jobs run in the web process on the lease holder: `refresh_forecasts` (every 20 min, first run 30 s after
+boot) and `roll_slate` (every 5 min). `/status` shows their last success; while the live round is paused `roll_slate`
+fails on purpose and `GET /admin/jobs` (bearer `ADMIN_TOKEN`) shows why. The shadow question S0 is seeded with
+`POST /admin/seed-shadow?station=KNYC&date=YYYY-MM-DD` (idempotent) and inspected at `GET /admin/shadow`.
 
 ## AI tools
 

@@ -26,8 +26,8 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
 - Open the NBM text card on vlab.noaa.gov from a normal browser to double-check D-015's 12Z→06Z `txn` window (the
   page answers 403 to fetch tools; the window comes from a search quote). (T01)
 - When a snapshot has members but `σ_a < 1e-9` (`method="normal"` with `members_used > 0`), log and alert once: every
-  member of a family being identical almost surely means a broken payload. Core only falls back (D-016); the alert
-  belongs where snapshots are written (T07, alerts in T16). (T02B)
+  member of a family being identical almost surely means a broken payload. Core only falls back (D-016); T07 logs a
+  warning where snapshots are written (`slate.write_snapshot_if_changed`); the alert itself is T16's. (T02B)
 - Prune `job_runs`: `lease_heartbeat` adds ~2 rows a minute per process (~23k by Dec 25). Harmless for Postgres and
   `/status`, but a daily job could drop heartbeat rows older than 2 days. (T05)
 - Run `tests/test_db_postgres.py` (`-m live`, `TEST_POSTGRES_URL` = a scratch Postgres) once: T05 had no Postgres
@@ -39,3 +39,11 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   caller ever asks for a day or more. (T06)
 - `/status` (T16) could list `freshness.all_states` (last good fetch per source) and today's Open-Meteo call weight;
   alert once per `gfs_seamless` or single-family episode (OPS-3). (T06)
+- Show why the live round is paused somewhere friendlier than `/admin/jobs` (today the `roll_slate` error names the
+  reasons per code): e.g. a small `GET /admin/slate` with open questions, snapshot ages and `usable_inputs` reasons. (T07)
+- An open question can sit on an old snapshot for hours when the ensembles stay down (> 6 h): the numbers are real and
+  labeled with their run, but `/live` (T10) could add "forecast from N h ago" when the snapshot is older than ~6 h. (T07)
+- Reveal crowd (other players at lock time, D-022) and T09's leaderboard Crowd row (all forecasts on a settled
+  question) are different numbers by design; say so on `/about` when the leaderboard ships. (T07)
+- `forecasts.created_at` is the processing time (real clock), `locked_at` the receipt time: useful to measure SMS
+  worker lag on `/proof` (T18) if anyone wants it. (T07)

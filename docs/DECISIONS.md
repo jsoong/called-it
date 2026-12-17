@@ -333,3 +333,97 @@ target)`; SPEC §2/§7 fix httpx with timeouts and "2 retries with backoff on 5x
 **Consequence:** T09 settles from `CliRow.is_final_for` and `fetch_cli_rows` (15-min cache); T15 settles H1 from
 `merge_reports` + `closest_routine` on `temp_f` (with the `target + 90 min` void rule it still has to add); T07 writes
 snapshots from `UsableInputs`.
+
+## D-021 Live slate details SPEC §5.1–§5.4 leaves open (T07)
+**Context:** SPEC §5.1 fixes the rolling D1/D2 rule (today before local noon unless the NBM max for today is before
+noon, lock at local noon, close the "today" question at once if the guard trips), §5.2 the freshness rules and §5.4
+the threshold pick. It leaves open what the guard reads, what "close immediately" does to the lock rule (which only
+looks at `lock_ts ≤ lock_deadline`), when a new snapshot version is due, how the gfs_seamless fallback is recorded,
+what "paused" means while a question is already open, and how jobs report a pause.
+**Decision:** in `app/services/slate.py` and `app/jobs/tasks.py`:
+- **Guard.** At opening it reads today's usable NBM maximum (`argmax_hour`, earliest hour on ties, D-019). For an open
+  question whose target is local today (before noon) every slate pass re-checks it against the freshest NBM maximum:
+  the usable NBM now, else the latest snapshot's `nbm_argmax_utc`. It is NBM-only, so it also trips while the
+  ensembles are stale and no new snapshot can be written. Questions targeting tomorrow are not checked until their
+  day starts. Before noon with no usable NBM maximum for today nothing opens (the guard can't be checked).
+- **Early close moves the deadline.** When the guard closes a question it also sets `lock_deadline = now`: the lock
+  rule ignores the `closed` status (queued SMS answers, §5.6), so keeping noon would let anyone lock with the morning
+  observations in hand. Answers that reached the app before that moment still lock.
+- **One question per code and day**, in any status: a day closed early is never reopened; if the rule points at a
+  day that already ran, the question targets tomorrow instead. A question closes when `now ≥ lock_deadline` (so the
+  next one can open at exactly noon); a lock at exactly the deadline is still accepted.
+- **Snapshot versions** are written only when the inputs change. `input_hash` = sha256 of question id, `T`, kind,
+  station, target, NBM model/run/value/argmax and each usable family's cycle and member values (0.01 °F); fetch times
+  are not in it, so re-fetching identical data adds no version. `created_at` = the job's `now` (point in time).
+- **Paused** means a code has no open question. An open question keeps its last snapshot while inputs are unusable and
+  stays playable: its numbers are real stored data labeled with their run (§5.2 "Questions already open keep their
+  last snapshot").
+- **`forecast_snapshots.nbm_model`** (new column, migration 2): `ncep_nbm_conus`, `gfs_seamless` (named "GFS" in
+  copy, never "NBM", D-019) or `threshold` (S0 fallback, D-023). NULL on older rows means NBM.
+- **Jobs.** `refresh_forecasts` (20 min; first run 30 s after start via the new `JobSpec.start_after`, so a fresh
+  deploy doesn't wait 20 min): `refresh_inputs` → new snapshots for open questions + a roll, in one transaction →
+  the `refresh_models` hook with every question that got a snapshot (including v1 of new questions; a no-op until
+  T08). It fails *after* all that when a weather source failed. `roll_slate` (5 min, database only) fails while any
+  code is paused, naming the reasons, so `/admin/jobs` explains a pause and T16 alerts after two runs (§5.4 "log +
+  alert"). A process-wide lock (`slate_transaction`) serializes slate writes (both jobs and the S0 admin call), so a
+  code can't open twice; only the lease holder runs jobs.
+- Station short names for the facts line (`Central Park`, `Midway`, `Miami Intl`, `LAX`) live in `app/stations.py`.
+  A snapshot with members but no spread (`method="normal"`, `members_used > 0`) logs a warning (alert: T16).
+**Consequence:** `roll_slate` shows as failing on `/status` whenever the live round is paused, which is the point.
+T10's paused notice uses `next_step(...).paused` (no open question at all). T15 adds H1 to the roll and puts the
+observation into the snapshot and its hash (`question_target` and `expected_settlement_utc` already handle H1).
+
+## D-022 Lock, reveal and blind-gate details SPEC §5.6 leaves open (T07)
+**Context:** §5.6 fixes `lock_ts`, the deadline rule, snapshot binding at `lock_ts`, the reveal lines and the single
+blind gate, but not the order of the refusal checks, what happens to a bad `prompt_snapshot_id`, which model snapshot
+counts when the latest one is "no forecast", whose forecasts make "the crowd" at lock, or what a settled question
+shows to someone who never locked it.
+**Decision:** in `app/services/play.py`:
+- `lock()` checks, in order: `p` must be a probability in [0, 1] (`ValueError`; channels parse first); an existing
+  forecast → `already_locked` with the stored `p` (first answer stands); shadow question → `unavailable`;
+  settled/void → `closed`; `lock_ts > lock_deadline` → `closed`; no snapshot with `created_at ≤ lock_ts` →
+  `unavailable`. A concurrent duplicate hits the unique pair inside a savepoint and reports the winner.
+- `prompt_snapshot_id` is kept only when it belongs to the question and existed at `lock_ts`; otherwise it is stored
+  as NULL (logged) and the lock still succeeds (no drift note then). `prompt()` stores `active_question_id` and
+  `prompt_snapshot_id` on SMS players; web pages carry the id in the form.
+- **AI picks:** at lock, the ids of each model's latest snapshot with `model_ts ≤ lock_ts` go into
+  `forecasts.model_snapshot_ids`; reveals read those rows only, so a model snapshot written later never changes a
+  reveal. When that latest snapshot has `p = NULL` the model shows "no forecast" (no fallback to an older pick made on
+  other inputs); a configured model without a snapshot shows "no forecast"; stored picks of models no longer
+  configured are listed after the configured ones; a stored `p` outside [0, 1] counts as no forecast.
+- **Crowd at lock** = mean `p` of *other* non-tester player forecasts locked at or before `lock_ts` (the crowd you were
+  up against), stored in `crowd_p_at_lock`/`crowd_n_at_lock`; the line shows only at n ≥ 3 and is provisional below
+  10. A settled question seen by someone who didn't lock it shows the crowd as of its lock deadline.
+- **Drift note:** shown when |lock-time NBM − prompt-time NBM| ≥ 1 °F, with a 1e-9 tolerance
+  (`32.3 − 31.3 = 0.9999999999999964`).
+- **The gate (`visible_numbers`)**: the player holds a forecast → numbers aligned to their lock; the question is
+  settled (non-shadow) → numbers as of `lock_deadline` (latest snapshot ≤ deadline, model snapshots ≤ deadline, crowd
+  then); anything else (open, closed, void) → `None`. Shadow questions open only for a forecast holder. `reveal()`
+  takes its numbers from the gate too.
+- Dataclasses carry raw values (floats, UTC datetimes); channels format them (`formatting.percent`,
+  `nbm_run_label`). `Prompt` has no field for a hidden number.
+- `next_step`: the first open question the player hasn't locked (H1, D1, D2, then deadline); no open question at all →
+  paused; otherwise round complete with `results_eta_utc` = the earliest expected result (01:15 local the day after a
+  daily target, §5.7) among the player's unsettled locks.
+**Consequence:** T09's leaderboard "Crowd" row (all forecasts on a settled question) and the reveal's crowd (others
+at lock time) are different numbers by design. T10/T12 render `LockResult.status` (`locked`, `already_locked`,
+`closed` with the next question, `unavailable`).
+
+## D-023 S0 seeding, admin and clock plumbing (T07)
+**Context:** SPEC §5.1/§6.3 define `POST /admin/seed-shadow` (idempotent, always with a snapshot) and
+`GET /admin/shadow`; T07 builds them without `tester_p` (T09). Open: which inputs count as "available", the S0
+band/deadline, and how tests freeze time for routes.
+**Decision:**
+- Seeding reads stored inputs only (no network call inside an admin request). Threshold = the NBM daily max for the
+  date rounded half up when stored NBM data is usable (fetched ≤ 3 h ago, covers the day), else 40 °F. The snapshot
+  uses every usable family's members; NBM without a usable family → the Normal form on the NBM value; no NBM → the
+  Normal form anchored at `T` (`nbm_model="threshold"`, `ens_families="NONE"`, `members_used=0`). S0 has
+  `band="shadow"`, `opens_at` = seed time, `lock_deadline` = local noon on the date, status `closed`. Idempotent per
+  (station, date); a re-seed also repairs a missing snapshot. Unknown station → 400; bad date → 422. `tester_p` is
+  ignored until T09 adds it.
+- `GET /admin/shadow` lists each S0 with its latest snapshot (including the baseline: admin is not a player surface),
+  settlement and forecasts with scores (empty until T09), newest date first; player ids only.
+- `create_app(clock=...)` sets `app.state.clock`, used by admin routes and the scheduler's `JobContext`, so tests
+  freeze time without patching `datetime`.
+**Consequence:** the autopilot's post-deploy `seed-shadow?…&tester_p=0.6` call works now and gains the tester
+forecast when T09 ships. Seeding a date whose NBM data is stale gives the labeled fallback, never invented NBM data.

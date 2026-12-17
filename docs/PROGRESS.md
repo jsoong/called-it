@@ -203,3 +203,43 @@ One entry per task, newest last (format: SPEC §11).
   snapshots from `UsableInputs`, label `gfs_seamless` honestly); T09 uses `fetch_cli_rows` + `is_final_for` and
   `acis.fetch_maxt`; T15 adds the `target + 90 min` void rule around `closest_routine`; T16 can list `all_states` and
   alert on fallback episodes. BACKLOG: raw payload growth, NWS pagination.
+
+## T07 Live slate: questions, snapshots, lock + reveal — 2026-12-17 11:40 ET
+- Built: `app/services/slate.py` — rolling D1 (KNYC) / D2 (KMDW) per SPEC §5.1: today before local noon unless
+  today's NBM max is before noon (cold-front guard) → tomorrow; lock at local noon; close at the deadline and open the
+  next; the guard also closes an open "today" question (freshest NBM max, even with stale ensembles) and moves its
+  deadline to that moment; fail-closed opening (verified station, `usable_inputs(...).usable`, a valid `T` from
+  `pick_threshold` on member or Normal `P_ref`, band by date + slot); versioned `forecast_snapshots` written only when
+  the inputs change (`input_hash`, `created_at = now`), any usable family set recorded (`ens_families`, 82/51/31);
+  `seed_shadow` (S0). New column `forecast_snapshots.nbm_model` (migration 2) so `gfs_seamless` is never called NBM.
+  `app/services/play.py` — `open_round`, `prompt` (no hidden field; SMS records the prompt snapshot), `lock` (unique
+  pair with a savepoint, `lock_ts ≤ lock_deadline` even after `roll_slate` closed it, settled/void/shadow refused,
+  snapshot ≤ `lock_ts`, model snapshots ≤ `lock_ts`, crowd at lock), `visible_numbers` (the single blind gate),
+  `reveal` (Baseline, raw `k of M` with "GEFS only"/"ECMWF only", AI picks with "no forecast", crowd n ≥ 3 and
+  provisional < 10, facts with "(was X°F at prompt)" when the NBM moved ≥ 1 °F), `next_step` (next prompt, round
+  complete + results ETA, or paused), `crowd_stats`. Jobs `refresh_forecasts` (20 min, first run 30 s after boot via
+  new `JobSpec.start_after`; triggers the `refresh_models` hook, a no-op until T08) and `roll_slate` (5 min; fails
+  while paused so alerts fire). `POST /admin/seed-shadow` + `GET /admin/shadow`; `create_app(clock=)`; station short
+  labels. README (how the slate works, jobs/admin ops), ARCHITECTURE (module map, slate/lock flow, tests).
+- Decisions: D-021 (guard input and early-close deadline, one question per code and day, snapshot hash, paused vs
+  open-on-last-snapshot, `nbm_model`, job failure semantics, `start_after`), D-022 (lock check order, prompt snapshot
+  validation, AI pick and crowd definitions, drift tolerance, gate for settled questions, next step), D-023 (S0
+  inputs/threshold/fallback, admin JSON, app clock).
+- Verified: `pytest -q -m "not live"` 940 passed (93 new in `test_slate.py`, `test_play.py`, `test_blind_routes.py`,
+  `test_admin_shadow.py`; two T05 `/status` tests now derive the job list from the registry instead of pinning it);
+  `ruff check .` clean; `scripts/check_invariants.py` OK. Card items: rollover at local noon for New York (17:00Z)
+  and Chicago (18:00Z); cold-front guard at opening, on an open "today" question and never on tomorrow's; band
+  cycling (Dec 18 D1 mid / D2 high, Dec 19 high / low) and closest-to-target `T`; fail closed (no NBM, stale NBM, no
+  family, no valid `T`) and the labeled GEFS-only/ECMWF-only snapshot; unique lock (incl. a simulated race); a queued
+  pre-deadline answer accepted after `roll_slate` closed the question, the deadline inclusive, post-deadline refused;
+  lock-time alignment with NBM 41 → 44 °F between prompt and lock (reveal uses the lock-time snapshot and shows
+  "(was 41°F at prompt)"); crowd only at n ≥ 3; the route-scanning blind test (every GET route walked from the app,
+  with/without the player cookie and `HX-Request`, admin without a token, every format of every baseline, raw count,
+  model pick, crowd and other player's `p`; a deliberately leaky route is caught). End to end on the T01 fixtures:
+  `refresh_forecasts` opens D1/D2 for Dec 17 with 82 members, then prompt → lock → reveal. Mutation check: 20
+  deliberate bugs, 19 failed the suite; the survivor (crowd excluding the locking player) is equivalent, since the
+  player's own row can't exist yet when the crowd is computed; files restored byte for byte.
+- Not done / follow-ups: T08 fills `tasks.trigger_refresh_models`; T09 adds `tester_p`/attach-testers, scoring and
+  settlement (`expected_settlement_utc` is the ETA source); T10 renders `Prompt`/`Reveal`/`NextStep`/`LockResult` and
+  the paused notice; T15 adds H1 to the roll and the observation to the snapshot hash. BACKLOG: a friendlier
+  "why paused" view, an age note for old snapshots, crowd definitions on `/about`, SMS worker lag.
