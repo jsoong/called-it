@@ -1,0 +1,11 @@
+{# One Blind Replay step (htmx swaps this into #replay): the reveal, if any, then the next question or the summary. #}
+{% if step is none %}
+<section class="card replay-card replay-paused" role="status">
+  <h2>Blind Replay is paused</h2>
+  <p>The replay data didn't pass its checks, so we show nothing rather than numbers we can't stand behind. Please try again later, or read <a href="/about">how it works</a>.</p>
+</section>
+{% else %}
+{% if step.reveal %}{% include "partials/replay_reveal.html" %}{% endif %}
+{% if step.summary %}{% include "partials/replay_summary.html" %}{% endif %}
+{% if step.prompt %}{% include "partials/replay_question.html" %}{% endif %}
+{% endif %}

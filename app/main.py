@@ -5,6 +5,7 @@ Run locally with `uvicorn app.main:app`; Railway runs the same with `--host 0.0.
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -19,17 +20,31 @@ from app.channels import web
 from app.config import Settings, get_settings
 from app.db import make_engine, make_session_factory
 from app.ops import health
+from app.services.replay import REPLAY_V1_PATH, ReplayDataError, ReplayDeck, load_deck
 from app.version import resolve_sha, resolve_version
 
 APP_DIR = Path(__file__).resolve().parent
+log = logging.getLogger(__name__)
+
+
+def load_replay_deck(path: Path) -> ReplayDeck | None:
+    """The Blind Replay deck, or `None` (logged) if the file is missing or invalid: `/` then shows a paused notice
+    instead of numbers, and the rest of the site keeps serving (fail closed, OPS-4)."""
+    try:
+        return load_deck(path)
+    except ReplayDataError as exc:
+        log.error("Blind Replay unavailable: %s", exc)
+        return None
 
 
 def create_app(
     settings: Settings | None = None,
     now: datetime | None = None,
     changelog_path: Path = CHANGELOG_PATH,
+    replay_path: Path = REPLAY_V1_PATH,
 ) -> FastAPI:
-    """Build the app. Tests pass their own `settings`, a fixed `now` for `started_at`, or another changelog."""
+    """Build the app. Tests pass their own `settings`, a fixed `now` for `started_at`, another changelog or
+    replay document."""
     settings = settings or get_settings()
     engine = make_engine(settings.database_url)
 
@@ -44,6 +59,7 @@ def create_app(
     app.state.engine = engine
     app.state.session_factory = make_session_factory(engine)
     app.state.changelog_path = changelog_path
+    app.state.replay_deck = load_replay_deck(replay_path)
     app.state.version_info = {
         "sha": resolve_sha(os.environ),
         "version": resolve_version(changelog_path),

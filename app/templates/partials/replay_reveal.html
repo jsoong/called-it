@@ -1,0 +1,26 @@
+{# Reveal for one answered item (SPEC §5.10): you vs baseline, official high, outcome, both Brier scores, edge. #}
+{% set r = step.reveal %}
+<section class="card replay-card replay-reveal" aria-labelledby="r-{{ r.id }}">
+  <div class="replay-meta">
+    <span class="pill">Answer {{ r.number }} of {{ r.total }}</span>
+    <span class="label-precomputed">{{ step.badge }}</span>
+  </div>
+  <p class="replay-place">{{ r.city }} · {{ r.station_name }} <span class="muted">({{ r.station }})</span> · {{ r.date|day }}</p>
+  <h2 class="replay-outcome {% if r.outcome %}is-yes{% else %}is-no{% endif %}" id="r-{{ r.id }}">
+    Official high {{ r.observed_high_f|temp }}:
+    {% if r.outcome %}yes, it reached {{ r.threshold_f|temp }}{% else %}no, it stayed below {{ r.threshold_f|temp }}{% endif %}
+  </h2>
+  <table class="replay-table">
+    <thead>
+      <tr><th scope="col">Who</th><th scope="col">Chance</th><th scope="col">Brier score</th></tr>
+    </thead>
+    <tbody>
+      <tr class="row-you"><th scope="row">You</th><td>{{ r.p|pct }}</td><td>{{ r.brier|brier }}</td></tr>
+      <tr><th scope="row">Baseline <span class="muted">(NBM-centered)</span></th><td>{{ r.p_ref|pct }}</td><td>{{ r.brier_ref|brier }}</td></tr>
+    </tbody>
+  </table>
+  <p class="replay-edge">Your edge: <strong>{{ r.edge|signed }}</strong> ·
+    {% if r.beat_baseline %}you beat the baseline{% elif r.tied_baseline %}level with the baseline{% else %}the baseline was closer{% endif %}</p>
+  <p class="replay-facts muted">NBM {{ r.nbm_f|temp }}, {{ r.nbm_run_label }} · {{ r.station_name }} · lower Brier is better.
+    Sources: <a href="{{ r.sources.nbm_mos }}">NBM MOS run</a>, <a href="{{ r.sources.cli_text }}">NWS daily climate report</a>.</p>
+</section>

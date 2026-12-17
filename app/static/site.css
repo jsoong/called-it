@@ -66,3 +66,69 @@ li { margin: 0.3rem 0; }
 .site-footer { border-top: 1px solid var(--line); background: #fff; color: var(--muted); font-size: 1rem; }
 .site-footer .wrap { padding-top: 1.25rem; padding-bottom: 1.5rem; }
 .site-footer p { margin: 0 0 0.4rem; }
+
+/* ---- Blind Replay (T04): big type and big targets for phones and projectors ---- */
+.banner-tag { display: inline-block; background: #fff; color: var(--replay); border-radius: 0.35rem;
+              padding: 0 0.45rem; margin-right: 0.5rem; letter-spacing: 0.08em; }
+.hero h1 { margin-top: 0.2rem; }
+.tagline { font-size: 1.1rem; font-weight: 600; color: var(--muted); margin-bottom: 0.4rem; }
+.small { font-size: 0.95rem; }
+.nowrap { white-space: nowrap; }
+
+.replay { scroll-margin-top: 1rem; }
+.replay-card { border-width: 2px; }
+.replay-question { border-color: var(--accent); }
+.replay-reveal { border-color: var(--replay); background: #faf5ff; }
+.replay-summary { border-color: var(--ink); }
+.replay-paused { border-color: var(--note); background: var(--note-bg); }
+.replay-card h2 { margin-top: 0.4rem; }
+.replay-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
+.label-precomputed { font-size: 0.9rem; font-weight: 600; color: var(--replay); border: 1px solid #c4b5fd;
+                     border-radius: 999px; padding: 0.05rem 0.65rem; background: #f5f3ff; }
+.replay-place { font-size: 1.2rem; font-weight: 700; margin: 0.8rem 0 0.2rem; }
+.replay-q { font-size: 1.6rem; line-height: 1.25; margin: 0.2rem 0 0.6rem; }
+.replay-fact { font-size: 1.2rem; }
+
+.replay-form { margin-top: 1rem; }
+.chance-label { display: block; font-weight: 700; margin-bottom: 0.4rem; }
+.chance-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.chance-slider { flex: 1 1 14rem; min-width: 12rem; height: 2.75rem; accent-color: var(--accent); }
+.chance-slider.untouched { opacity: 0.55; }
+.chance-box { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 1.5rem; font-weight: 700; }
+.chance-input { width: 5.5rem; font-size: 1.5rem; font-weight: 700; padding: 0.35rem 0.5rem; border: 2px solid var(--line);
+                border-radius: 0.5rem; text-align: right; }
+.quick-picks { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.9rem 0; }
+.quick-pick { min-width: 3.6rem; min-height: 2.75rem; font-size: 1.05rem; font-weight: 700; border-radius: 0.5rem;
+              border: 2px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.quick-pick[aria-pressed="true"] { border-color: var(--accent); background: #dbeafe; }
+.lock-button, .button { display: inline-block; min-height: 3rem; padding: 0.6rem 1.6rem; font-size: 1.2rem; font-weight: 800;
+                        border: 0; border-radius: 0.6rem; background: var(--accent); color: var(--accent-ink);
+                        cursor: pointer; text-decoration: none; }
+.lock-button { width: 100%; max-width: 22rem; margin: 0.2rem 0 0.6rem; }
+.lock-button[disabled] { opacity: 0.6; cursor: wait; }
+.button-secondary { background: #fff; color: var(--accent); border: 2px solid var(--accent); }
+.form-error { color: var(--live); font-weight: 700; }
+
+.replay-outcome { font-size: 1.5rem; }
+.replay-outcome.is-yes { color: #166534; }
+.replay-outcome.is-no { color: #9a3412; }
+.replay-table { width: 100%; border-collapse: collapse; margin: 0.6rem 0 0.8rem; font-size: 1.15rem; }
+.replay-table th, .replay-table td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--line); }
+.replay-table td { font-variant-numeric: tabular-nums; font-weight: 700; }
+.replay-table thead th { font-size: 0.95rem; color: var(--muted); }
+.replay-table .row-you { background: #eef2ff; }
+.replay-edge { font-size: 1.25rem; }
+.replay-facts { font-size: 0.95rem; }
+.summary-headline { font-size: 1.4rem; }
+.summary-means { font-size: 1.15rem; }
+.table-scroll { overflow-x: auto; }
+.summary-table { min-width: 34rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.8rem; }
+.after-replay { margin-top: 1.5rem; }
+.after-replay h3 { margin-top: 0; }
+
+@media (max-width: 30rem) {
+  html { font-size: 17px; }
+  .replay-q { font-size: 1.4rem; }
+  .card { padding: 1rem; }
+}
