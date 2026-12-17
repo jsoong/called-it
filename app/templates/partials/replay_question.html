@@ -1,0 +1,33 @@
+{# Pre-answer card. Renders a ReplayPrompt only: no date, baseline, observed high or outcome exists here (I1). #}
+{% set q = step.prompt %}
+<section class="card replay-card replay-question" aria-labelledby="q-{{ q.id }}">
+  <div class="replay-meta">
+    <span class="pill">Question {{ q.number }} of {{ q.total }}</span>
+    <span class="label-precomputed">{{ step.badge }}</span>
+  </div>
+  <p class="replay-place">{{ q.city }} · {{ q.station_name }} <span class="muted">({{ q.station }})</span></p>
+  <h2 class="replay-q" id="q-{{ q.id }}">Will the official high that day be {{ q.threshold_f|temp }} or higher?</h2>
+  <p class="replay-fact">Morning forecast: <strong>NBM high {{ q.nbm_f|temp }}</strong> <span class="muted">({{ q.nbm_run_label }})</span></p>
+  <form class="replay-form" method="post" action="/replay/answer"
+        hx-post="/replay/answer" hx-target="#replay" hx-swap="innerHTML show:#replay:top"
+        hx-disabled-elt="find button[type='submit']">
+    <input type="hidden" name="item_id" value="{{ q.id }}">
+    <input type="hidden" name="answers" value="{{ step.answers }}">
+    <label class="chance-label" for="chance-{{ q.id }}">Your chance it happens (0–100%)</label>
+    <div class="chance-row">
+      <input class="chance-slider untouched" type="range" min="0" max="100" step="1" value="50"
+             aria-label="Chance slider, 0 to 100 percent" data-chance-slider>
+      <span class="chance-box">
+        <input class="chance-input" id="chance-{{ q.id }}" name="p" type="number" min="0" max="100" step="1"
+               inputmode="numeric" placeholder="0–100" autocomplete="off" required data-chance-input>
+        <span aria-hidden="true">%</span>
+      </span>
+    </div>
+    <div class="quick-picks" role="group" aria-label="Quick picks">
+      {% for value in quick_picks %}<button type="button" class="quick-pick" data-chance-pick="{{ value }}" aria-pressed="false">{{ value }}%</button>{% endfor %}
+    </div>
+    {% if step.error %}<p class="form-error" role="alert">{{ step.error }}</p>{% endif %}
+    <button type="submit" class="lock-button">Lock it in</button>
+    <p class="muted small">Your first answer locks. The date, the baseline and the official high appear right after.</p>
+  </form>
+</section>

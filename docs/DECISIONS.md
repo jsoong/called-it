@@ -106,3 +106,28 @@ document lists `visible_before_answer` (the only fields a page may show before t
 the raw CLI bulletin's `MAXIMUM` to equal the JSON `high`.
 **Consequence:** T04 renders pre-answer HTML from `visible_before_answer` only. `--check` fails if the JSON is not
 exactly what the fixtures build, so hand-picked or edited items can't slip in.
+
+## D-010 Blind Replay web flow: stateless history, whole-percent input, fail-closed deck (T04)
+**Context:** SPEC §5.10 wants a stateless replay ("fresh state on reload; served from the static JSON") with a reveal
+after each answer and a summary after 3, and §6.1 has `POST /replay/answer` return "reveal + next item / summary".
+The summary needs the earlier answers, the card says nothing about bad input, and htmx comes from a CDN that a
+projector network might block.
+**Decision:**
+- The page carries the player's own answers so far in a hidden field (`v1-1:30,v1-2:60`: opaque ids and whole
+  percents, nothing secret). The server re-scores everything from the deck on each answer. A history that isn't the
+  deck's first items in order, or an item id out of step, restarts at question 1 with a short note.
+- The web input is a whole percent 0–100 (slider, number box, 10/30/50/70/90 quick picks that only set the value,
+  then Lock). It is not run through the SMS parser: the form can only send a number. Empty or invalid input re-shows
+  the same question with a hint and locks nothing; responses stay 200 so htmx swaps them in.
+- One response holds the reveal and, below it, the next question (or the summary), so a stranger needs 4 page
+  loads from landing to summary and no extra "Next" click.
+- Plain form posts (no `HX-Request` header) get the full page, so the replay works without JavaScript;
+  `GET /replay/answer` redirects to `/`.
+- `create_app` loads the deck once; if it is missing or fails validation (including a `visible_before_answer` that
+  names a hidden field), `/` shows "Blind Replay is paused" with no numbers and the rest of the site keeps serving,
+  instead of refusing to boot.
+- Pre-answer cards render a `ReplayPrompt`, a dataclass that has no date, baseline, observed-high or outcome field,
+  built only from the document's `visible_before_answer` list.
+**Consequence:** a reload always restarts (the history lives only in the page). The history is client-held, but it
+only affects that browser's own summary; nothing is stored server-side in v1. T19's v2 deck reuses the same flow and
+adds its raw-sims and AI lines to the reveal.

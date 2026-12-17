@@ -17,3 +17,9 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   403 to T03). (T03)
 - Blind Replay v1 has no item from Dec 16 (the outcome-blind rule filled all bands by Dec 15). v2 (T19) adds Friday
   rounds anyway. (T03)
+- Look at the Blind Replay on a real phone and a projector (T04 ran headless: layout checked in HTML/CSS and tests
+  only); tune spacing if anything wraps badly. (T04)
+- Weekday/month names in replay dates come from `strftime` (`%a`, `%b`), i.e. the process locale (C/English on
+  Railway). Use fixed English names if a host ever sets another locale. (T04)
+- Self-host htmx next to the Tailwind item if the CDN is slow; the replay already works without JavaScript (plain form
+  posts get the full page). (T04)

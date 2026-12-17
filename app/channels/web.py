@@ -1,7 +1,7 @@
 """Web pages. Channels only render: game numbers come from `app/services/` (SPEC §3).
 
-T00 ships intentional placeholder pages; T04 (Blind Replay, about, changelog), T10 (live), T18 (leaderboard,
-proof) replace them.
+`/` is the Blind Replay (T04, `app/services/replay.py`); `/about` and `/changelog` are real pages. `/live` (T10),
+`/leaderboard` and `/proof` (T18) are still intentional placeholders.
 """
 
 from __future__ import annotations
@@ -9,12 +9,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, Form, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app.changelog import load_changelog
+from app.channels import formatting
 from app.config import Settings
+from app.services import replay
 
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 
@@ -35,8 +37,17 @@ def make_templates(settings: Settings, version_info: dict[str, str]) -> Jinja2Te
     templates = Jinja2Templates(directory=TEMPLATES_DIR)
     templates.env.globals.update(
         nav=NAV,
-        github_repo_url=settings.github_repo_url,
+        github_repo_url=(settings.github_repo_url or "").rstrip("/") or None,
         site_version=version_info.get("version", "dev"),
+        quick_picks=replay.QUICK_PICKS,
+    )
+    templates.env.filters.update(
+        pct=formatting.percent,
+        brier=formatting.brier_text,
+        signed=formatting.signed,
+        temp=formatting.temp_f,
+        day=formatting.day_label,
+        shortday=formatting.short_day,
     )
     return templates
 
@@ -47,10 +58,38 @@ def render(request: Request, template: str, **context: Any) -> HTMLResponse:
     return templates.TemplateResponse(request, template, {"path": request.url.path, **context})
 
 
+def is_htmx(request: Request) -> bool:
+    """True for requests htmx sends (they get a partial; plain form posts get the full page)."""
+    return request.headers.get("HX-Request", "").lower() == "true"
+
+
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request) -> HTMLResponse:
-    """Landing page. Becomes the Blind Replay in T04."""
-    return render(request, "index.html")
+    """Blind Replay landing (WEB-2): question 1 of a fresh replay on every load, or a paused notice."""
+    deck: replay.ReplayDeck | None = request.app.state.replay_deck
+    step = replay.first_step(deck) if deck else None
+    return render(request, "index.html", step=step)
+
+
+@router.post("/replay/answer", response_class=HTMLResponse)
+def replay_answer(
+    request: Request,
+    item_id: str = Form(""),
+    p: str = Form(""),
+    answers: str = Form(""),
+) -> HTMLResponse:
+    """Reveal one Blind Replay answer plus the next question or the summary (htmx partial; full page without JS)."""
+    deck: replay.ReplayDeck | None = request.app.state.replay_deck
+    step = replay.answer(deck, item_id, p, answers) if deck else None
+    if is_htmx(request):
+        return render(request, "partials/replay_body.html", step=step)
+    return render(request, "index.html", step=step, path="/")
+
+
+@router.get("/replay/answer")
+def replay_answer_get() -> RedirectResponse:
+    """A bookmarked or reloaded answer URL starts a fresh replay."""
+    return RedirectResponse("/", status_code=303)
 
 
 @router.get("/live", response_class=HTMLResponse)

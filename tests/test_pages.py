@@ -58,6 +58,38 @@ def test_about_lists_sources_stations_and_ai_tools(client: TestClient) -> None:
         assert text in html
 
 
+def test_about_explains_the_replay_math_and_what_is_not_live(client: TestClient) -> None:
+    """SPEC §6.1 `/about`: real vs precomputed, replay sources, math incl. why H1 has no continuity correction."""
+    html = client.get("/about").text
+    for text in ("Precomputed", "Dec 14–16 settled NWS highs; NBM MOS", "Not in v1", "NBS", "06Z",
+                 "final report issued after local midnight", "Outcomes are never used to choose",
+                 "Continuity correction", "c = 0.5", "c = 0", "0.1 °C", "Brier", "edge", "Provisional",
+                 "σ = 2.5 °F", "priors", 'href="https://creativecommons.org/licenses/by/4.0/"',
+                 "No AI runs in the Blind Replay"):
+        assert text in html, text
+
+
+def test_about_links_hand_check_notes_when_repo_is_known(tmp_path: Path, clean_env, empty_changelog: Path) -> None:
+    settings = Settings(_env_file=None, database_url="sqlite://", github_repo_url="https://github.com/example/ci/")
+    with TestClient(create_app(settings, changelog_path=empty_changelog)) as client:
+        html = client.get("/about").text
+    assert 'href="https://github.com/example/ci/blob/main/docs/replay_v1_handcheck.md"' in html
+
+
+def test_committed_changelog_has_the_v1_release(clean_env, tmp_path: Path) -> None:
+    """T04 adds the v1 entry (source: own test); `/changelog` renders it and `/version` reports a release."""
+    settings = Settings(_env_file=None, database_url="sqlite://", github_repo_url="https://github.com/example/ci")
+    with TestClient(create_app(settings)) as client:
+        html = client.get("/changelog").text
+        version = client.get("/version").json()["version"]
+    assert "Blind Replay: three settled days, played blind" in html
+    assert 'href="https://github.com/example/ci/tree/v1"' in html
+    assert "source: own test" in html
+    assert "First release on its way" not in html
+    assert version != "dev"
+    assert not BANNED.search(html)
+
+
 def test_changelog_empty_state_explains_what_is_coming(client: TestClient) -> None:
     html = client.get("/changelog").text
     assert "First release on its way" in html
