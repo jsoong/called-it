@@ -392,3 +392,29 @@ def test_admin_test_alert_reports_a_webhook_that_refuses(admin_app) -> None:
     assert DISCORD not in response.text and "t" * 40 not in response.text
     assert json.loads(hook.requests[0].content)["content"].startswith("**Called It: test alert**")
     assert "Last test: Fri Dec 18, 1:00 AM EST, not delivered" in page
+
+
+def test_a_delivered_alert_is_remembered_for_the_status_page(db, clock) -> None:
+    hook = Hook()
+    with db() as session:
+        empty = alerts.alerts_overview(session, Settings(_env_file=None))
+    assert (empty.configured, empty.last_sent_at, empty.last_sent_job, empty.last_test_at) == (False, None, None, None)
+    fail(db, "settle_daily", T0)
+    fail(db, "settle_daily", T0 + timedelta(minutes=15))
+    clock.now = T0 + timedelta(minutes=16)
+    check(db, clock, hook)
+    with db() as session:
+        overview = alerts.alerts_overview(session, Settings(_env_file=None, alert_webhook_url=NTFY))
+    assert (overview.configured, overview.last_sent_job, overview.last_sent_at) == (True, "settle_daily", clock.now)
+
+
+def test_status_page_names_the_last_alert(admin_app) -> None:
+    failure = JobFailure(job="roll_slate", run_id=1, consecutive_failures=2, error=None, last_failed_at=T0,
+                         failing_since=T0, last_success_at=None)
+    with admin_app(alert_webhook_url=NTFY) as client:
+        with client.app.state.session_factory() as session, session.begin():
+            alerts.record_sent(session, failure, T0 - timedelta(minutes=20))
+        page = client.get("/status").text
+        body = client.get("/status.json").json()
+    assert "Last alert: <code>roll_slate</code>, Fri Dec 18, 12:40 AM EST" in page
+    assert body["alerts"]["last_sent_job"] == "roll_slate" and body["alerts"]["last_sent_at"] == "2026-12-18T05:40:00Z"
