@@ -36,9 +36,13 @@ The default web page will be a 45-second **Blind Replay** of days that already s
 
 ## What's real, precomputed or mocked
 
-- **Today:** placeholder pages only; no live questions, no text messages, no AI calls yet.
+- **Today:** placeholder pages; no live questions, no text messages, no AI calls yet. The Blind Replay data is
+  built and hand-checked (`data/replay/blind_replay_v1.json`, `docs/replay_v1_handcheck.md`); its page ships next.
 - **Real (as features ship):** official NWS readings settle every live question; forecasts are stored as shown.
-- **Precomputed:** Blind Replay days are settled history prepared in advance and labeled on screen.
+- **Precomputed:** Blind Replay days are settled history prepared in advance and labeled on screen. v1 uses three
+  settled Dec 14–16, 2026 daily highs (New York Central Park, Chicago Midway): the morning NBM MOS forecast (IEM
+  `NBS` 06Z run, daytime max), the official NWS high from the final daily climate report, and a Normal baseline
+  around the forecast (no "N of 82 sims" line in v1). Items are chosen by a fixed rule that never looks at outcomes.
 - **Mocked:** only inside automated tests (recorded payloads); never on a player-facing path.
 
 ## Data sources and attribution
@@ -47,6 +51,8 @@ The default web page will be a 45-second **Blind Replay** of days that already s
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Official observations and daily climate reports: [NOAA / National Weather Service](https://www.weather.gov/)
   (public domain), via the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/).
+- Blind Replay forecasts: NOAA National Blend of Models MOS text guidance (`NBS`), via the Iowa Environmental
+  Mesonet's MOS archive.
 
 ## Run it locally
 
@@ -66,6 +72,7 @@ deployed commit (`RAILWAY_GIT_COMMIT_SHA`), the latest released version and the 
 python -m pytest -q -m "not live"      # offline tests (network tests are marked `live`)
 python -m ruff check .                 # syntax + pyflakes
 python scripts/check_invariants.py     # banned words, secrets, phone numbers, pure core, no LLM on scoring paths
+python scripts/build_replay_v1.py --check   # Blind Replay data vs the recorded IEM payloads (offline)
 ```
 
 ## Deploy
