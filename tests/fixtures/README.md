@@ -7,3 +7,18 @@ this folder.
 - `iem/` (T03, fetched 2026-12-17): CLI JSON for KNYC/KMDW (Dec 10–16 rows), six Dec 14–16 CLI bulletins
   (header + temperature block) and NBS MOS runs 00/06/12Z for Dec 14–16 (both stations per file). Refresh with
   `python scripts/build_replay_v1.py --fetch`. Field notes: `docs/api-notes/iem.md`.
+- T01 (fetched 2026-12-17 ~14:38 UTC by `python scripts/spike_weather.py`; checked offline by `tests/test_fixtures.py`).
+  JSON fixtures are the unchanged (or field-trimmed) response plus a `_fixture` block with URL, fetch time and, for
+  Open-Meteo, `x_ratelimit_cost`. Notes per source in `docs/api-notes/`, summary in `docs/SPIKE_REPORT.md`.
+  - `openmeteo/`: `nbm_{KNYC,KMDW}.json` (NBM hourly °F, local time), `fallback_gfs_seamless_{KNYC,KMDW}.json`,
+    `meta_{ncep_nbm_conus,ecmwf_ifs025_ensemble,ncep_gefs025}.json` (run/cycle times),
+    `ensemble_{ecmwf_ifs025,gfs025}_{KNYC,KMDW}.json` (one family per call: 51 / 31 members, hourly, local time),
+    `ensemble_combined_KNYC.json` + `ensemble_combined_native_KNYC.json` (both families in one call, GMT; hourly vs
+    native 3-hourly, same run).
+  - `nws/`: `station_{KNYC,KMDW,KMIA,KLAX}.json`; `observations_{KNYC,KMDW}.json` (26 h, trimmed properties; routine,
+    special and text-less reports).
+  - `awc/metar_KNYC_KMDW.json`: 30 h of METAR/SPECI JSON; the API returns a bare list, so it sits under `response`.
+  - `acis/stndata_{KNYC,KMDW}_2026-12.json`: `maxt` Dec 1–17 (`"M"` for today).
+  - `iem/cli_prelim_<product>.txt` (afternoon preliminary CLI bulletins for Dec 16, same trim as `cli_text_*`) and
+    `iem/afos_list_{CLINYC,CLIMDW}_2026-12-16.json` (every CLI product issued that day). Named so the replay build's
+    `cli_K*.json` / `cli_text_*.txt` globs don't pick them up.

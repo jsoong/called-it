@@ -1,0 +1,14 @@
+{
+ "chunk_time_length": 313,
+ "data_end_time": 1798462800,
+ "last_run_availability_time": 1797513561,
+ "last_run_initialisation_time": 1797508800,
+ "last_run_modification_time": 1797513561,
+ "temporal_resolution_seconds": 3600,
+ "update_interval_seconds": 3600,
+ "_fixture": {
+  "url": "https://api.open-meteo.com/data/ncep_nbm_conus/static/meta.json",
+  "fetched_utc": "2026-12-17T14:38:48Z",
+  "trimmed": "crs_wkt dropped"
+ }
+}

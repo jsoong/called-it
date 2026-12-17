@@ -1,0 +1,26 @@
+622
+CDUS41 KOKX 162156
+CLINYC
+
+CLIMATE REPORT
+NATIONAL WEATHER SERVICE NEW YORK, NY
+456 PM EST WED DEC 16 2026
+
+...................................
+
+...THE CENTRAL PARK NY CLIMATE SUMMARY FOR DECEMBER 16 2026...
+VALID TODAY AS OF 0400 PM LOCAL TIME.
+
+CLIMATE NORMAL PERIOD 1991 TO 2020
+CLIMATE RECORD PERIOD 1869 TO 2026
+
+
+WEATHER ITEM   OBSERVED TIME   RECORD YEAR NORMAL DEPARTURE LAST
+                VALUE   (LST)  VALUE       VALUE  FROM      YEAR
+                                                  NORMAL
+...................................................................
+TEMPERATURE (F)
+ TODAY
+  MAXIMUM         57   1211 AM  63    1971  44     13       32
+  MINIMUM         37   1109 AM   7    1876  34      3       24
+  AVERAGE         47                        39      8       28

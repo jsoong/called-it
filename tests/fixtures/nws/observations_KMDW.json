@@ -1,0 +1,2350 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T14:15:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T14:15:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Light Snow and Fog/Mist",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T13:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T13:53:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1.7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T13:40:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T13:40:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Light Snow and Fog/Mist",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T13:35:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T13:35:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Light Snow and Fog/Mist",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T13:33:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T13:33:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1.7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T12:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T12:53:00+00:00",
+    "rawMessage": "KMDW 171253Z 21003KT 9SM -SN OVC050 00/M03 A2994 RMK AO2 SNB11 SLP149 P0000 T00001028",
+    "textDescription": "Light Snow",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2.8,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T12:45:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T12:45:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Light Snow",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -3,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T12:40:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T12:40:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Light Snow",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -3,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T12:35:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T12:35:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Light Snow",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -3,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T12:30:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T12:30:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Light Snow",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -3,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T12:25:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T12:25:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Light Snow",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -3,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T12:20:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T12:20:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Light Snow",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -3,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T12:15:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T12:15:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Light Snow",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -3,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T12:10:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T12:10:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -3,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T12:05:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T12:05:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -3,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T11:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T11:53:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -3.3,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T10:55:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T10:55:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -4,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T10:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T10:53:00+00:00",
+    "rawMessage": "KMDW 171053Z 00000KT 10SM BKN095 OVC110 00/M04 A2994 RMK AO2 SLP152 T00001039",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -3.9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T09:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T09:53:00+00:00",
+    "rawMessage": "KMDW 170953Z 20007KT 10SM OVC110 00/M04 A2996 RMK AO2 SLP157 T00001039",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -3.9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T09:45:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T09:45:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -4,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T09:15:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T09:15:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -4,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T09:10:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T09:10:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -4,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T09:05:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T09:05:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -4,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T09:00:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T09:00:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -4,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T08:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T08:53:00+00:00",
+    "rawMessage": "KMDW 170853Z 20005KT 10SM FEW075 BKN090 OVC120 00/M04 A2996 RMK AO2 SLP157 T00001044 56022",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -4.4,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T08:40:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T08:40:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -4,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T08:25:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T08:25:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T08:20:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T08:20:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T08:15:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T08:15:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T08:00:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T08:00:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T07:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T07:53:00+00:00",
+    "rawMessage": "KMDW 170753Z 19005KT 10SM FEW040 BKN140 OVC180 M01/M06 A2998 RMK AO2 SLP164 T10061056",
+    "textDescription": "Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -0.6,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5.6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T07:45:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T07:45:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T06:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T06:53:00+00:00",
+    "rawMessage": "KMDW 170653Z 17007KT 10SM FEW100 OVC130 M01/M06 A3000 RMK AO2 SLP170 T10061056",
+    "textDescription": "Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -0.6,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5.6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T06:30:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T06:30:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T06:25:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T06:25:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T06:05:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T06:05:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T06:00:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T06:00:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T05:10:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T05:10:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T05:05:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T05:05:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T04:55:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T04:55:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T04:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T04:53:00+00:00",
+    "rawMessage": "KMDW 170453Z 18006KT 10SM SCT130 OVC170 M01/M06 A3006 RMK AO2 SLP192 T10111056",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1.1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5.6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T04:50:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T04:50:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T04:40:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T04:40:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T04:05:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T04:05:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T04:00:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T04:00:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T03:55:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T03:55:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T03:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T03:53:00+00:00",
+    "rawMessage": "KMDW 170353Z 18006KT 10SM BKN120 OVC170 M01/M06 A3008 RMK AO2 SLP198 T10111061",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1.1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6.1,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T03:40:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T03:40:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T03:35:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T03:35:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T02:55:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T02:55:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T02:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T02:53:00+00:00",
+    "rawMessage": "KMDW 170253Z 18007KT 10SM OVC160 M02/M07 A3009 RMK AO2 SLP205 T10171067 58001",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1.7,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6.7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T02:35:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T02:35:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T02:30:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T02:30:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T02:25:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T02:25:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T02:15:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T02:15:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T02:10:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T02:10:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T01:45:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T01:45:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -8,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T01:35:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T01:35:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -8,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T01:30:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T01:30:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -8,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T01:25:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T01:25:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -8,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T00:55:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T00:55:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T00:50:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T00:50:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -8,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-17T00:30:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-17T00:30:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -8,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T23:20:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T23:20:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T23:15:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T23:15:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T23:00:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T23:00:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T22:55:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T22:55:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T22:50:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T22:50:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T22:40:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T22:40:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T22:20:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T22:20:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T22:15:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T22:15:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T22:10:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T22:10:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T22:05:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T22:05:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T22:00:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T22:00:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T21:00:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T21:00:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T20:55:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T20:55:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T20:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T20:53:00+00:00",
+    "rawMessage": "KMDW 162053Z 18009KT 10SM BKN250 M01/M09 A3008 RMK AO2 SLP201 T10061089 58007",
+    "textDescription": "Mostly Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -0.6,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -8.9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T20:50:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T20:50:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T20:05:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T20:05:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T20:00:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T20:00:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T19:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T19:53:00+00:00",
+    "rawMessage": "KMDW 161953Z 20012KT 10SM BKN250 M01/M09 A3010 RMK AO2 SLP206 T10061094",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -0.6,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9.4,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T19:20:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T19:20:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T19:15:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T19:15:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T19:10:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T19:10:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T19:05:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T19:05:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -10,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T19:00:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T19:00:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -10,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T18:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T18:53:00+00:00",
+    "rawMessage": "KMDW 161853Z 20012G20KT 10SM FEW120 FEW250 M01/M10 A3009 RMK AO2 SLP204 T10061100",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -0.6,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -10,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T17:55:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T17:55:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -10,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T17:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T17:53:00+00:00",
+    "rawMessage": "KMDW 161753Z 21009KT 10SM FEW100 FEW250 M01/M11 A3010 RMK AO2 SLP210 T10111106 11011 21078 58005",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1.1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -10.6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T17:50:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T17:50:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T17:30:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T17:30:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T17:25:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T17:25:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T17:20:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T17:20:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -10,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T16:55:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T16:55:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T16:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T16:53:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2.2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -10.6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T16:45:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T16:45:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T16:40:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T16:40:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -12,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T16:35:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T16:35:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -12,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T16:25:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T16:25:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -12,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T16:10:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T16:10:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -3,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -12,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T15:50:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T15:50:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -3,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -12,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T15:25:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T15:25:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -4,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T15:20:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T15:20:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -4,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T15:10:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T15:10:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -4,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T15:00:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T15:00:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -4,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T14:55:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T14:55:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -12,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T14:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T14:53:00+00:00",
+    "rawMessage": "KMDW 161453Z 24005KT 10SM FEW050 FEW250 M05/M12 A3012 RMK AO2 SLP215 T10501117 51020",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11.7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T14:50:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T14:50:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T14:35:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T14:35:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -12,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T14:30:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T14:30:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T14:20:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T14:20:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T14:05:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T14:05:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T14:00:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T14:00:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -12,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T13:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T13:53:00+00:00",
+    "rawMessage": "KMDW 161353Z 23005KT 10SM FEW050 M07/M11 A3011 RMK AO2 SLP211 T10671111",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6.7,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11.1,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T13:45:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T13:45:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -12,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T13:30:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T13:30:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T13:25:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T13:25:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -12,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T13:15:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T13:15:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -8,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -12,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T13:10:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T13:10:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -12,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T13:05:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T13:05:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T12:55:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T12:55:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Mostly Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -12,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T12:53:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T12:53:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7.2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11.7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KMDW/observations/2026-12-16T12:40:00+00:00",
+    "stationId": "KMDW",
+    "timestamp": "2026-12-16T12:40:00+00:00",
+    "rawMessage": "",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": -7,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -11,
+     "qualityControl": "V"
+    }
+   }
+  }
+ ],
+ "pagination": {
+  "next": "https://api.weather.gov/stations/KMDW/observations?cursor=eyJzIjoiMjAyNi0xMi0xNlQxMjo0MDowMCswMDowMCJ9"
+ },
+ "_fixture": {
+  "url": "https://api.weather.gov/stations/KMDW/observations?start=2026-12-16T12%3A38%3A48Z&end=2026-12-17T14%3A38%3A48Z",
+  "fetched_utc": "2026-12-17T14:38:53Z",
+  "trimmed": "features[].properties kept: ['@id', 'stationId', 'timestamp', 'rawMessage', 'textDescription', 'temperature', 'dewpoint']; @context and geometry dropped"
+ }
+}

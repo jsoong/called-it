@@ -1,0 +1,36 @@
+{
+ "id": "https://api.weather.gov/stations/KMIA",
+ "type": "Feature",
+ "geometry": {
+  "type": "Point",
+  "coordinates": [
+   -80.31639,
+   25.79056
+  ]
+ },
+ "properties": {
+  "@id": "https://api.weather.gov/stations/KMIA",
+  "@type": "wx:ObservationStation",
+  "elevation": {
+   "unitCode": "wmoUnit:m",
+   "value": 3.048
+  },
+  "stationIdentifier": "KMIA",
+  "name": "Miami, Miami International Airport",
+  "timeZone": "America/New_York",
+  "dataProviders": [
+   "ASOS-HFM",
+   "ASOS"
+  ],
+  "provider": "ASOS-HFM",
+  "subProvider": "",
+  "forecast": "https://api.weather.gov/zones/forecast/FLZ074",
+  "county": "https://api.weather.gov/zones/county/FLC086",
+  "fireWeatherZone": "https://api.weather.gov/zones/fire/FLZ074"
+ },
+ "_fixture": {
+  "url": "https://api.weather.gov/stations/KMIA",
+  "fetched_utc": "2026-12-17T14:38:51Z",
+  "trimmed": "@context dropped"
+ }
+}

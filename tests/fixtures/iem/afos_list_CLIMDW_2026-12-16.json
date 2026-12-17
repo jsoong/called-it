@@ -1,0 +1,75 @@
+{
+ "schema": {
+  "fields": [
+   {
+    "name": "index",
+    "type": "integer"
+   },
+   {
+    "name": "entered",
+    "type": "string",
+    "extDtype": "str"
+   },
+   {
+    "name": "pil",
+    "type": "string",
+    "extDtype": "str"
+   },
+   {
+    "name": "product_id",
+    "type": "string",
+    "extDtype": "str"
+   },
+   {
+    "name": "cccc",
+    "type": "string",
+    "extDtype": "str"
+   },
+   {
+    "name": "count",
+    "type": "integer"
+   },
+   {
+    "name": "link",
+    "type": "string",
+    "extDtype": "str"
+   },
+   {
+    "name": "text_link",
+    "type": "string",
+    "extDtype": "str"
+   }
+  ],
+  "primaryKey": [
+   "index"
+  ],
+  "pandas_version": "1.4.0"
+ },
+ "data": [
+  {
+   "index": 0,
+   "entered": "2026-12-16T06:35:00Z",
+   "pil": "CLIMDW",
+   "product_id": "202612160635-KLOT-CDUS43-CLIMDW",
+   "cccc": "KLOT",
+   "count": 1,
+   "link": "https://mesonet.agron.iastate.edu/p.php?pid=202612160635-KLOT-CDUS43-CLIMDW",
+   "text_link": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612160635-KLOT-CDUS43-CLIMDW"
+  },
+  {
+   "index": 1,
+   "entered": "2026-12-16T22:34:00Z",
+   "pil": "CLIMDW",
+   "product_id": "202612162234-KLOT-CDUS43-CLIMDW",
+   "cccc": "KLOT",
+   "count": 1,
+   "link": "https://mesonet.agron.iastate.edu/p.php?pid=202612162234-KLOT-CDUS43-CLIMDW",
+   "text_link": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612162234-KLOT-CDUS43-CLIMDW"
+  }
+ ],
+ "_fixture": {
+  "url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?pil=CLIMDW&date=2026-12-16",
+  "fetched_utc": "2026-12-17T14:38:51Z",
+  "trimmed": "unchanged"
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "id": "https://api.weather.gov/stations/KMDW",
+ "type": "Feature",
+ "geometry": {
+  "type": "Point",
+  "coordinates": [
+   -87.75528,
+   41.78417
+  ]
+ },
+ "properties": {
+  "@id": "https://api.weather.gov/stations/KMDW",
+  "@type": "wx:ObservationStation",
+  "elevation": {
+   "unitCode": "wmoUnit:m",
+   "value": 188.0616
+  },
+  "stationIdentifier": "KMDW",
+  "name": "Chicago, Chicago Midway Airport",
+  "timeZone": "America/Chicago",
+  "dataProviders": [
+   "ASOS-HFM",
+   "ASOS"
+  ],
+  "provider": "ASOS-HFM",
+  "subProvider": "",
+  "forecast": "https://api.weather.gov/zones/forecast/ILZ104",
+  "county": "https://api.weather.gov/zones/county/ILC031",
+  "fireWeatherZone": "https://api.weather.gov/zones/fire/ILZ014"
+ },
+ "_fixture": {
+  "url": "https://api.weather.gov/stations/KMDW",
+  "fetched_utc": "2026-12-17T14:38:51Z",
+  "trimmed": "@context dropped"
+ }
+}

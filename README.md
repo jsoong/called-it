@@ -63,6 +63,9 @@ next day. A summary closes the round; a reload starts fresh. It works without Ja
   (public domain), via the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/).
 - Blind Replay forecasts: NOAA National Blend of Models MOS text guidance (`NBS`), via the Iowa Environmental
   Mesonet's MOS archive.
+- Live rounds (from v2) also read METARs from [AviationWeather.gov](https://aviationweather.gov/) and, as a labeled
+  fallback for daily highs, NOAA RCC [ACIS](https://www.rcc-acis.org/) (both public domain). Every endpoint and field
+  we rely on was checked against the live APIs on Dec 17, 2026: `docs/SPIKE_REPORT.md`, `docs/api-notes/`.
 
 ## Run it locally
 
@@ -83,6 +86,7 @@ python -m pytest -q -m "not live"      # offline tests (network tests are marked
 python -m ruff check .                 # syntax + pyflakes
 python scripts/check_invariants.py     # banned words, secrets, phone numbers, pure core, no LLM on scoring paths
 python scripts/build_replay_v1.py --check   # Blind Replay data vs the recorded IEM payloads (offline)
+python scripts/spike_weather.py --no-write  # network, read-only: re-verify every weather API (T01)
 ```
 
 ## Deploy

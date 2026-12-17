@@ -1,0 +1,36 @@
+{
+ "id": "https://api.weather.gov/stations/KLAX",
+ "type": "Feature",
+ "geometry": {
+  "type": "Point",
+  "coordinates": [
+   -118.38889,
+   33.93806
+  ]
+ },
+ "properties": {
+  "@id": "https://api.weather.gov/stations/KLAX",
+  "@type": "wx:ObservationStation",
+  "elevation": {
+   "unitCode": "wmoUnit:m",
+   "value": 38.1
+  },
+  "stationIdentifier": "KLAX",
+  "name": "Los Angeles, Los Angeles International Airport",
+  "timeZone": "America/Los_Angeles",
+  "dataProviders": [
+   "ASOS",
+   "ASOS-HFM"
+  ],
+  "provider": "ASOS",
+  "subProvider": "",
+  "forecast": "https://api.weather.gov/zones/forecast/CAZ366",
+  "county": "https://api.weather.gov/zones/county/CAC037",
+  "fireWeatherZone": "https://api.weather.gov/zones/fire/CAZ366"
+ },
+ "_fixture": {
+  "url": "https://api.weather.gov/stations/KLAX",
+  "fetched_utc": "2026-12-17T14:38:51Z",
+  "trimmed": "@context dropped"
+ }
+}
