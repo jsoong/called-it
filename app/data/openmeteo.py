@@ -327,14 +327,23 @@ class Ensemble:
         """Member columns present for family `label` (0 when absent)."""
         return len(self.members.get(label, ()))
 
+    def spans(self, day: date) -> bool:
+        """True when the grid runs through all of local `day`: it starts at/before the day's first instant and its
+        last step is within one grid spacing of the day's end (hourly: 23:00 local; 3-hourly: the last step)."""
+        if len(self.times_utc) < 2:
+            return False
+        start, end = local_midnight_utc(day, self.tz), local_midnight_utc(day + timedelta(days=1), self.tz)
+        spacing = self.times_utc[-1] - self.times_utc[-2]
+        return self.times_utc[0] <= start and self.times_utc[-1] >= end - spacing
+
     def daily_max_members(self, day: date) -> dict[str, tuple[float, ...]]:
         """Per family, each member's max over the grid steps inside local `day` (SPEC §5.2, D-013).
 
-        A member counts only if it has a value at every grid step of the day (no partial-day maxima); a day the grid
-        doesn't reach gives no members.
+        A member counts only if it has a value at every grid step of the day; a day the grid doesn't fully span
+        gives no members (never a partial-day maximum).
         """
         start, end = local_midnight_utc(day, self.tz), local_midnight_utc(day + timedelta(days=1), self.tz)
-        steps = [i for moment, i in self._index.items() if start <= moment < end]
+        steps = [i for moment, i in self._index.items() if start <= moment < end] if self.spans(day) else []
         out: dict[str, tuple[float, ...]] = {}
         for label, series in self.members.items():
             maxima = []
