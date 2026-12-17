@@ -225,6 +225,13 @@ def test_flat_single_family_falls_back_too():
     assert (ref.k_raw, ref.m_raw, ref.p_raw, ref.ens_families, ref.inter_model_gap_f) == (0, 31, 0.0, "GEFS", None)
 
 
+def test_one_member_per_family_has_no_spread():
+    # Each lone member is its family's mean, so nothing is left after demeaning: Normal form, raw count still 1 of 2.
+    ref = daily(44.0, 44, EnsembleMembers.of([41.0], [46.0]))
+    assert (ref.method, ref.sigma_a, ref.k_raw, ref.m_raw, ref.inter_model_gap_f) == ("normal", 0.0, 1, 2, -5.0)
+    assert ref.p_ref == p_ref_normal(44.0, 44, 2.5, 0.5)
+
+
 @pytest.mark.parametrize(
     ("spread", "method"),
     [(0.0, "normal"), (1e-12, "normal"), (1e-6, "members"), (0.1, "members")],

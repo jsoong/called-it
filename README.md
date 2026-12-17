@@ -30,10 +30,20 @@ next day. A summary closes the round; a reload starts fresh. It works without Ja
 ## The math (`app/core/`, pure Python, tested against hand-computed values)
 
 - **Baseline** (the leaderboard zero): the chance the official reading reaches `T`, centered on the NBM forecast
-  `x̂`. Without ensemble members it is a Normal curve: `P = 1 − Φ((T − c − x̂) / σ)`, where `c` = 0.5 °F for daily
-  highs (official highs are whole degrees) and 0 for hourly readings. `σ` is a per-station spread prior (2.5 °F for
-  New York and Chicago daily highs, 1.5 °F hourly), to be refit after the event. The 82-member ensemble version
-  (per-model demeaning, spread floor) is next.
+  `x̂`; `c` = 0.5 °F for daily highs (official highs are whole degrees) and 0 for hourly readings.
+  - *Live rounds (from v2), ensemble-shaped:* take the 51 ECMWF and 31 GEFS members and subtract **each model's own
+    mean**, so the usual ~2 °F gap between the two models can neither pass for spread nor drag the center. Pool the
+    82 anomalies `a` (`σ_a` = their standard deviation), stretch them to at least the spread floor and center them
+    on NBM: `x̃ = x̂ + max(σ_a, σ_floor) / σ_a · a`. The baseline is the share of `x̃` at or above `T − c`. Real
+    members are under-dispersed (`σ_a` 0.4–1.4 °F in the Dec 17 forecasts against a 2.5 °F floor), so the floor
+    usually sets the width. With only one model available, the same math runs on its 31 or 51 members.
+  - *Without members* (Blind Replay v1, or members with no spread at all): a Normal curve
+    `P = 1 − Φ((T − c − x̂) / σ_floor)`.
+  - `σ_floor` is a per-station prior (2.5 °F for New York and Chicago daily highs, 1.5 °F hourly), to be refit after
+    the event.
+- **Raw sims:** the untouched members that reach `T − c`, shown as "61 of 82 sims (74%)" and scored as their own
+  leaderboard row. They can read very differently from the baseline: in the Dec 17 forecasts for Dec 18 at Central
+  Park the members ran ~2 °F colder than NBM, so "high ≥ 46 °F" was 14 of 82 sims (17%) against a 51% baseline.
 - **Thresholds:** whole degrees from `⌊x̂⌋ − 2` to `⌈x̂⌉ + 3` whose baseline sits between 15% and 85%; each question
   aims at 30%, 50% or 70% in a rotating order, so a flat "50%" can't keep pace with the baseline.
 - **Reading your answer:** plain rules, no AI. `65`, `65%`, `.65`, `65 percent`, `coin flip` all work; a quoted

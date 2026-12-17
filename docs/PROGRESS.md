@@ -108,3 +108,35 @@ One entry per task, newest last (format: SPEC §11).
 - Not done / follow-ups: production adapters are T06 (use D-011..D-014 and the notes); the transient "null
   `temperature` with a T-group" NWS case was seen live but not caught in a fixture (T06 should build it synthetically).
   BACKLOG: re-run the spike Friday morning; eyeball the NBM text card for D-015.
+
+## T02B Ensemble reference: per-model demeaning, floor, raw sims — 2026-12-17 10:10 ET
+- Built: the member math of SPEC §5.3 (steps 1–3, 5) behind T02's single entry point
+  `p_ref(anchor_f, threshold_f, *, sigma_floor_f, continuity, members)` in `app/core/reference.py`: each family's
+  members minus that family's own mean, pooled with weight 1/M; `σ_a` = population SD (ddof 0); recentered
+  `x̃ = x̂ + max(σ_a, σ_floor)/σ_a · a`; `P_ref` = share of `x̃ ≥ T − c`; untouched `k_raw`/`m_raw`/`P_raw`;
+  `inter_model_gap = mean(ECMWF) − mean(GEFS)`; one family alone (GEFS M = 31, ECMWF M = 51) runs the same way;
+  `σ_a < 1e-9` → Normal form with the raw count kept. Each step is a small public function (`demeaned_anomalies`,
+  `pooled_sigma`, `floor_scale`, `recentered_members`, `count_reaching`, `inter_model_gap`). `EnsembleMembers` now
+  stores float tuples and rejects non-finite (`ValueError`) or missing (`TypeError`) members. README "The math"
+  explains the ensemble baseline and the raw-sims line; `docs/api-notes/openmeteo.md` notes members come in 0.1 °F
+  steps.
+- Decisions: D-016 (`σ_a = 0` fallback still records raw count, `σ_a` and gap; 1e-9 °F tie tolerance so float noise
+  can't drop a member that sits exactly on `T − c`; usability stays in T06, core takes any member count;
+  gap sign and `None` for one family; unclipped 0/1 at far thresholds).
+- Verified: `pytest -q -m "not live"` 578 passed (93 new in `tests/test_core_reference_members.py`: bimodal
+  ECMWF ≈ 40 / GEFS ≈ 46 with x̂ = 44 → 55/82 and 27/82 around 50% vs a flat 31/82 with one pooled mean; spread
+  floor stretches (never shrinks) with hand counts and `σ_a = √(80/82)`; flat families and lone members → Normal
+  form + raw count; continuity on members incl. ties; two real float-noise ties (41.499999999999886 for 41.5);
+  GEFS-only and ECMWF-only by hand; "61 of 82 sims (74%)"; large normal samples (8,200 quantiles, 32,000 seeded
+  draws) match T02's Normal form within 1e-3 / 0.015, real-sized 51 + 31 within 1.5 members; 200 random ensembles
+  for bounds, whole-member steps, monotonicity, mean x̂ and SD `max(σ_a, σ_floor)`; shifting one family never moves
+  `P_ref`; order invariance; `pick_threshold` on member probabilities; KNYC/KMDW Dec 18 from the T01 fixtures
+  (`σ_a` 0.57/0.97 under the 2.5 floor, ECMWF ~2 °F colder than GEFS, KNYC "≥ 46 °F": 14 of 82 sims vs a 51%
+  baseline)); `ruff check .` clean; `scripts/check_invariants.py` OK; `scripts/build_replay_v1.py --check` OK
+  (Normal path unchanged). Mutation check: 12 deliberate bugs (ddof 1, one pooled mean, no tie tolerance, floor
+  factor without `/σ_a`, no floor, floor that also shrinks, raw count on recentered members, `c` ignored, strict
+  `>`, gap sign, `σ_a == 0` only, no raw count in the fallback) each failed the suite; the file was restored byte
+  for byte.
+- Not done / follow-ups: per-member daily max / H1 value extraction is T06 (`daily_max_members`, `members_at`); T07
+  stores `Reference` fields in `forecast_snapshots` and renders "k of M sims (GEFS only)". BACKLOG: alert on flat
+  members.

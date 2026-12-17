@@ -91,6 +91,9 @@ after availability).
   form and one call per family (D-013).
 - `past_days` exists but is not used (SPEC §5.2: replays run from stored data).
 - Member weighting: none in the response; every member is a plain column (SPEC weights each 1/M).
+- Resolution: member values come in **0.1 °F steps** with `temperature_unit=fahrenheit` (all 17,712 member values in
+  the six ensemble fixtures, checked in T02B). The reference math relies on this for its tie and `σ_a = 0` tolerances
+  (D-016).
 
 ## Fixtures (`tests/fixtures/openmeteo/`, refresh with `python scripts/spike_weather.py --only openmeteo,ensemble`)
 
