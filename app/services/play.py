@@ -45,7 +45,7 @@ ROUND_ORDER: tuple[str, ...] = ("H1", "D1", "D2")  # SPEC §5.1 "Round order sho
 CROWD_MIN_N = 3  # crowd line only when n ≥ 3 (CORE-5)
 CROWD_PROVISIONAL_BELOW = 10  # "prov." while n < 10
 NBM_DRIFT_NOTE_F = 1.0  # note "(was X°F at prompt)" when the NBM moved this much between prompt and lock
-_DRIFT_EPSILON = 1e-9  # 42.3 − 41.3 is 0.99999999999999 in floats
+_DRIFT_EPSILON = 1e-9  # 32.3 − 31.3 is 0.9999999999999964 in floats
 ORIGIN_PLAYER = "player"
 
 LOCKED, ALREADY_LOCKED, CLOSED, UNAVAILABLE = "locked", "already_locked", "closed", "unavailable"

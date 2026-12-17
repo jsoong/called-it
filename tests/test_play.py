@@ -200,7 +200,8 @@ def test_queued_sms_answer_binds_the_snapshot_at_its_receipt_time(session, d1) -
 
 @pytest.mark.parametrize(("prompt_nbm", "lock_nbm", "noted"), [
     (41.0, 41.9, False),
-    (41.3, 42.3, True),  # exactly 1 °F (0.9999999999999964 in floats)
+    (31.3, 32.3, True),  # exactly 1 °F, but 32.3 − 31.3 is 0.9999999999999964 in floats
+    (41.3, 42.3, True),
     (41.0, 40.0, True),  # a drop counts too
     (45.6, 45.6, False),
 ])

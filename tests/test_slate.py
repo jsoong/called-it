@@ -217,12 +217,31 @@ def test_guard_uses_a_fresh_nbm_run_even_when_no_new_snapshot_can_be_written(db)
 
 
 def test_guard_ignores_tomorrow_questions(db) -> None:
-    seed(db, utc(2026, 12, 17, 18))
-    roll(db, utc(2026, 12, 17, 18))  # 13:00 ET Dec 17: D1 targets Dec 18
+    def both_mornings(t: str, v: float) -> float:  # Dec 18 and Dec 19 both peak at 06:00 local
+        return morning_max(DEC18, hour=6)(t, morning_max(DEC19, hour=6)(t, v))
+
+    at = utc(2026, 12, 18, 13)  # 08:00 ET
     with session_scope(db) as session:
-        seed_nbm(session, "KNYC", utc(2026, 12, 17, 19), transform=morning_max(DEC18, hour=6))
-    report = roll(db, utc(2026, 12, 17, 19))  # Dec 18's max is in the morning, but Dec 18 isn't "today" yet
-    assert report.closed == [] and open_by_code(db)["D1"].target_date == DEC18
+        seed_weather(session, "KNYC", at, nbm_transform=both_mornings)
+        seed_weather(session, "KMDW", at)
+    roll(db, at)
+    d1 = open_by_code(db)["D1"]
+    assert d1.target_date == DEC19  # today's guard tripped at opening
+    report = roll(db, at + timedelta(hours=1))  # 09:00 ET: Dec 19 also peaks in the morning, but it isn't today
+    assert report.closed == [] and open_by_code(db)["D1"].id == d1.id
+
+
+def test_a_day_closed_by_the_guard_moves_the_next_question_to_tomorrow(db) -> None:
+    at = utc(2026, 12, 18, 13)  # 08:00 ET; NBM now puts Dec 18's max at 15:00 again
+    seed(db, at)
+    with session_scope(db) as session:  # D1 Dec 18 was closed by the guard on an earlier run
+        session.add(Question(code="D1", kind="daily_high", station="KNYC", target_date=DEC18, threshold_f=46,
+                             band="mid", opens_at=utc(2026, 12, 17, 17), lock_deadline=utc(2026, 12, 18, 6),
+                             status="closed", is_shadow=False, continuity=0.5, created_at=utc(2026, 12, 17, 17)))
+    report = roll(db, at)
+    assert "D1" not in report.paused
+    assert open_by_code(db)["D1"].target_date == DEC19
+    assert sum(1 for q in questions(db) if (q.code, q.target_date) == ("D1", DEC18)) == 1
 
 
 def test_guard_never_reopens_a_day_that_already_ran(db) -> None:
