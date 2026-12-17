@@ -370,7 +370,9 @@ def test_web_and_text_answers_score_identically(app_client: TestClient, clock) -
         assert cards[0].observed_f == cards[1].observed_f == 57.0
 
 
-def test_me_shows_no_shadow_question(app_client: TestClient) -> None:
+@pytest.mark.parametrize("origin", ["admin_shadow", "player"])
+def test_me_shows_no_shadow_question(app_client: TestClient, origin: str) -> None:
+    """I15: neither a tester's `admin_shadow` forecast nor (defense in depth) a player-origin row on S0 shows."""
     seed_round(app_client)
     with app_client.app.state.session_factory() as session:
         player = add_player(session, token="shadow-viewer-token-01", tester=True)
@@ -378,11 +380,11 @@ def test_me_shows_no_shadow_question(app_client: TestClient) -> None:
                           deadline=utc(2026, 12, 17, 17), status="closed", shadow=True, band="shadow")
         snap = add_snapshot(session, s0, utc(2026, 12, 17, 14))
         session.add(Forecast(player_id=player.id, question_id=s0.id, p=0.6, locked_at=utc(2026, 12, 17, 14),
-                             channel="web", origin="admin_shadow", snapshot_id=snap.id, prompt_snapshot_id=snap.id))
+                             channel="web", origin=origin, snapshot_id=snap.id, prompt_snapshot_id=snap.id))
         session.commit()
     app_client.cookies.set(COOKIE, "shadow-viewer-token-01")
     html = app_client.get("/me").text
-    assert "No calls from this browser yet" in html and "S0" not in html
+    assert "No calls from this browser yet" in html and "S0" not in html and "Dec 17" not in html
 
 
 # ================================================================================================= nickname
