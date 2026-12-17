@@ -23,19 +23,20 @@ class Station:
     lat: float
     lon: float
     elevation_m: float
+    label: str = ""  # short station name for the reveal's facts line ("Central Park"), our wording
 
 
 STATIONS: dict[str, Station] = {
     s.station_id: s
     for s in (
         Station("KNYC", "New York", "New York City, Central Park", "America/New_York", "CLINYC",
-                40.78333, -73.96667, 46.9392),
+                40.78333, -73.96667, 46.9392, label="Central Park"),
         Station("KMDW", "Chicago", "Chicago, Chicago Midway Airport", "America/Chicago", "CLIMDW",
-                41.78417, -87.75528, 188.0616),
+                41.78417, -87.75528, 188.0616, label="Midway"),
         Station("KMIA", "Miami", "Miami, Miami International Airport", "America/New_York", "CLIMIA",
-                25.79056, -80.31639, 3.048),
+                25.79056, -80.31639, 3.048, label="Miami Intl"),
         Station("KLAX", "Los Angeles", "Los Angeles, Los Angeles International Airport", "America/Los_Angeles",
-                "CLILAX", 33.93806, -118.38889, 38.1),
+                "CLILAX", 33.93806, -118.38889, 38.1, label="LAX"),
     )
 }
 

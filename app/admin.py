@@ -1,13 +1,18 @@
 """Admin routes (SPEC §6.3): bearer `ADMIN_TOKEN`, 401 otherwise, never linked publicly.
 
 `require_admin` guards the whole router. Fail closed: with no `ADMIN_TOKEN` configured every admin call is 401.
-T05 ships the guard and `GET /admin/jobs`; later cards add the §6.3 commands to `router`.
+T05: the guard and `GET /admin/jobs`. T07: `POST /admin/seed-shadow` (S0, idempotent; `tester_p` arrives with T09)
+and `GET /admin/shadow`. Later cards add the other §6.3 commands to `router`.
+
+Admin JSON may show a shadow question's baseline: shadow questions never reach players (I15), and admin isn't a
+player surface. Player ids only — never phone numbers or chat ids.
 """
 
 from __future__ import annotations
 
 import hmac
-from datetime import datetime
+from datetime import date, datetime
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select
@@ -16,7 +21,8 @@ from sqlalchemy.orm import Session
 from app.db import lease_holder, utcnow
 from app.deps import db_session
 from app.jobs.scheduler import LEASE_NAME
-from app.models import JobRun
+from app.models import Forecast, JobRun, Question, Score, Settlement
+from app.services import slate
 from app.timeutil import iso_utc
 
 UNAUTHORIZED = HTTPException(status_code=401, detail="unauthorized", headers={"WWW-Authenticate": "Bearer"})
@@ -64,3 +70,67 @@ def admin_jobs(
             for r in runs
         ],
     }
+
+
+# ------------------------------------------------------------------------------------------------- S0 shadow (T07)
+def _shadow_json(session: Session, question: Question) -> dict[str, Any]:
+    """One shadow question with its latest snapshot, settlement (T09) and forecasts with their scores (T09)."""
+    snapshot = slate.latest_snapshot(session, question.id)
+    settlement = session.scalars(select(Settlement).where(Settlement.question_id == question.id)).first()
+    forecasts = list(session.scalars(select(Forecast).where(Forecast.question_id == question.id)
+                                     .order_by(Forecast.id)))
+    scores = {s.forecast_id: s for s in session.scalars(
+        select(Score).where(Score.forecast_id.in_([f.id for f in forecasts])))} if forecasts else {}
+    return {
+        "question": {
+            "id": question.id, "code": question.code, "station": question.station,
+            "target_date": question.target_date.isoformat(), "threshold_f": question.threshold_f,
+            "status": question.status, "is_shadow": question.is_shadow, "opens_at": _iso(question.opens_at),
+            "lock_deadline": _iso(question.lock_deadline),
+        },
+        "snapshot": None if snapshot is None else {
+            "id": snapshot.id, "version": snapshot.version, "created_at": _iso(snapshot.created_at),
+            "anchor": snapshot.nbm_model or "ncep_nbm_conus", "nbm_value_f": snapshot.nbm_value_f,
+            "nbm_run_utc": _iso(snapshot.nbm_run_utc), "ens_families": snapshot.ens_families,
+            "members_used": snapshot.members_used, "method": snapshot.method, "p_ref": snapshot.p_ref,
+            "p_raw": snapshot.p_raw, "k_raw": snapshot.k_raw, "m_raw": snapshot.m_raw,
+        },
+        "settlement": None if settlement is None else {
+            "observed_f": settlement.observed_f, "outcome": settlement.outcome, "source": settlement.source,
+            "product_id": settlement.product_id, "product_ts_utc": _iso(settlement.product_ts_utc),
+            "settled_at": _iso(settlement.settled_at), "void_reason": settlement.void_reason,
+        },
+        "forecasts": [
+            {"id": f.id, "player_id": f.player_id, "p": f.p, "origin": f.origin, "locked_at": _iso(f.locked_at),
+             "snapshot_id": f.snapshot_id,
+             "score": None if f.id not in scores else {"brier": scores[f.id].brier, "brier_ref": scores[f.id].brier_ref,
+                                                       "edge": scores[f.id].edge}}
+            for f in forecasts
+        ],
+    }
+
+
+@router.post("/seed-shadow")
+def admin_seed_shadow(
+    request: Request,
+    station: str = Query(..., min_length=3, max_length=8),
+    day: date = Query(..., alias="date"),
+) -> dict[str, Any]:
+    """Seed S0 for (station, date): a closed shadow daily-high question with a snapshot (SPEC §5.1). Idempotent: a
+    second call returns the same question with `created: false`."""
+    now = request.app.state.clock()
+    try:
+        with slate.slate_transaction(request.app.state.session_factory) as session:
+            question, created = slate.seed_shadow(session, station, day, now)
+            body = _shadow_json(session, question)
+    except KeyError:
+        raise HTTPException(status_code=400, detail="unknown station") from None
+    return {"created": created, **body}
+
+
+@router.get("/shadow")
+def admin_shadow(request: Request, session: Session = Depends(db_session)) -> dict[str, Any]:
+    """Every S0 shadow question: id, status, snapshot, settlement and its (tester) forecasts with scores."""
+    questions = session.scalars(select(Question).where(Question.is_shadow.is_(True))
+                                .order_by(Question.target_date.desc(), Question.id.desc()))
+    return {"now": iso_utc(request.app.state.clock()), "shadow": [_shadow_json(session, q) for q in questions]}

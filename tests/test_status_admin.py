@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.db import session_scope
+from app.jobs.tasks import REGISTRY
 from app.main import create_app
 from app.models import JobRun
 
@@ -37,27 +38,29 @@ def test_status_lists_registered_jobs_before_any_run(client: TestClient) -> None
     body = response.json()
     assert body["ok"] is True and body["now"].endswith("Z")
     assert body["scheduler"] == {"enabled": False, "running": False, "leader": False}
-    assert body["jobs"] == [{"job": "lease_heartbeat", "last_run_at": None, "last_ok": None, "last_success_at": None,
-                             "consecutive_failures": 0}]
+    assert REGISTRY.names()[0] == "lease_heartbeat"
+    assert body["jobs"] == [{"job": name, "last_run_at": None, "last_ok": None, "last_success_at": None,
+                             "consecutive_failures": 0} for name in REGISTRY.names()]  # every registered job, in order
 
 
 def test_status_shows_last_success_and_failure_streak(client: TestClient) -> None:
     _add_runs(
         client,
         JobRun(job="lease_heartbeat", started_at=T0, finished_at=T0 + timedelta(seconds=1), ok=True),
-        JobRun(job="settle_daily", started_at=T0, finished_at=T0 + timedelta(seconds=3), ok=True),
-        JobRun(job="settle_daily", started_at=T0 + timedelta(minutes=15), finished_at=T0 + timedelta(minutes=16),
+        JobRun(job="retired_job", started_at=T0, finished_at=T0 + timedelta(seconds=3), ok=True),
+        JobRun(job="retired_job", started_at=T0 + timedelta(minutes=15), finished_at=T0 + timedelta(minutes=16),
                ok=False, error="RuntimeError: IEM said 502 for https://example.invalid/x", consecutive_failures=1),
-        JobRun(job="settle_daily", started_at=T0 + timedelta(minutes=30), finished_at=T0 + timedelta(minutes=31),
+        JobRun(job="retired_job", started_at=T0 + timedelta(minutes=30), finished_at=T0 + timedelta(minutes=31),
                ok=False, error="RuntimeError: again", consecutive_failures=2),
-        JobRun(job="settle_daily", started_at=T0 + timedelta(minutes=45), ok=None),  # running now
+        JobRun(job="retired_job", started_at=T0 + timedelta(minutes=45), ok=None),  # running now
     )
     response = client.get("/status")
     jobs = {job["job"]: job for job in response.json()["jobs"]}
-    assert list(jobs) == ["lease_heartbeat", "settle_daily"]  # registered first, then others seen in job_runs
+    assert "retired_job" not in REGISTRY.names()
+    assert list(jobs) == [*REGISTRY.names(), "retired_job"]  # registered first, then others seen in job_runs
     assert jobs["lease_heartbeat"] == {"job": "lease_heartbeat", "last_run_at": "2026-12-18T14:00:00Z", "last_ok": True,
                                        "last_success_at": "2026-12-18T14:00:01Z", "consecutive_failures": 0}
-    assert jobs["settle_daily"] == {"job": "settle_daily", "last_run_at": "2026-12-18T14:45:00Z", "last_ok": False,
+    assert jobs["retired_job"] == {"job": "retired_job", "last_run_at": "2026-12-18T14:45:00Z", "last_ok": False,
                                     "last_success_at": "2026-12-18T14:00:03Z", "consecutive_failures": 2}
     assert "IEM said" not in response.text and "again" not in response.text  # error text stays admin-only
 
