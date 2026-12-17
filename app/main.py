@@ -15,11 +15,14 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from app import admin
 from app.changelog import CHANGELOG_PATH
 from app.channels import web
 from app.config import Settings, get_settings
-from app.db import make_engine, make_session_factory
-from app.ops import health
+from app.db import init_db, make_engine, make_session_factory
+from app.jobs.scheduler import JobContext, JobRegistry, LeaderLease, SchedulerService, make_holder_id
+from app.jobs.tasks import REGISTRY
+from app.ops import health, status
 from app.services.replay import REPLAY_V1_PATH, ReplayDataError, ReplayDeck, load_deck
 from app.version import resolve_sha, resolve_version
 
@@ -42,22 +45,40 @@ def create_app(
     now: datetime | None = None,
     changelog_path: Path = CHANGELOG_PATH,
     replay_path: Path = REPLAY_V1_PATH,
+    job_registry: JobRegistry | None = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own `settings`, a fixed `now` for `started_at`, another changelog or
-    replay document."""
+    replay document, or their own job registry."""
     settings = settings or get_settings()
     engine = make_engine(settings.database_url)
+    session_factory = make_session_factory(engine)
+    registry = REGISTRY if job_registry is None else job_registry
+    lease = LeaderLease(engine, make_holder_id())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        # T05 adds init_db() (migrations + schema-drift check) and the scheduler here.
-        yield
-        engine.dispose()
+        # Migrations + schema-drift check. Raising here refuses to boot, so Railway keeps the old container serving.
+        app.state.schema_version = init_db(engine)
+        service: SchedulerService | None = None
+        if settings.scheduler_enabled:
+            service = SchedulerService(JobContext(engine, session_factory, settings, lease), registry)
+            service.start()
+        app.state.scheduler = service
+        try:
+            yield
+        finally:
+            if service is not None:
+                service.shutdown()
+            app.state.scheduler = None
+            engine.dispose()
 
     app = FastAPI(title="Called It", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.engine = engine
-    app.state.session_factory = make_session_factory(engine)
+    app.state.session_factory = session_factory
+    app.state.lease = lease
+    app.state.job_registry = registry
+    app.state.scheduler = None
     app.state.changelog_path = changelog_path
     app.state.replay_deck = load_replay_deck(replay_path)
     app.state.version_info = {
@@ -69,6 +90,8 @@ def create_app(
 
     app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
     app.include_router(health.router)
+    app.include_router(status.router)
+    app.include_router(admin.router)
     app.include_router(web.router)
     return app
 

@@ -223,3 +223,51 @@ where the "≥ 90% of members" usability rule lives; and what the gap is with on
 stored members. Flat members are probably bad data: T07 should log and alert on `members_used > 0` with
 `method="normal"` (BACKLOG). The tie rule and the `σ_a` cutoff assume members in ~0.1 °F steps, which Open-Meteo
 returns (`docs/api-notes/openmeteo.md`).
+
+## D-017 Schema details SPEC §4 leaves open (T05)
+**Context:** SPEC §4 lists tables and key columns ("names are suggestions; keep the meaning") but leaves a few names,
+types and constraints open, and T05 has to fix them before any live data exists.
+**Decision:** in `app/models.py`:
+- `forecast_snapshots.nbm_argmax_local` is stored as `nbm_argmax_utc`, the UTC instant of the NBM daily max (all
+  storage is UTC); display converts with the station zone. `raw payload ids` is one JSON column `raw_payload_ids`
+  (source → `raw_payloads.id`). An extra `method` column (`members`/`normal`) mirrors `core.reference.Reference`, so a
+  stored snapshot says which formula produced `p_ref` (D-016).
+- Extra columns: `model_snapshots.error` (why `p` is "no forecast": invalid JSON, timeout, spend cap) and
+  `app_kv.updated_at`. `schema_version` (`version`, `name`, `applied_at`) lives in `app/db.py` with its own metadata,
+  not in the ORM, so migration bookkeeping works for any metadata (tests use small ones).
+- Constraints: `forecast_snapshots(question_id, version)` is unique (SPEC says index); `forecasts.snapshot_id` is NOT
+  NULL (a lock without its snapshot can't be revealed or scored, I6/I12); foreign keys are declared (Postgres
+  enforces them, SQLite doesn't by default). `players.phone_hash` is indexed, not unique (T12 decides).
+- `UTCDateTime` raises `ValueError` on naive datetimes instead of guessing a zone; SQLite stores the UTC wall time.
+  JSON columns store Python `None` as SQL NULL.
+**Consequence:** T06/T07/T08 write these names. Any later column change needs an idempotent step in
+`app/db.py` `MIGRATIONS` (`add_column_if_missing`, `create_index_if_missing`); the startup drift check refuses to boot
+otherwise.
+
+## D-018 Startup, lease and job details (T05)
+**Context:** SPEC §2/§8 fix `init_db()` + drift check at startup, the lease SQL, TTL 90 s and heartbeat 30 s, but not
+what happens when the database is down at boot, how tests keep the scheduler off, how close to expiry a leader may
+still start jobs, or what job errors may reveal.
+**Decision:**
+- The lifespan calls `init_db()` before serving, so an unreachable database also refuses to boot (Railway keeps the
+  old container). T00's "`/healthz` 503 when the DB is unreachable" test now loses the database after startup; a new
+  test covers the refusal. On Postgres, `init_db()` holds an advisory lock so overlapping deploys can't race
+  `create_all()`.
+- `SCHEDULER_ENABLED` (default on). `tests/conftest.py` sets it to `false` for every test (autouse) so no test starts
+  background jobs unless it passes `scheduler_enabled=True` itself.
+- A process claims the lease directly at startup, then every 30 s (`lease_heartbeat`, not leader-only). It starts
+  leader-only jobs only while its lease has ≥ 10 s left (`LEADER_MARGIN`), so a holder whose renewals fail stops
+  before a successor can take over. Lease times come from the app clock (Railway hosts are NTP-synced; tests inject
+  it). Shutdown releases the lease so the next deploy takes over at its next heartbeat instead of after 90 s.
+- Every run, the heartbeat included, gets a `job_runs` row (`ok` NULL while running); `consecutive_failures` counts
+  back to the last success of that job. Error text is `Type: message` with every secret setting value replaced by
+  `***`, cut to 500 characters; logs get the same text plus traceback frames, never the raw exception. Public
+  `/status` shows outcomes and times only; error text is admin-only (`GET /admin/jobs`).
+- Admin auth fails closed: with `ADMIN_TOKEN` unset every `/admin/*` call is 401. Constant-time compare.
+- `raw_store` refuses requests whose URL or params carry credential-looking names (`key`, `token`, `secret`, …): keys
+  travel in headers and must never land in `raw_payloads`. The phone hash refuses an empty `PHONE_HASH_SALT` and
+  normalizes to E.164 first (10-digit numbers get `+1`).
+- In-memory SQLite (`sqlite://`) gets a single shared connection so every thread sees the same database.
+**Consequence:** the heartbeat writes ~2 `job_runs` rows a minute per process (~23k rows by Dec 25): small, but
+pruning is in BACKLOG. Jobs in later cards register in `app/jobs/tasks.py` and must be idempotent (a lease handover
+can repeat a run).

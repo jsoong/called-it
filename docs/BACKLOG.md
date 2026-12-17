@@ -28,3 +28,7 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
 - When a snapshot has members but `σ_a < 1e-9` (`method="normal"` with `members_used > 0`), log and alert once: every
   member of a family being identical almost surely means a broken payload. Core only falls back (D-016); the alert
   belongs where snapshots are written (T07, alerts in T16). (T02B)
+- Prune `job_runs`: `lease_heartbeat` adds ~2 rows a minute per process (~23k by Dec 25). Harmless for Postgres and
+  `/status`, but a daily job could drop heartbeat rows older than 2 days. (T05)
+- Run `tests/test_db_postgres.py` (`-m live`, `TEST_POSTGRES_URL` = a scratch Postgres) once: T05 had no Postgres
+  locally, so the Postgres path is covered by DDL compile tests and the deploy's `/healthz` only. (T05)

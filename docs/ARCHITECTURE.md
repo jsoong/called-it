@@ -2,13 +2,22 @@
 
 Kept current by every task. Target layout and rules: SPEC §2.1 and §3. This file says what exists **now**.
 
-## Module map (as of T02B)
+## Module map (as of T05)
 
 | Module | What it does |
 |---|---|
-| `app/main.py` | `create_app(settings, now, changelog_path, replay_path)`: engine + session factory, version info, the Blind Replay deck (`load_replay_deck`: `None` + logged error if invalid, D-010), Jinja templates, `/static`, routers. Module-level `app` for `uvicorn app.main:app`. Lifespan disposes the engine (T05 adds `init_db()` and the scheduler). OpenAPI/docs routes are off. |
-| `app/config.py` | `Settings` (pydantic-settings) with every SPEC §8.5 variable; secrets are `SecretStr`; blank env values fall back to defaults; `get_settings()` caches. `nebius_model_list` parses `NEBIUS_MODELS`. |
-| `app/db.py` | `normalize_database_url` (`postgres://` → `postgresql+psycopg://`), `make_engine`, `make_session_factory`, `ping` (`SELECT 1`). T05 adds `UTCDateTime`, models, migrations, drift check. |
+| `app/main.py` | `create_app(settings, now, changelog_path, replay_path, job_registry)`: engine + session factory, `LeaderLease` (`app.state.lease`), job registry, version info, the Blind Replay deck (`load_replay_deck`: `None` + logged error if invalid, D-010), Jinja templates, `/static`, routers (health, status, admin, web). Lifespan: `init_db()` (raises → refuses to boot), then `SchedulerService.start()` when `SCHEDULER_ENABLED`; on shutdown stops the scheduler, releases the lease, disposes the engine. Module-level `app` for `uvicorn app.main:app`. OpenAPI/docs routes are off. |
+| `app/config.py` | `Settings` (pydantic-settings) with every SPEC §8.5 variable plus `SCHEDULER_ENABLED` (default on; off in tests); secrets are `SecretStr`; blank env values fall back to defaults; `get_settings()` caches. `nebius_model_list` parses `NEBIUS_MODELS`. |
+| `app/db.py` | Engine/sessions: `normalize_database_url` (`postgres://` → `postgresql+psycopg://`), `make_engine` (in-memory SQLite → one shared connection), `make_session_factory`, `session_scope` (commit/rollback/close), `ping` (`SELECT 1`), `utcnow`. `UTCDateTime` (`DateTime(timezone=True)`; naive → `ValueError`; always returns `tzinfo=timezone.utc`). Migrations: `Migration(version, name, apply)`, `MIGRATIONS` (v1 baseline), `schema_version` table, `run_migrations`, helpers `add_column_if_missing`/`create_index_if_missing`. `schema_drift`/`check_schema` (`SchemaDriftError`, a `RuntimeError`). `init_db(engine)` = advisory lock (Postgres) → `create_all` → pending migrations → drift check → schema version. Lease SQL (SPEC §8.2): `try_acquire_lease` (update-or-insert, returns expiry or `None`), `release_lease`, `lease_holder`. D-017, D-018. |
+| `app/models.py` | ORM models for every SPEC §4 table (`Player`, `Question`, `ForecastSnapshot`, `ModelSnapshot`, `Forecast`, `Settlement`, `Score`, `RawPayload`, `WebhookEvent`, `MessageLog`, `JobRun`, `Lease`, `Feedback`, `AppKV`) on `Base`; every timestamp is `UTCDateTime`, JSON columns store `None` as NULL; §4 indexes plus unique `forecasts(player_id, question_id)`, `forecast_snapshots(question_id, version)`, `settlements.question_id`, `scores.forecast_id`, `webhook_events.webhook_id`, `message_log.idempotency_key`. Naming choices: D-017. |
+| `app/deps.py` | FastAPI dependencies: `db_session` (one `session_scope` per request). |
+| `app/jobs/scheduler.py` | Job backbone (SPEC §8.1–8.2): `LeaderLease` (heartbeat/is_leader with a 10 s margin/release; TTL 90 s), `JobContext` (engine, session factory, settings, lease, injectable clock), `JobSpec`/`JobRegistry` (`@registry.job(name, every, leader_only)`), `run_job` (leader check → `job_runs` row → sync job in a thread or async job → outcome, error redacted by `describe_error`; never raises, bookkeeping errors swallowed), `build_scheduler` (`AsyncIOScheduler`, UTC interval triggers, `max_instances=1`, coalesce), `SchedulerService` (claims the lease at start, stops + releases at shutdown). |
+| `app/jobs/tasks.py` | `REGISTRY`, the app's jobs. T05: `lease_heartbeat` (30 s, every process). Later cards add `refresh_forecasts`, `roll_slate`, … here. |
+| `app/admin.py` | Admin router (`/admin`, SPEC §6.3) behind `require_admin` (bearer `ADMIN_TOKEN`, constant-time compare, 401 when missing/wrong/unset). T05 route: `GET /admin/jobs?limit=&job=` (recent `job_runs` with redacted errors, lease holder). |
+| `app/ops/status.py` | `GET /status` (minimal JSON until T16's page): scheduler `enabled`/`running`/`leader` and, per job (registered first, then any seen in `job_runs`), `last_run_at`, `last_ok`, `last_success_at`, `consecutive_failures`; no error text; 503 if the DB can't be read. `job_summaries(session, names)`. |
+| `app/data/raw_store.py` | DATA-5: `store_raw_payload(session, source, url, body, fetched_at, http_status, params)` (text/bytes/JSON body, UTF-8 size, flushed id; refuses credential-looking params), `latest_raw_payload(session, source, params, fetched_since, ok_only)` for caches, `params_hash`, `payload_json`. |
+| `app/core/privacy.py` | Pure: `normalize_e164` (separators stripped, 10 digits → `+1`), `phone_hash(phone, salt)` = sha256(salt + E.164), refuses an empty salt. |
+| `app/services/players.py` | `phone_hash_for(settings, phone)` with `PHONE_HASH_SALT`. More player logic arrives in T07/T12. |
 | `app/version.py` | `resolve_sha(env)` (Railway → Render → `SOURCE_VERSION` → `GIT_SHA` → `"unknown"`), `resolve_version()` (newest changelog entry, else `"dev"`; see D-001). |
 | `app/changelog.py` | Parses `data/changelog.yaml` into `ChangelogEntry`/`Change`, newest first; fills `<GITHUB_REPO_URL>` in tag links. |
 | `app/ops/health.py` | `GET /healthz` (DB `SELECT 1` → 200, else 503; never external APIs), `GET /version`. |
@@ -37,6 +46,20 @@ Kept current by every task. Target layout and rules: SPEC §2.1 and §3. This fi
 browser ─► FastAPI router (app/channels/web.py) ─► Jinja template (app/templates) ─► HTML
 Railway health check ─► /healthz ─► app.db.ping(engine) ─► SELECT 1 on DATABASE_URL
 autopilot deploy check ─► /version ─► sha from RAILWAY_GIT_COMMIT_SHA, version from data/changelog.yaml
+anyone ─► /status ─► job_runs summaries + scheduler state (JSON, no error text)
+admin (Bearer ADMIN_TOKEN) ─► /admin/* ─► require_admin ─► 401 | route (T05: /admin/jobs)
+```
+
+## Startup and jobs (T05)
+
+```
+uvicorn start ─► lifespan ─► init_db(engine): [pg advisory lock] create_all ─► MIGRATIONS (schema_version)
+                                             ─► drift check ─► raise → boot refused (Railway keeps the old container)
+              ─► SCHEDULER_ENABLED? ─► SchedulerService.start: lease heartbeat now ─► AsyncIOScheduler (UTC)
+every 30 s on every process: lease_heartbeat ─► UPDATE leases … WHERE holder=me OR expires_at<now (else INSERT)
+each job tick ─► run_job: leader-only and not leader (≥ 10 s left)? skip
+                         ─► job_runs row (ok NULL) ─► job(ctx) [thread if sync] ─► ok / redacted error, streak
+shutdown ─► scheduler.shutdown(wait=False) ─► release lease ─► engine.dispose()
 ```
 
 ## Blind Replay request flow (T04, stateless)
@@ -72,7 +95,15 @@ IEM CLI JSON (final product) + bulletin MAXIMUM ─► official high ─► outc
 ## Tests
 
 `tests/conftest.py` builds `Settings(_env_file=None)` with a temp SQLite file and an empty changelog, so tests never
-read the developer's `.env`. Suites: health/version, pages (nav, attribution, banned words), config + DB URL,
+read the developer's `.env`; an autouse fixture sets `SCHEDULER_ENABLED=false`, so no test starts background jobs
+unless it asks. Suites: health/version (incl. refusing to boot without a DB), pages (nav, attribution, banned words), config + DB URL;
+T05 backbone (`test_db.py`: `UTCDateTime` UTC-aware on SQLite and Postgres-dialect binds, every §4 table/column/index,
+Postgres DDL compiles, migrations twice + a column-adding migration, drift check by dropped/omitted column and at app
+boot; `test_lease.py`: one winner, renewals, expiry takeover, release, 8 concurrent claimers; `test_jobs.py`: registry,
+`job_runs` rows, failure streaks, async jobs, follower skip, lapsed lease, broken bookkeeping, secret redaction,
+scheduler wiring and lifespan start/stop; `test_status_admin.py`: `/status` JSON and admin 401/200;
+`test_raw_store_privacy.py`: raw payloads, cache lookup, credential refusal, E.164 + salted hash;
+`test_db_postgres.py`, `live`, opt-in via `TEST_POSTGRES_URL`),
 changelog parsing, deploy files, invariant checker; core math (`test_core_*`: hand-computed
 Normal values, threshold tables, the §5.5 parser table + property test, Brier/edge, leaderboard; ensemble members in `test_core_reference_members.py`: bimodal vs one pooled mean, spread floor, `σ_a = 0`, continuity and float-noise ties, GEFS-only/ECMWF-only, raw counts, agreement with the Normal form on large normal samples, random-ensemble properties, the recorded T01 ensembles); IEM parsing
 (`test_iem.py`: final-CLI timestamps, bulletin cross-check, NBS `txn`, point-in-time run) and the replay data

@@ -12,11 +12,20 @@ from app.config import Settings
 from app.version import SHA_ENV_VARS
 
 
+@pytest.fixture(autouse=True)
+def no_scheduler_in_tests(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Apps built in tests never start the background scheduler (SPEC T05) unless a test passes
+    `scheduler_enabled=True` itself."""
+    monkeypatch.setenv("SCHEDULER_ENABLED", "false")
+
+
 @pytest.fixture
 def clean_env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
-    """Remove every app setting and deploy SHA variable from the process environment for this test."""
+    """Remove every app setting and deploy SHA variable from the process environment for this test
+    (except `SCHEDULER_ENABLED=false`, see `no_scheduler_in_tests`)."""
     for name in [*Settings.model_fields, *SHA_ENV_VARS]:
-        monkeypatch.delenv(name.upper(), raising=False)
+        if name != "scheduler_enabled":
+            monkeypatch.delenv(name.upper(), raising=False)
     return monkeypatch
 
 
