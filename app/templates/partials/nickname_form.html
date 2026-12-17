@@ -1,0 +1,16 @@
+{# Optional nickname (SPEC §6.1 POST /me/nickname). htmx swaps the whole form back in with a note. #}
+<form id="nickname-form" class="card nickname-form" method="post" action="/me/nickname"
+      hx-post="/me/nickname" hx-target="this" hx-swap="outerHTML">
+  <h2>Nickname <span class="muted small">(optional)</span></h2>
+  <p class="muted small">Shown on the leaderboard instead of "Player" and a number. Up to 24 characters; no phone numbers or email addresses.</p>
+  <input type="hidden" name="next" value="{{ next_page }}">
+  <div class="nickname-row">
+    <label class="sr-only" for="nickname-input">Nickname</label>
+    <input class="nickname-input" id="nickname-input" name="nickname" type="text" maxlength="24" autocomplete="nickname"
+           value="{{ player.nickname if player and player.nickname else '' }}" placeholder="Your nickname">
+    <button type="submit" class="button button-secondary">Save</button>
+  </div>
+  {% if nickname_note %}
+  <p class="notice notice-{{ nickname_note.kind }}" role="{{ 'alert' if nickname_note.kind == 'error' else 'status' }}">{{ nickname_note.text }}</p>
+  {% endif %}
+</form>

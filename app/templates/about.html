@@ -6,11 +6,12 @@
 
 <h2>What's real, precomputed or mocked</h2>
 <div class="card">
-  <p><strong>Live today (v1):</strong> the Blind Replay. Live rounds on the web and by text open with v2; the <a href="/changelog">changelog</a> lists each release.</p>
+  <p><strong>Live now:</strong> the Blind Replay and the <a href="/live">web live round</a> (today's New York and Chicago highs, scored overnight on <a href="/me">My calls</a>). Text play joins the same live round next; the <a href="/changelog">changelog</a> lists each release.</p>
   <ul>
     <li><strong>Real:</strong> every number in the Blind Replay comes from public records. The forecast is the National Blend of Models (NBM) MOS forecast as issued that morning; the answer is the official NWS daily high from the final daily climate report. From v2, official NWS readings settle every live question, and forecasts are stored exactly as players saw them.</li>
     <li><strong>Precomputed:</strong> the Blind Replay days. Three settled daily highs from Dec 14–16, 2026 were prepared in advance from recorded data and hand-checked; each card carries the label "Dec 14–16 settled NWS highs; NBM MOS". Your Brier score and edge are computed when you answer.</li>
     <li><strong>Not in v1:</strong> the 82 physics simulations, the open-weight AI picks and the crowd. They need live forecasts and arrive with live rounds, so the replay compares you with the baseline only.</li>
+    <li><strong>Live round:</strong> the question, threshold and morning NBM forecast come from the latest stored forecast snapshot; your answer locks against the snapshot current when it arrived, and the reveal shows the numbers from that same moment. We store a random browser ID (a cookie, no login) and your answers to score you. If the forecast data isn't fresh, the live round pauses instead of guessing.</li>
     <li><strong>Mocked:</strong> nothing a player sees. Automated tests use recorded data and never touch the live game.</li>
   </ul>
 </div>

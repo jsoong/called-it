@@ -1,0 +1,38 @@
+{# One settled scorecard (leaderboard.Scorecard): the official reading, your Brier vs the numbers bound at your lock. #}
+{% set h = c.hidden %}
+<section class="card replay-card scorecard" aria-labelledby="sc-{{ c.forecast_id }}">
+  <div class="replay-meta">
+    <span class="pill">Settled</span>
+    {% if c.source != "iem_cli" %}<span class="label-precomputed">Source: {{ c.source_label }}</span>{% endif %}
+  </div>
+  <p class="replay-place">{{ c.city }} · {{ c.station_label }} <span class="muted">({{ c.station }})</span> · {{ c.target_date|day }}</p>
+  <h2 class="replay-outcome {% if c.outcome %}is-yes{% else %}is-no{% endif %}" id="sc-{{ c.forecast_id }}">
+    Official high {{ c.observed_f|temp }}:
+    {% if c.outcome %}yes, it reached {{ c.threshold_f|temp }}{% else %}no, it stayed below {{ c.threshold_f|temp }}{% endif %}
+  </h2>
+  <div class="table-scroll">
+  <table class="replay-table">
+    <thead>
+      <tr><th scope="col">Who</th><th scope="col">Chance</th><th scope="col">Brier score</th></tr>
+    </thead>
+    <tbody>
+      <tr class="row-you"><th scope="row">You</th><td>{{ c.p|pct }}</td><td>{{ c.brier|brier }}</td></tr>
+      <tr><th scope="row">Baseline <span class="muted">(NBM-centered)</span></th><td>{{ h.p_ref|pct }}</td><td>{{ c.brier_ref|brier }}</td></tr>
+      {% if h.raw %}
+      <tr><th scope="row">Raw sims <span class="muted">({{ h.raw.k }} of {{ h.raw.m }}{% if h.raw.family_note %}, {{ h.raw.family_note }}{% endif %})</span></th><td>{{ h.raw.p|pct }}</td><td>{% if c.brier_raw is not none %}{{ c.brier_raw|brier }}{% else %}–{% endif %}</td></tr>
+      {% endif %}
+      {% for m in h.models %}{% set bm = c.brier_models.get(m.model_id) %}
+      <tr><th scope="row">{{ m.name }} <span class="muted">(open AI)</span></th>
+        <td>{% if m.p is not none %}{{ m.p|pct }}{% else %}<span class="muted">no forecast</span>{% endif %}</td>
+        <td>{% if bm is not none %}{{ bm|brier }}{% else %}–{% endif %}</td></tr>
+      {% endfor %}
+      {% if h.crowd %}
+      <tr><th scope="row">Crowd at your lock <span class="muted">(n={{ h.crowd.n }}{% if h.crowd.provisional %}, prov.{% endif %})</span></th><td>{{ h.crowd.p|pct }}</td><td>–</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+  </div>
+  <p class="replay-edge">Your edge: <strong>{{ c.edge|signed }}</strong> ·
+    {% if c.edge|signed == "0.000" %}level with the baseline{% elif c.edge > 0 %}you beat the baseline{% else %}the baseline was closer{% endif %}</p>
+  <p class="replay-facts muted">Official reading: {% if c.source == "iem_cli" %}NWS daily climate report{% else %}{{ c.source_label }}{% endif %}. Scored against the forecasts as they stood when you locked ({{ h.as_of|when(site_tz) }}). Lower Brier is better.</p>
+</section>

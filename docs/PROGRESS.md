@@ -281,3 +281,41 @@ One entry per task, newest last (format: SPEC §11).
   T10/T18 render `Scorecard`/`Leaderboard`; T15 adds `settle_h1` and void settlements; T16 alerts on the failing
   `settle_daily`. BACKLOG: evidence export route, admin void for a never-arriving high, `GET /admin/settlements`.
   The S0 seeded after this deploy settles the night of Dec 17→18 (~01:15 ET), visible at `GET /admin/shadow`.
+
+## T10 Web live round, scorecards, play-by-text panel — 2026-12-17 12:30 ET
+- Built: `GET /live` (LIVE banner; `play.next_step` for the cookie's player: the prompt card with city, station,
+  threshold, morning NBM value + run and local lock time, round done + results ETA, or the OPS-4 paused notice),
+  `POST /live/answer` (htmx partial or full page; `lock_ts` = request receipt time from the new `ReceivedAtMiddleware`;
+  same `core.parser` as SMS; `play.lock` → `play.reveal` (You / Baseline / Raw k of M / each AI pick or "no forecast" /
+  Crowd n ≥ 3 / facts with "(was X°F at prompt)") → next question; closed/already-locked/unavailable notes; bad input
+  re-asks), `GET /me` (`services/history.py`: waiting calls with their reveal and ETA, settled `Scorecard`s with the
+  official high, YES/NO, Brier for you/baseline/sims/each model, edge, rank + Provisional, void calls),
+  `POST /me/nickname` (`core/nickname.py` rules; htmx or 303), the play-by-text panel on `/`, `/live`, `/me` and
+  `GET /qr.svg` (segno, built once; hidden/404 without a valid `LINQ_PHONE_NUMBER`), cookie identity in
+  `services/players.py` (`ci_player`, minted on first lock or nickname, HttpOnly/Lax/Secure in prod, 30 days rolling,
+  `?ref=` → `source_tag`), `leaderboard.player_standing`, display helpers (`clock_label`, `when_label`,
+  `target_day_label`, `game_number`, `phone_display`, `sms_uri`), nav "My calls", `/about` + home + README copy for
+  the live round, `.env.example` note for `LINQ_PHONE_NUMBER`.
+- Decisions: D-027 (player created only on first lock/nickname and never from a made-up token, receipt-time
+  middleware, shared parser, refusal copy and always-200 for htmx, `?ref=`, `/me` contents, nickname rules, station-local
+  times, "not running yet" AI line, `sms:…?&body=PLAY` instead of `&body=` for iOS + Android, game number shown on
+  purpose).
+- Verified: `pytest -q -m "not live"` 1106 passed (81 new: `test_web_live.py`, `test_web_live_blind.py`,
+  `test_core_nickname.py`, formatting additions; `/me` added to the page checks); `ruff check .` clean;
+  `scripts/check_invariants.py` OK. Card items: cookie identity (no player on GET, minted 128-bit token, attributes,
+  Secure in prod, carried across visits, browsers apart, forged token not adopted); lock/reveal/next via plain posts
+  and htmx through to "Round done" with the ETA; request-receipt `lock_ts` (1 s before the deadline locks; a probe
+  route shows the stamp precedes handler time); lock-time snapshot + drift note on the web; post-deadline refusal with
+  the next question; scorecard after `settle_daily` on the recorded Dec 16 KNYC final CLI (57 °F ≥ 56: You 0.090,
+  baseline 0.329, sims 0.418, Llama 0.128, Qwen "no forecast", edge +0.239, rank 1 of 1 Provisional, all by hand);
+  web and SMS answers score identically; blind tests still green, plus a rescan of every GET route after a web lock
+  (the other question stays blind for the locker, both stay blind for everyone else); QR returns SVG; panel hidden
+  without (or with an invalid) `LINQ_PHONE_NUMBER`. Rendered pages reviewed by hand. Mutation check: 11 deliberate bugs
+  (handler-time `lock_ts`, cookie not HttpOnly, shadow on `/me`, panel without a number, adopting a forged token, no
+  nickname filter, raw `?ref=`, no reveal on already-locked, `/me` ignoring settlements, player created on a typo, the
+  origin filter on `/me`); 10 failed the suite, the survivor (dropping the `origin=player` filter) is equivalent because
+  `admin_shadow` forecasts only exist on shadow questions, which the other filter drops; files restored byte for byte.
+- Not done / follow-ups: T12 sets `LINQ_PHONE_NUMBER` when the bot answers (the panel appears as soon as it is set);
+  T18 adds the share block and the leaderboard page (nicknames already validated); T15's H1 prompt/reveal wording is
+  stubbed in the templates (`hourly_temp`). BACKLOG: per-city paused note, device transfer, web feedback form.
+

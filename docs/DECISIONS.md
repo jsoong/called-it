@@ -521,3 +521,52 @@ testers, and how the built-in tester is identified.
 counters). The S0 path is proven by `settle_daily` the night after seeding: settlement, tester score, and (for SMS
 testers) a held text released at 07:30 ET.
 
+## D-027 Web live round: identity, lock time, refusals, /me, nickname and the text panel (T10)
+**Context:** SPEC §6.1 fixes the routes, the `ci_player` cookie (128 random bits, HttpOnly, SameSite=Lax, Secure in
+prod, 30 days), "lock_ts = HTTP request receipt time" (§5.6), a nickname of ≤ 24 characters with a profanity-light
+filter and no phone/email patterns, and a play-by-text panel with an `sms:` link and `/qr.svg` for
+`sms:<LINQ_PHONE_NUMBER>&body=PLAY`. It leaves open when a web player is created, how "receipt time" is taken, how web
+input is parsed, what each refusal shows, what `/me` contains, and how the panel handles a bad number.
+**Decision:**
+- **Identity.** A web player row is created only when a browser locks its first answer or saves a nickname — never on a
+  GET — so crawlers and one-off visitors add no rows. Tokens are minted server-side (`secrets.token_urlsafe(16)`); a
+  cookie value we never issued (or one malformed: not `[A-Za-z0-9_-]{8,64}`) is treated as anonymous and replaced, so
+  nobody can pre-set someone else's identity. A known player's cookie is re-issued on every page they load (30 days
+  rolling) and `last_seen_at` is updated.
+- **`lock_ts`.** A small ASGI middleware (`ReceivedAtMiddleware`) stamps every request with the app clock as it
+  arrives; `POST /live/answer` locks at that stamp, not at handler time (an answer that arrives 1 s before the deadline
+  locks even if the handler runs after it).
+- **Parsing.** Web answers go through the same `core.parser.parse_probability` as SMS (`"65"`, `"65%"`, `"72.5%"`,
+  `"0.4"` = 40 %), so identical answers on web and text lock identical `p`s (WEB-3). A bad answer re-shows the same
+  question with "Enter one chance from 0 to 100 (like 65)…" and creates no player.
+- **Refusals** are notes above the next step, never error pages (always HTTP 200: htmx doesn't swap 4xx bodies):
+  already locked → the stored reveal again with "Your first answer stands"; past the deadline (or settled/void) →
+  "That one closed at 12:00 PM EST. Here's the next:" (the SMS CLOSED copy); a shadow or unknown question id → "That
+  question isn't open any more"; `unavailable` → a short note. No forecast is written in any of these cases.
+- **`?ref=` (USR-3)** is cleaned to `[A-Za-z0-9_-]{1,32}`, uppercased, carried as a hidden form field, and stored as
+  `source_tag` on the player created at the first lock (never changed later).
+- **`/me`** shows only `origin=player` forecasts on non-shadow questions (I15): locked-but-unsettled calls with their
+  reveal (the gate is open for the holder) and the results ETA; settled calls as `leaderboard.Scorecard`s; void ones
+  with their reason; plus mean edge/Brier, rank in the player's cohort and the Provisional badge
+  (`leaderboard.player_standing`). The crowd line on a scorecard is the crowd at the player's lock (no Brier: the
+  leaderboard's Crowd row is a different number, D-026).
+- **Nickname** (`core/nickname.py`): whitespace collapsed; empty clears; ≤ 24 characters; letters (any script),
+  digits, spaces and `. _ - '` only; more than 6 digits or any `@` → refused as contact details; a light filter of
+  slurs/obscenities, the trading words (NFR-5) and the non-human row names (Baseline, Crowd, Raw sims, model names) so
+  nobody impersonates them, matched as whole words after undoing digit swaps (`b3t` → `bet`), plus a few fragments
+  blocked anywhere. Saving creates the player if needed; clearing without a player creates nothing. The plain-form
+  redirect goes to `/live` or `/me` only (no open redirect).
+- **Times** tied to a question (lock deadline, model pick time) are shown in the station's zone with its abbreviation
+  (`12:00 PM CST`); the round's results ETA in ET.
+- **AI line.** With no configured models and no stored picks (before T08), the reveal says "Open-weight AI: not running
+  yet" rather than omitting the line silently.
+- **Text panel (WEB-4).** `LINQ_PHONE_NUMBER` is normalized with `core.privacy.normalize_e164`; unset or not a phone
+  number → the panel is hidden everywhere (`/`, `/live`, `/me`) and `/qr.svg` is 404 (logged once at startup). The link
+  is `sms:+1…?&body=PLAY` instead of SPEC's `sms:+1…&body=PLAY`: iOS reads `&body=`, Android reads the `?` query, and
+  `?&body=` is the form both open with `PLAY` filled in (same behavior, wider reach). The QR SVG (segno, error level M)
+  is built once at startup. The game number is shown on public pages on purpose (it's ours, not a player's); T22's
+  page scan for phone patterns must allow exactly this number.
+- Nav gains **My calls** (`/me`) after Live; `/` keeps the REPLAY banner, `/live` and `/me` carry the LIVE banner.
+**Consequence:** T12 can count on web and SMS sharing `play.lock`/`reveal`/`next_step` and the parser; T18's leaderboard
+shows nicknames that already passed these rules. Setting `LINQ_PHONE_NUMBER` before the bot (T12) answers would show
+a number that doesn't reply yet, so it should be set when T12 deploys.

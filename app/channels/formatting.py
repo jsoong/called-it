@@ -6,7 +6,10 @@ Pure display helpers: they never compute game numbers, only format the ones serv
 from __future__ import annotations
 
 import math
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from app.core.privacy import normalize_e164
 
 MINUS = "\u2212"  # typographic minus, so "−0.015" reads clearly on a projector
 
@@ -52,6 +55,56 @@ def day_label(day: date) -> str:
 def short_day(day: date) -> str:
     """A compact date for tables: `2026-12-14` → `"Dec 14"`."""
     return f"{day:%b} {day.day}"
+
+
+def clock_label(moment: datetime, tz: str) -> str:
+    """A wall-clock time in zone `tz` with its abbreviation: `17:00Z` in New York → `"12:00 PM EST"`."""
+    local = moment.astimezone(ZoneInfo(tz))
+    hour = local.hour % 12 or 12
+    return f"{hour}:{local.minute:02d} {'AM' if local.hour < 12 else 'PM'} {local.tzname()}"
+
+
+def when_label(moment: datetime, tz: str) -> str:
+    """Day and time in zone `tz`: `"Sat Dec 19, 1:15 AM EST"`."""
+    local = moment.astimezone(ZoneInfo(tz))
+    return f"{local:%a} {short_day(local.date())}, {clock_label(moment, tz)}"
+
+
+def target_day_label(day: date, now: datetime, tz: str) -> str:
+    """A question's target day relative to `now` in the station's zone: `"today, Thu Dec 17"`,
+    `"tomorrow, Fri Dec 18"`, else `"Sat Dec 19"`."""
+    today = now.astimezone(ZoneInfo(tz)).date()
+    plain = f"{day:%a} {short_day(day)}"
+    if day == today:
+        return f"today, {plain}"
+    if day == today + timedelta(days=1):
+        return f"tomorrow, {plain}"
+    return plain
+
+
+def game_number(number: str | None) -> str | None:
+    """The game's text number (`LINQ_PHONE_NUMBER`) as E.164, or `None` when unset or not a phone number (the
+    play-by-text panel then stays hidden)."""
+    if not number or not number.strip():
+        return None
+    try:
+        return normalize_e164(number)
+    except ValueError:
+        return None
+
+
+def phone_display(e164: str) -> str:
+    """How the game number is written on the page: `+1` numbers as `"+1 (AAA) EEE-LLLL"`, others as E.164."""
+    digits = e164.removeprefix("+")
+    if len(digits) == 11 and digits.startswith("1"):
+        return f"+1 ({digits[1:4]}) {digits[4:7]}-{digits[7:]}"
+    return e164
+
+
+def sms_uri(e164: str, body: str) -> str:
+    """An `sms:` link that opens a message to `e164` with `body` filled in. `?&body=` works on both iOS (which reads
+    `&body=`) and Android (which reads the `?` query) (D-027)."""
+    return f"sms:{e164}?&body={body}"
 
 
 def _round3(value: float) -> float:

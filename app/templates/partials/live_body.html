@@ -1,0 +1,20 @@
+{# One live-round step (htmx swaps this into #live): a note, the reveal just locked, then what comes next. #}
+{% if step.notice %}
+<p class="notice notice-{{ step.notice.kind }}" role="{{ 'alert' if step.notice.kind == 'error' else 'status' }}">{{ step.notice.text }}</p>
+{% endif %}
+{% if step.reveal %}{% set r = step.reveal %}{% set now = step.now %}{% include "partials/live_reveal.html" %}{% endif %}
+{% if step.next.prompt %}
+{% if step.reveal %}<h2 class="next-title">Next question</h2>{% endif %}
+{% include "partials/live_question.html" %}
+{% elif step.next.paused %}
+<section class="card replay-card replay-paused" role="status">
+  <h2>Live round paused</h2>
+  <p>Live round paused while we wait for fresh forecast data. We only open a question when the forecasts behind it are fresh, so you'll never see made-up numbers here. The <a href="/">Blind Replay</a> keeps working meanwhile.</p>
+</section>
+{% else %}
+<section class="card replay-card live-done" role="status">
+  <h2>Round done</h2>
+  <p>You've called every open question. Results arrive after the official NWS reading{% if step.next.results_eta_utc %}, around {{ step.next.results_eta_utc|when(site_tz) }}{% endif %}.</p>
+  <p>Your scorecard appears on <a href="/me">My calls</a>. This browser remembers you for 30 days; no login.</p>
+</section>
+{% endif %}

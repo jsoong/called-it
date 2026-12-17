@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}My calls{% endblock %}
+{% block banner %}{% include "partials/live_banner.html" %}{% endblock %}
+{% block content %}
+<h1>My calls</h1>
+<p class="lede">Your live calls from this browser: what you locked, how the official reading settled it, and your Brier score against the baseline.</p>
+
+{% if history is none or history.empty %}
+<section class="card" role="status">
+  <h2 style="margin-top:0">No calls from this browser yet</h2>
+  <p>Lock a live call and it shows up here, then your scorecard once the official NWS reading settles it, usually overnight. Your calls stay tied to this browser for 30 days, with no login.</p>
+  <p><a class="button" href="/live">Play the live round</a></p>
+</section>
+{% else %}
+<section class="card me-summary" aria-label="Your standing">
+  <p class="summary-headline">
+    {% if history.n_settled %}
+    {{ history.n_settled }} settled · mean edge <strong>{{ history.mean_edge|signed }}</strong> · mean Brier {{ history.mean_brier|brier }}
+    {% else %}
+    No settled calls yet. Scorecards appear after the official reading.
+    {% endif %}
+  </p>
+  {% if history.rank %}
+  <p>Rank {{ history.rank }} of {{ history.n_players }}{% if history.provisional %} <span class="pill">Provisional</span> <span class="muted small">until 10 settled calls</span>{% endif %}</p>
+  {% endif %}
+  {% if history.waiting %}<p class="muted">{{ history.waiting|length }} locked {{ "call is" if history.waiting|length == 1 else "calls are" }} waiting for the official reading.</p>{% endif %}
+</section>
+
+{% if history.waiting %}
+<h2>Waiting for the official reading</h2>
+{% for w in history.waiting %}
+{% set r = w.reveal %}
+{% include "partials/live_reveal.html" %}
+<p class="muted small waiting-eta">Result expected around {{ w.results_eta_utc|when(site_tz) }}.</p>
+{% endfor %}
+{% endif %}
+
+{% if history.settled %}
+<h2>Scorecards</h2>
+{% for c in history.settled %}
+{% include "partials/scorecard.html" %}
+{% endfor %}
+{% endif %}
+
+{% if history.void %}
+<h2>Not scored</h2>
+<ul>
+  {% for v in history.void %}
+  <li>{{ v.city }} · {{ v.target_date|day }}, {{ v.threshold_f|temp }} or more: you said {{ v.p|pct }}. No score for anyone ({{ v.reason }}).</li>
+  {% endfor %}
+</ul>
+{% endif %}
+<p><a class="button button-secondary" href="/live">Back to the live round</a></p>
+{% endif %}
+
+{% set next_page = "/me" %}
+{% include "partials/nickname_form.html" %}
+
+{% include "partials/text_panel.html" %}
+{% endblock %}

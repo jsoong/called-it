@@ -96,6 +96,10 @@ def create_app(
         "started_at": (now or datetime.now(UTC)).isoformat(),
     }
     app.state.templates = web.make_templates(settings, app.state.version_info)
+    panel: web.TextPanel | None = app.state.templates.env.globals["text_panel"]  # WEB-4, None without a number
+    app.state.qr_svg = web.qr_svg(panel) if panel is not None else None
+
+    app.add_middleware(web.ReceivedAtMiddleware, clock=clock)
 
     app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
     app.include_router(health.router)

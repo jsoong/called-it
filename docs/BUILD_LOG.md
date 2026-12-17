@@ -14,3 +14,4 @@ Written by the autopilot at each merge (times ET; active = agent working time, e
 | Thu 10:51 ET | T06 | Weather adapters (NBM, ensembles, IEM, NWS) + snapshots | high → max | 1 | 27m | 0 | 0m |
 | Thu 11:40 ET | T07 | Live slate: questions, snapshots, lock + reveal | high → max | 1 | 48m | 0 | 0m |
 | Thu 12:09 ET | T09 | Settlement poller, scoring, leaderboard, S0 | high → max | 1 | 26m | 0 | 0m |
+| Thu 12:32 ET | T10 | Web live round, scorecards, play-by-text panel | medium → xhigh | 1 | 21m | 0 | 0m |
