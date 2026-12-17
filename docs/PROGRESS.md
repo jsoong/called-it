@@ -172,3 +172,34 @@ One entry per task, newest last (format: SPEC §11).
 - Not done / follow-ups: no Postgres here, so the Postgres path is checked by DDL compile tests, a `live` opt-in test
   (`TEST_POSTGRES_URL`, throwaway schema) and the deploy's `/healthz` (BACKLOG). Only `lease_heartbeat` is registered;
   T06+ add their jobs to `app/jobs/tasks.py`. T16 turns `/status` into the page. BACKLOG: prune heartbeat `job_runs`.
+
+## T06 Weather adapters + snapshots inputs — 2026-12-17 10:50 ET
+- Built: `app/data/http.py` (shared `AsyncClient`, SPEC timeouts, `fetch` with 2 retries + backoff on 5xx/timeouts/
+  dropped connections, never 4xx; injectable sleep); `raw_store.fetch_and_store` (every response stored, optional
+  `max_age` cache); `app/data/freshness.py` (`FetchState` per source/station in `app_kv`, daily weighted Open-Meteo
+  counter); `app/data/openmeteo.py` (`NbmForecast` with `daily_max`/`argmax_hour`/`value_at`/`covers`, `ModelMeta`,
+  D-011 run-label rule incl. stalled meta.json, `Ensemble` with `daily_max_members`/`members_at` (linear
+  interpolation)/`spans`, families with the 90 % member minimum, call weights); `app/data/metar.py` (`parse_tgroup`,
+  exact °F, `Metar.is_routine` per D-012, AWC-first `merge_reports` per D-014, `latest_routine`, `closest_routine`);
+  `nws.py`, `awc.py`, `acis.py` fetch + parse; `iem.py` gains `CliRow.is_final_for`, `NbsRun`, `fetch_cli_rows`
+  (15-min cache) and `fetch_nbs_runs`; `app/data/inputs.py` `refresh_inputs` (per run/cycle, fallbacks, never raises
+  per source) and `usable_inputs(session, station, target, now)` → `UsableInputs` (NBM + usable families + snapshot
+  fields + reasons). `JobContext.http_client()` (one shared client, closed at shutdown); `formatting.nbm_run_label`.
+- Decisions: D-019 (fetch cadence, successful fetch, `gfs_seamless` fallback, strict day coverage, point in time,
+  inclusive limits), D-020 (`Metar.temp_c_tenths` + exact `temp_f` instead of `temp_f_tenths`, `Ensemble` shape,
+  `usable_inputs` signature, `app_kv` keys, retry scope, shared client, NWS pagination, generic UA in live tests).
+- Verified: `pytest -q -m "not live"` 847 passed (174 new: `test_inputs.py`, `test_openmeteo.py`, `test_metar.py`,
+  `test_adapters.py`); `ruff check .` clean; `scripts/check_invariants.py` OK; `build_replay_v1.py --check` OK.
+  Card items: CLI final rule (real 21:56Z/22:34Z preliminaries rejected, overnight finals and exactly-midnight
+  accepted, 04:59Z rejected); T-group with dew point, temperature only, negatives incl. −0.0, missing/truncated/bad
+  sign, SPECI never usable; freshness (ECMWF down 7 h → `GEFS` only with 31 members and a reason; both families and
+  NBM stale → unusable; meta.json frozen → fetched on time, usable, `latest (fetched 17:00Z)`; meta.json down → still
+  usable; limits inclusive at exactly 3 h / 6 h). Live: `pytest -m live tests/test_weather_live.py` 5 passed at
+  15:43 UTC against Open-Meteo, IEM (CLI, NBS), NWS + AWC and ACIS. Mutation check: 15 deliberate bugs (age limits,
+  cycle rule, 80 % members, run label without settle or after-read, partial-day max, argmax tie, strict `>` final
+  rule, SLP rule, T-group sign, NWS over AWC, no 5xx retry, eager fallback, lookahead) each failed the suite; files
+  restored byte for byte.
+- Not done / follow-ups: T07 registers `refresh_forecasts` (call `refresh_inputs(ctx.http_client(), …)`, write
+  snapshots from `UsableInputs`, label `gfs_seamless` honestly); T09 uses `fetch_cli_rows` + `is_final_for` and
+  `acis.fetch_maxt`; T15 adds the `target + 90 min` void rule around `closest_routine`; T16 can list `all_states` and
+  alert on fallback episodes. BACKLOG: raw payload growth, NWS pagination.

@@ -271,3 +271,65 @@ still start jobs, or what job errors may reveal.
 **Consequence:** the heartbeat writes ~2 `job_runs` rows a minute per process (~23k rows by Dec 25): small, but
 pruning is in BACKLOG. Jobs in later cards register in `app/jobs/tasks.py` and must be idempotent (a lease handover
 can repeat a run).
+
+## D-019 When weather data is fetched, what counts as a successful fetch, and coverage rules (T06)
+**Context:** SPEC §5.2 fixes the usability rules (NBM fetched ≤ 3 h ago and covering the target; each ensemble
+family fetched ≤ 6 h ago, ≥ 90 % of members, cycle ≤ 24 h old when known) and asks for caching "per run/cycle", and
+D-011 fixes the NBM run label. It leaves open when to fetch so those rules only trip on real outages, what a
+"successful fetch" is, when the `gfs_seamless` fallback replaces NBM, and how partial days are handled.
+**Decision:** in `app/data/inputs.py` (`refresh_inputs`, `usable_inputs`):
+- **NBM** is fetched when meta.json shows a new, settled run (≥ 10 min after availability) that our stored data
+  isn't labeled with. When meta.json fails, isn't settled, or is *stalled* (its run is ≥ 3 h old; NBM runs hourly and
+  appears ~1.3 h after init), it is fetched on time, at most hourly, and stored unlabeled. A labeled run also needs
+  meta.json read before and after the fetch to agree (D-011).
+- **Ensemble families** are fetched for a new settled cycle, whenever their data is ≥ 3 h old (so the 6 h rule only
+  trips when the source is really failing), and hourly while their meta.json fails. The cycle is recorded only if
+  meta.json was settled when the fetch started; otherwise it is stored as unknown (`None`), never guessed.
+- **Successful fetch** = 2xx and the payload parses; for NBM it must also cover local today and tomorrow, for a
+  family it must have ≥ 90 % of the member columns (46 of 51, 28 of 31). Anything else is stored in `raw_payloads`
+  (DATA-5) but does **not** replace the last good data, which stays usable until its own age limit.
+- **Fallback:** `gfs_seamless` is fetched only when NBM fails and our NBM data is ≥ 2 h old or missing; it is never
+  labeled with a run, `NbmInput.model`/`is_fallback` say so (T07 must not call it "NBM" in copy), and NBM is retried
+  on every refresh.
+- **Coverage is strict:** a daily NBM value needs every local hour of the target day; a member's daily max needs a
+  value at every grid step of the day and a grid that spans the whole local day (a GMT-stamped payload ends at 6 PM
+  New York time on its last day); a member with any gap is missing, and the family's ≥ 90 % count is over complete
+  members. H1 uses the exact hour (NBM) and linear interpolation between bracketing steps ≤ 6 h apart (members).
+  The NBM `argmax_hour` takes the earliest hour on ties (the cold-front guard then errs toward "tomorrow").
+- **Point in time:** data fetched after the check time `now` is never used; the freshness limits are inclusive
+  (exactly 3 h / 6 h / 24 h is still usable).
+- meta.json problems are *warnings* in the refresh report, never errors and never a reason to pause (SPEC §8.4).
+**Consequence:** ~180 weighted Open-Meteo calls per day for two stations (NBM hourly, families every ≤ 3 h), under
+2 % of the free allowance. A one-off broken payload can't erase good data; a family that is really down drops out
+after 6 h and the snapshot is labeled with the remaining family. T07 decides what to do with `UsableInputs.usable`
+and must show `gfs_seamless` honestly (BACKLOG).
+
+## D-020 Adapter shapes and plumbing (T06)
+**Context:** the T06 card sketches the typed results (`NbmForecast`, `Ensemble`, `CliRow`, `NbsRun`, `Metar` with
+`temp_f_tenths`, ACIS `maxt`) and asks for freshness tracking, a weighted call counter and `usable_inputs(station,
+target)`; SPEC §2/§7 fix httpx with timeouts and "2 retries with backoff on 5xx/timeouts".
+**Decision:**
+- `Metar` stores the T-group as `temp_c_tenths` (exact integer) and exposes `temp_f` computed exactly to the
+  hundredth (`(t × 18 + 3200) / 100`) instead of a `temp_f_tenths` field: °F from tenths of °C has hundredths
+  (2.2 °C = 35.96 °F), and rounding to tenths (36.0) would flip `temp_f ≥ 36`. `Metar` also keeps `source`
+  (`awc_metar`/`nws_metar`) and AWC's `received_at`, used to keep the latest correction (`COR`).
+- `Ensemble.members` maps a family label (`ECMWF`/`GEFS`) to its member series (control first) and `cycle_utc` maps
+  each family to its cycle, so one type serves one-family calls (D-013) and multi-model payloads.
+- `usable_inputs(session, station, target, now)` takes the session and the clock explicitly (no clock reads in
+  logic); `target` is a local `date` (daily) or an aware `datetime` (H1). It returns `UsableInputs` with the
+  `forecast_snapshots` fields T07 needs (`ens_families`, `ens_cycles`, `ens_fetched_at` = oldest used fetch,
+  `members_used`, `raw_payload_ids`, `ensemble_members()`) plus `reasons` for logs.
+- Freshness records live in `app_kv` as `weather_state:<source>:<station>` (`FetchState`: fetched_at, raw payload id,
+  model, run/cycle, member columns) for every adapter; the counter is `openmeteo_calls:<UTC date>` with calls and
+  weight per kind, weight from `X-RateLimit-Cost` (else Open-Meteo's formula; meta.json counts as a call with
+  weight 0, it carries no cost header).
+- `fetch()` retries (1 s, 3 s) on 5xx, timeouts **and dropped connections** (`NetworkError`,
+  `RemoteProtocolError`), never on 4xx (incl. 429); a 5xx after the retries comes back as a result so it is stored.
+  `fetch_and_store` stores every response (any status) before parsing; a network failure stores nothing.
+- One shared `httpx.AsyncClient` per process: `JobContext.http_client()` creates it on first use inside the event
+  loop that runs async jobs; the lifespan closes it at shutdown.
+- NWS observation windows are hours long, so the first page is enough (`pagination.next` is ignored).
+- Live smoke tests send a generic User-Agent (NWS accepts any non-empty one), so no contact details leave a test run.
+**Consequence:** T09 settles from `CliRow.is_final_for` and `fetch_cli_rows` (15-min cache); T15 settles H1 from
+`merge_reports` + `closest_routine` on `temp_f` (with the `target + 90 min` void rule it still has to add); T07 writes
+snapshots from `UsableInputs`.

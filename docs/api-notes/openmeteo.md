@@ -95,6 +95,17 @@ after availability).
   the six ensemble fixtures, checked in T02B). The reference math relies on this for its tie and `σ_a = 0` tolerances
   (D-016).
 
+## Production use (T06)
+
+- `app/data/openmeteo.py` parses these payloads; `app/data/inputs.py` fetches NBM per settled run and each family per
+  cycle (plus every 3 h), one family per call (D-013, D-019). Re-verified live on **2026-12-17 15:43 UTC** by
+  `tests/test_weather_live.py` (both stations usable, `ECMWF+GEFS`).
+- Local days: with `timezone=<station tz>` the 72 hourly stamps cover three whole local days. A `timezone=GMT`
+  payload (the combined fixtures) runs 00Z → 23Z, i.e. it ends at 6 PM New York time on its last day, so that day
+  is **not** covered; `Ensemble.spans(day)` refuses such partial days instead of taking a partial maximum.
+- Stamps carry no offset; `utc_offset_seconds` is the zone's offset (−18000 for New York in December). We convert
+  each stamp to a UTC instant (`local − offset`) once and compute local days with `zoneinfo`.
+
 ## Fixtures (`tests/fixtures/openmeteo/`, refresh with `python scripts/spike_weather.py --only openmeteo,ensemble`)
 
 Each JSON is the unchanged response plus a `_fixture` block (URL, fetch time, `x_ratelimit_cost`, and for NBM the

@@ -101,6 +101,7 @@ python -m ruff check .                 # syntax + pyflakes
 python scripts/check_invariants.py     # banned words, secrets, phone numbers, pure core, no LLM on scoring paths
 python scripts/build_replay_v1.py --check   # Blind Replay data vs the recorded IEM payloads (offline)
 python scripts/spike_weather.py --no-write  # network, read-only: re-verify every weather API (T01)
+python -m pytest -m live tests/test_weather_live.py  # network, read-only: one call per source through the production adapters
 TEST_POSTGRES_URL=postgresql://user:pw@localhost:5432/scratch python -m pytest -m live tests/test_db_postgres.py
                                             # optional: schema, UTC timestamps, lease on a scratch Postgres
 ```
