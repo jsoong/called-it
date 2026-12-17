@@ -47,3 +47,10 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   question) are different numbers by design; say so on `/about` when the leaderboard ships. (T07)
 - `forecasts.created_at` is the processing time (real clock), `locked_at` the receipt time: useful to measure SMS
   worker lag on `/proof` (T18) if anyone wants it. (T07)
+- `GET /admin/export/evidence` (USR-4, SPEC §6.3) isn't built yet; `leaderboard.cohort_counts` already gives the
+  outside/tester totals with shadow questions excluded. Add daily new/active players and consented quotes there. (T09)
+- An admin way to void a daily question whose official high never arrives (IEM and ACIS both missing): today
+  `settle_daily` keeps failing for it, which is the right alarm but has no clean exit. (T09)
+- `GET /admin/settlements` listing every settlement with its source and text counts would make Saturday-morning checks
+  quicker than reading `/admin/shadow` + `/admin/jobs`. (T09)
+- T16: alert text for `SettlementNeedsAttention` could link the affected question; the job error already names it. (T09)

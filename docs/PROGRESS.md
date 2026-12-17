@@ -243,3 +243,41 @@ One entry per task, newest last (format: SPEC §11).
   settlement (`expected_settlement_utc` is the ETA source); T10 renders `Prompt`/`Reveal`/`NextStep`/`LockResult` and
   the paused notice; T15 adds H1 to the roll and the observation to the snapshot hash. BACKLOG: a friendlier
   "why paused" view, an age note for old snapshots, crowd definitions on `/about`, SMS worker lag.
+
+## T09 Settlement poller, scoring, leaderboard, S0 — 2026-12-17 17:05 ET
+- Built: `app/services/settlement.py` — due daily highs (live and S0, from 01:00 local next day), final-CLI reading
+  (row for the day, product ≥ the local midnight ending it, integer `high`; preliminary/missing → wait), ACIS `maxt`
+  fallback from 01:15 local + 6 h (`source="acis"`, labeled), `settle_question` (unique settlement → a `scores` row per
+  forecast against its lock-time snapshot and model picks → `settled` → texts queued), async `settle_daily` with one
+  CLI fetch per station/year (14-min cache) and a `SettleReport`. `app/services/leaderboard.py` — player rows per
+  cohort (outside/testers), Baseline / Raw sims / each model (edge vs the baseline at `model_ts`) / Crowd rows,
+  `cohort_counts`, `player_rank`, channel-agnostic `Scorecard`. `app/services/notify.py` — `Notifier` protocol,
+  honest `NullNotifier` (until T12), `settle-{q}-{p}` rows `held` in quiet hours else `pending`, `dispatch_due`,
+  resend (`force`: testers, `-r{n}`). `app/services/shadow.py` — `autopilot-tester`, `admin_shadow` forecasts (shadow
+  questions + testers only; scored at once when settled), `attach_testers`. `app/core/quiet_hours.py` and
+  `core.scoring.daily_high_outcome`. Jobs `settle_daily` (15 min) and `flush_held_messages` (5 min). Admin:
+  `tester_p` on seed-shadow, `POST /admin/shadow/attach-testers`, `POST /admin/settlements/{id}/resend[?force=1]`,
+  text rows on `/admin/shadow`. Migration 3: `message_log.question_id`. `create_app(notifier=)`, `JobContext.notifier`.
+  `play.valid_probability` made public. README (settlement, jobs, S0 ops, limits), ARCHITECTURE (modules, flow, tests).
+- Decisions: D-024 (due set, 14-min cache, ACIS storage, alerting by failing the job for an hour after a fallback and
+  while late, fail-closed scoring), D-025 (rows first then sends, `pending`/`skipped` statuses, `question_id` column,
+  recipients, quiet-hours fallback, honest NullNotifier, resend rules, dispatch lock), D-026 (row/snapshot rules, crowd
+  row vs reveal crowd, cohort ranks, scorecard, `autopilot-tester` without a web token).
+- Verified: `pytest -q -m "not live"` 1025 passed (85 new: `test_settlement.py`, `test_notify.py`,
+  `test_leaderboard.py`, `test_shadow_testers.py`, `test_settlement_e2e.py`); `ruff check .` clean;
+  `scripts/check_invariants.py` OK. Card items: preliminary CLI ignored (real `202612162156` product), final settles
+  (real `202612170618`, also exactly at 05:00Z/06:00Z midnight), missing `high` and missing row wait, outcome table,
+  Brier/edge per forecast by hand (0.09 / 0.36 / +0.27, raw 30/82, Llama 0.2304, Qwen "no forecast" → None) against
+  the lock-time snapshot, leaderboard ordering/tie-break/provisional (10 settled → not provisional), shadow excluded
+  (S0 tester forecasts scored, in no row, crowd or count; fallback-snapshot S0 scored with `brier_raw` None;
+  `attach-testers` after settlement writes the score at once), `admin_shadow` refused on live questions, quiet hours
+  hold at 01:30 ET and `flush_held_messages` releases at 07:30 ET (not 07:29), ACIS fallback labeled and alerting (2
+  failures in a row, then green), end to end (`refresh_forecasts` on the T01 fixtures → 5 locks → `settle_daily` →
+  scores → leaderboard → held texts released once each). Mutation check: 14 deliberate bugs (score vs latest
+  snapshot, inclusive quiet end, ACIS after 5 h, model edge vs deadline baseline, STOP ignored, shadow in player rows,
+  shadow in reference rows, strict outcome, poll at midnight, never held, admin_shadow on live questions, crowd below
+  3, no fallback alert, attach after settlement unscored) each failed the suite; files restored byte for byte.
+- Not done / follow-ups: T12 implements the Linq `Notifier` (SETTLEMENT copy from `Scorecard`, key in the body);
+  T10/T18 render `Scorecard`/`Leaderboard`; T15 adds `settle_h1` and void settlements; T16 alerts on the failing
+  `settle_daily`. BACKLOG: evidence export route, admin void for a never-arriving high, `GET /admin/settlements`.
+  The S0 seeded after this deploy settles the night of Dec 17→18 (~01:15 ET), visible at `GET /admin/shadow`.

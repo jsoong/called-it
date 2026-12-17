@@ -35,6 +35,14 @@ ensemble cycle arrives. Your lock is scored against the snapshot that was curren
 the reveal says so when the NBM moved by 1 °F or more since you saw the question. If fresh forecast data is missing,
 no new question opens and the live round says it's paused; nothing is ever made up.
 
+Settlement (server side since T09): from 01:00 local the next morning the app checks the official NWS daily climate
+report (CLI, via the Iowa Environmental Mesonet) every 15 minutes and settles only from the **final** overnight report,
+never the afternoon preliminary one; the outcome is "high ≥ T". If that report is still missing 6 hours after it
+usually arrives (~01:15 local), NOAA ACIS is used instead and labeled as a fallback. Every locked forecast is then
+scored against the baseline, raw sims and AI picks that were current when it locked, and the leaderboard ranks
+players by mean edge over the baseline (Provisional until 10 settled forecasts; testers are ranked separately and
+never counted in outside totals). Settlement texts that come due between 23:00 and 07:30 ET wait until 07:30 ET.
+
 
 ## The math (`app/core/`, pure Python, tested against hand-computed values)
 
@@ -124,9 +132,18 @@ Railway, one service, one replica, one worker (`Procfile`, `railway.json`), heal
 Railway variables.
 
 Background jobs run in the web process on the lease holder: `refresh_forecasts` (every 20 min, first run 30 s after
-boot) and `roll_slate` (every 5 min). `/status` shows their last success; while the live round is paused `roll_slate`
-fails on purpose and `GET /admin/jobs` (bearer `ADMIN_TOKEN`) shows why. The shadow question S0 is seeded with
-`POST /admin/seed-shadow?station=KNYC&date=YYYY-MM-DD` (idempotent) and inspected at `GET /admin/shadow`.
+boot), `roll_slate` (every 5 min), `settle_daily` (every 15 min) and `flush_held_messages` (every 5 min). `/status`
+shows their last success; while the live round is paused `roll_slate` fails on purpose, and `settle_daily` fails while
+a source is down, a question is 6 h late, or for an hour after an ACIS-fallback settlement, so alerts fire;
+`GET /admin/jobs` (bearer `ADMIN_TOKEN`) shows why.
+
+The shadow question S0 proves the settlement path before the first live settlement:
+`POST /admin/seed-shadow?station=KNYC&date=YYYY-MM-DD&tester_p=0.6` (idempotent) seeds it with a snapshot and a
+forecast for the built-in `autopilot-tester` player; `POST /admin/shadow/attach-testers?date=YYYY-MM-DD&p=0.6` gives
+every tester player one (scored at once if S0 already settled); `GET /admin/shadow` shows the settlement, scores and
+settlement texts. `POST /admin/settlements/{question_id}/resend` re-queues settlement texts for players who never got
+them (`force=1`: testers only, fresh idempotency key); quiet hours still apply. S0 never appears on any player page,
+leaderboard, crowd number or count.
 
 ## AI tools
 
@@ -145,6 +162,9 @@ time-machine.
 
 ## Known limits
 
-- Work in progress: `/live`, `/leaderboard` and `/proof` are placeholders until their version ships.
+- Work in progress: `/live`, `/leaderboard` and `/proof` are placeholders until their version ships (settlement,
+  scores and the leaderboard data exist server side since T09).
+- Settlement texts need the Linq notifier (T12): until then the app records each due text as not sent, honestly, and
+  nothing is texted.
 - The Blind Replay has three items and no "N of 82 sims" or AI lines (v1 uses the Normal baseline only); frozen Friday
   live rounds with those lines rotate in with v3.

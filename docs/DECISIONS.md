@@ -427,3 +427,97 @@ band/deadline, and how tests freeze time for routes.
   freeze time without patching `datetime`.
 **Consequence:** the autopilot's post-deploy `seed-shadow?…&tester_p=0.6` call works now and gains the tester
 forecast when T09 ships. Seeding a date whose NBM data is stale gives the labeled fallback, never invented NBM data.
+
+## D-024 Settlement details SPEC §5.7 leaves open (T09)
+**Context:** SPEC §5.7/DATA-3/DATA-6 fix the final-CLI rule, "missing high → wait", `y = 1[high ≥ T]`, polling every
+15 min from 01:00 local, and "ACIS as a labeled fallback 6 h after the expected time, and alert (OPS-3)". They leave
+open which questions are due, how the 15-min CLI cache meets a 15-min poll, what an ACIS settlement stores, and how
+"alert" reaches OPS-3, whose only trigger is "a job fails twice in a row" (T16).
+**Decision:** in `app/services/settlement.py` and the `settle_daily` job:
+- **Due** = daily-high questions (live and S0) with status `open` or `closed`, no settlement row, and
+  `now ≥ 01:00 local` on the day after the target. An `open` question past its deadline (a missed roll) settles too;
+  `void`/`settled` never do. No question due → no request at all.
+- **One CLI fetch per station and year per run**, read with a **14-min** cache age: with a 15-min cache every other run
+  would hit the previous copy at the boundary and halve the polling rate. Still one request per station per 15 min.
+- **Reading:** the row for the station and target date, `is_final_for(date, tz)` (product ≥ the local midnight that
+  ends the day, exactly midnight included), an integer `high`. Anything else waits and says why.
+- **ACIS** is tried only at/after 01:15 local + 6 h (12:15Z New York, 13:15Z Chicago in December) and only when IEM has
+  no final value; a final CLI always wins. The settlement stores `source="acis"`, the ACIS raw payload id, and
+  `product_id`/`product_ts_utc` = NULL (ACIS has neither). Scorecards label it "NOAA ACIS fallback".
+- **Alerting through the job:** `settle_daily` fails (after doing all its work) when a source failed, when a question is
+  past its fallback time and still unsettled (ACIS missing too), or **for one hour after an ACIS settlement**. With
+  15-min runs that is 4 failures in a row, so T16's "2 consecutive failures" rule alerts once per episode, and the job
+  turns green by itself afterwards. Waiting before the fallback time is normal and never fails the job.
+- **Scoring** writes one `scores` row per forecast (players and, on shadow questions, testers) from the snapshot bound
+  at lock (`forecast.snapshot_id`) and the model snapshots bound at lock (`forecasts.model_snapshot_ids`); a model
+  whose bound snapshot had `p = NULL` gets `None` in `brier_models`. A missing snapshot or an invalid stored number →
+  that forecast stays unscored (logged), the rest still score (fail closed). `brier_models` is `{}` when no model was
+  bound. Unique settlement/score rows inside savepoints make every step idempotent across runs and processes.
+- Settlement writes run in `slate.slate_transaction` (the slate's process lock), so a roll and a settlement can't
+  interleave on one question.
+**Consequence:** `/status` shows `settle_daily` red while the official source is late or for an hour after a fallback,
+which is the signal Jason needs. T15 adds `settle_h1` with the void path (`settlements.outcome = NULL`); the scoring
+helpers already skip void settlements.
+
+## D-025 Settlement texts: queue, quiet hours, statuses and the pre-T12 notifier (T09)
+**Context:** SPEC §5.7/§6.2/§8.1 want settlement texts once per player per question with `settle-{question}-{player}`,
+held in quiet hours (`message_log.status=held`) and released at 07:30 ET by `flush_held_messages`, through a notifier
+interface that is a no-op until T12. Open: how a held text is rebuilt later, which statuses exist, who is a recipient,
+and what "no-op" records.
+**Decision:** in `app/services/notify.py` and `app/core/quiet_hours.py`:
+- **Rows first, then sends.** When a question settles, each recipient gets a `message_log` row (`kind=settlement`,
+  unique `idempotency_key`) in the settlement transaction: `held` inside quiet hours, else `pending`. `dispatch_due`
+  sends `pending` and `held` rows only outside quiet hours (right after settling, and every 5 min from
+  `flush_held_messages`), and records `sent` (`sent_at`, `linq_message_id`, latency), `failed` (error) or `skipped`
+  (the player stopped or has no chat by then). `pending` and `skipped` extend SPEC's `sent/held/failed`. A crash
+  between send and record leaves the row due; the retry reuses the key, which Linq dedupes (T12 puts it in the body).
+- **`message_log.question_id`** (new nullable column, migration 3): the question a text is about, so the scorecard is
+  rebuilt from storage when sent (no bodies are stored; `question_code` alone is ambiguous across days).
+- **Recipients:** players with `channel='sms'`, a Linq chat id and `status='active'` who hold a forecast on the
+  question — testers included (S0's texts go to testers only, since only they have S0 forecasts). Web players never
+  get rows (I10).
+- **Quiet hours** `[start, end)` in America/New_York, wrapping midnight: 07:30 exactly is outside. A malformed
+  `SMS_QUIET_HOURS` falls back to `23:00-07:30` (logged) rather than to "never quiet".
+- **`NullNotifier`** (until T12) sends nothing and returns `ok=False`, so due rows end `failed` with "no SMS transport
+  configured yet": nothing is ever recorded as sent when it wasn't. No SMS players exist before T12 anyway; a resend
+  re-queues failed rows later.
+- **Resend:** without `force`, each eligible player's own key is created if missing, re-queued if `failed`/`skipped`,
+  and left alone if `sent`/`held`/`pending`; `force=1` adds `settle-{q}-{p}-r{n}` rows for eligible **testers** only
+  (n = 1 + the highest used). Both honor quiet hours.
+- One dispatcher at a time per process (non-blocking lock; a busy call returns and the running one also picks up rows
+  queued meanwhile); the leader lease keeps other processes' jobs out. `flush_held_messages` fails when a send failed.
+- The notifier is `create_app(notifier=...)` → `app.state.notifier` and `JobContext.notifier` (T12 passes Linq's).
+**Consequence:** T12 implements `Notifier.send_settlement` (render SETTLEMENT copy from `Scorecard`, idempotency key in
+the message body, 403/429 handling) and passes it to `create_app`; nothing else changes. `/admin/shadow` lists the
+text rows (key, status, times, error; never a body).
+
+## D-026 Leaderboard rows, cohorts, scorecards and S0 testers (T09)
+**Context:** SPEC §5.8 lists the player ranking and the non-human rows "per settled question, using the last snapshot
+before `lock_deadline`"; SCORE-1 says model edge "compares against baseline at `model_ts`"; USR-2 wants testers out of
+outside totals; §5.1 defines the S0 tester forecasts. Open: the exact snapshot/crowd rules per row, how ranks work for
+testers, and how the built-in tester is identified.
+**Decision:** in `app/services/leaderboard.py` and `app/services/shadow.py`:
+- Only settled, non-shadow questions with an outcome count anywhere on the board; only `origin=player` forecasts make
+  player rows. Players rank within their cohort (outside by default, testers separately); `player_rank` is what the
+  SMS "Rank {rank} of {n_players}" uses, `None` while a player has no settled live forecast (e.g. S0 only).
+- **Baseline** = the last snapshot with `created_at ≤ lock_deadline` (edge 0). **Raw sims** = that snapshot's `P_raw`
+  (labeled "Raw 82 sims" only when every counted snapshot had 82 members, else "Raw sims"). **Each model** = its last
+  snapshot with `model_ts ≤ lock_deadline`; edge against the snapshot current at its `model_ts` (SCORE-1); a "no
+  forecast" pick is not scored (never invented, never counted as 0 or 1). **Crowd** = mean `p` of the outside players'
+  forecasts on the question when n ≥ 3, edge against the deadline baseline (this differs from the reveal's crowd at
+  lock time, D-022). Non-human rows rank among themselves with the same `aggregate_leaderboard` rules.
+- `cohort_counts` (players and settled forecasts per cohort, settled live questions) is the number source for "every
+  outside total excludes testers" and the future evidence export.
+- `Scorecard` (per settled, scored forecast) carries raw values: settlement facts with a source label, the player's
+  Brier/edge, the numbers bound at lock (through `play.visible_numbers`, the single gate), per-model Brier, rank in
+  cohort and a first-settlement flag (earliest `settled_at`, then question id) for the one-time FEEDBACK line.
+- **`autopilot-tester`** = a web player with `source_tag = nickname = "autopilot-tester"`, `is_tester=True` and **no
+  `web_token`** (a fixed cookie value would let anyone browse as it). Its forecast and attach-testers forecasts are
+  `origin=admin_shadow`, `locked_at = now`, `snapshot_id = prompt_snapshot_id =` the S0 snapshot current at now, model
+  snapshots ≤ now, no crowd. Refused on non-shadow or void questions and for non-testers; the first forecast stands
+  (a second `tester_p` is reported as `exists`). `attach-testers` covers every tester who isn't stopped, on every
+  shadow question of that date (optional `station`), and scores at once when the question is settled.
+**Consequence:** T10 (`/me`) and T12 (SMS) render `Scorecard`; T18 renders `Leaderboard` (Provisional badges, cohort
+counters). The S0 path is proven by `settle_daily` the night after seeding: settlement, tester score, and (for SMS
+testers) a held text released at 07:30 ET.
+
