@@ -3,13 +3,22 @@
 The text game where you forecast today's weather against weather models and open-weight AI, and it texts you back
 with who got it right. Built from scratch during Merry Shipmas 2026 (Linq main challenge, Nebius power-up).
 
-**Status: building.** The deployable skeleton is in place (pages, health and version endpoints, test and invariant
-harness). The games ship version by version; `/changelog` on the site lists what changed and why.
+**Status: v1 (Blind Replay).** The home page is a 45-second Blind Replay of three settled days. Live rounds on the
+web and by text come next (v2). The games ship version by version; `/changelog` on the site lists what changed and
+why.
 
 `SPEC.md` is the design, `docs/` holds progress, decisions and architecture, and `autopilot/` is the headless
 Claude Code build runner (see `autopilot/RUNBOOK.md`).
 
-## How it works (planned)
+## Try it
+
+Open the site: the home page starts the **Blind Replay** right away, no login. Three settled daily highs from
+Dec 14–16, 2026 (New York Central Park, Chicago Midway). For each one you see the city, the station, the morning NBM
+forecast and the threshold; you call the chance (slider, number box or a 10/30/50/70/90 quick pick) and lock. Then
+the date, the official NWS high, the NBM-centered baseline, both Brier scores and your edge appear, followed by the
+next day. A summary closes the round; a reload starts fresh. It works without JavaScript too (plain form posts).
+
+## How it works (live rounds, from v2)
 
 1. See a question: will the official high at a US weather station (New York Central Park `KNYC`, Chicago Midway
    `KMDW`) reach a threshold today? You see the morning forecast.
@@ -17,7 +26,6 @@ Claude Code build runner (see `autopilot/RUNBOOK.md`).
 3. Then see the weather-model baseline, 82 physics simulations, open-weight AI picks and the crowd.
 4. The official NWS reading settles it; everyone gets a Brier score (lower is better).
 
-The default web page will be a 45-second **Blind Replay** of days that already settled.
 
 ## The math (`app/core/`, pure Python, tested against hand-computed values)
 
@@ -36,8 +44,10 @@ The default web page will be a 45-second **Blind Replay** of days that already s
 
 ## What's real, precomputed or mocked
 
-- **Today:** placeholder pages; no live questions, no text messages, no AI calls yet. The Blind Replay data is
-  built and hand-checked (`data/replay/blind_replay_v1.json`, `docs/replay_v1_handcheck.md`); its page ships next.
+- **Today (v1):** the Blind Replay is playable at `/`. No live questions, no text messages and no AI calls yet;
+  `/live`, `/leaderboard` and `/proof` say what they will show. The replay data is built and hand-checked
+  (`data/replay/blind_replay_v1.json`, `docs/replay_v1_handcheck.md`) and loaded as is: the page never recomputes the
+  baseline or the outcome, and if the file fails validation the replay shows a paused notice instead of numbers.
 - **Real (as features ship):** official NWS readings settle every live question; forecasts are stored as shown.
 - **Precomputed:** Blind Replay days are settled history prepared in advance and labeled on screen. v1 uses three
   settled Dec 14–16, 2026 daily highs (New York Central Park, Chicago Midway): the morning NBM MOS forecast (IEM
@@ -98,4 +108,6 @@ time-machine.
 
 ## Known limits
 
-- Work in progress: most pages are placeholders until their version ships.
+- Work in progress: `/live`, `/leaderboard` and `/proof` are placeholders until their version ships.
+- The Blind Replay has three items and no "N of 82 sims" or AI lines (v1 uses the Normal baseline only); frozen Friday
+  live rounds with those lines rotate in with v3.

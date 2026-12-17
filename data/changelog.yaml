@@ -1,7 +1,7 @@
 # Public changelog (PROG-1), rendered at /changelog newest first. Format: SPEC §11.
 # Only milestone cards (T04, T14, T19, T21, T23) add entries; every change names its source.
 - version: v1
-  date: "2026-12-17 09:30 ET"
+  date: "2026-12-17 09:27 ET"
   title: "Blind Replay: three settled days, played blind"
   tag_url: "<GITHUB_REPO_URL>/tree/v1"
   changes:

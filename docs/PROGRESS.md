@@ -59,3 +59,27 @@ One entry per task, newest last (format: SPEC §11).
 - Not done / follow-ups: T04 must render only `visible_before_answer` fields before the answer (ids are opaque;
   `sources` URLs contain dates). T01 extends `docs/api-notes/iem.md` (confirm the `txn` window). BACKLOG: DST note on
   the climate-day boundary, no Dec 16 item.
+
+## T04 Blind Replay UI + about/changelog — 2026-12-17 09:27 ET
+- Built: `app/services/replay.py` (load + validate the v1 deck, fail closed; `ReplayPrompt` built only from
+  `visible_before_answer`; `answer()` → reveal + next question or summary, scored with `core.scoring` on the stored
+  `p_ref`; stateless history in a hidden field). Routes: `GET /` (Blind Replay landing: retell line, hook, REPLAY
+  banner, "Dec 14–16 settled NWS highs; NBM MOS" label on every card, slider + number + 10/30/50/70/90 + Lock),
+  `POST /replay/answer` (htmx partial; full page for plain posts), `GET /replay/answer` → `/`. Reveal: date, official
+  high, yes/no, you vs baseline (chance + Brier), signed edge, NBM facts line, source links; summary: per-day table,
+  mean Brier for you and the baseline, mean edge, beat count, Play again. `app/channels/formatting.py` (whole %,
+  Brier 3 dp, signed edge, °F, dates) as Jinja filters; `app/static/replay.js` keeps the controls in sync; replay CSS
+  (large type, ≥ 44 px targets, mobile breakpoint). `/about` rewritten per SPEC §6.1 (real/precomputed/not-yet-live,
+  how the replay was built, stations, math incl. the continuity correction and why H1 has none, attribution, AI
+  tools). `data/changelog.yaml`: v1 entry (source: own test), so `/version` now reports `v1`.
+- Decisions: D-010 (stateless client-held history with restart on mismatch, whole-percent web input, reveal + next
+  question in one response, no-JS full-page fallback, paused notice instead of boot failure for a bad deck).
+- Verified: `pytest -q -m "not live"` 443 passed (116 new: `test_replay_service.py`, `test_replay_web.py`,
+  `test_formatting.py`, about/changelog cases in `test_pages.py`); `ruff check .` clean;
+  `scripts/check_invariants.py` OK; `scripts/build_replay_v1.py --check` OK. The blind test scans the landing page and
+  each next-question card for every remaining item's date (5 formats), baseline (%, 2–3 dp, Brier), observed high,
+  CLI product id, source URLs and reveal markup; a deliberately injected date leak made it fail (then reverted).
+  Walkthrough via TestClient: landing → 3 answers → summary in 4 requests; reload returns the identical landing.
+- Not done / follow-ups: not viewed in a real browser (headless run): Jason should check the page on a phone and
+  the projector after deploy. Share block after the summary is WEB-8 (T18). BACKLOG: locale for date names, htmx
+  self-hosting.
