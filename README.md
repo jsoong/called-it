@@ -3,9 +3,9 @@
 The text game where you forecast today's weather against weather models and open-weight AI, and it texts you back
 with who got it right. Built from scratch during Merry Shipmas 2026 (Linq main challenge, Nebius power-up).
 
-**Status: v1 (Blind Replay).** The home page is a 45-second Blind Replay of three settled days. Live rounds on the
-web and by text come next (v2). The games ship version by version; `/changelog` on the site lists what changed and
-why.
+**Status: v1 (Blind Replay) + the web live round.** The home page is a 45-second Blind Replay of three settled days;
+`/live` runs today's real New York and Chicago questions on the web (since T10), with scorecards on `/me`. Text play
+comes next (v2). The games ship version by version; `/changelog` on the site lists what changed and why.
 
 `SPEC.md` is the design, `docs/` holds progress, decisions and architecture, and `autopilot/` is the headless
 Claude Code build runner (see `autopilot/RUNBOOK.md`).
@@ -18,7 +18,18 @@ forecast and the threshold; you call the chance (slider, number box or a 10/30/5
 the date, the official NWS high, the NBM-centered baseline, both Brier scores and your edge appear, followed by the
 next day. A summary closes the round; a reload starts fresh. It works without JavaScript too (plain form posts).
 
-## How it works (live rounds, from v2)
+Then open **Live** (`/live`): today's real questions, one per city. You see the city, station, threshold and the
+morning NBM forecast with its run; you call the chance and lock (your first answer stands). The reveal shows the
+NBM-centered baseline, the raw "k of M sims", each open-weight AI pick ("no forecast" when a model had none) and the
+crowd once three or more people locked, all as they stood when your answer arrived; then the next city. **My calls**
+(`/me`) lists what you locked and, after the official reading overnight, your scorecard: the official high, YES/NO,
+your Brier score next to the baseline's, the sims' and each model's, your edge and your rank (Provisional until 10
+settled calls). No login: a random browser ID in a cookie (`ci_player`, 30 days) is all we store about you, plus your
+answers and an optional nickname (≤ 24 characters; no phone numbers or emails). When `LINQ_PHONE_NUMBER` is set, a
+**Play by text** panel on `/`, `/live` and `/me` shows the number, the `PLAY` keyword, an `sms:` link and a QR code
+(`/qr.svg`) that opens a message with `PLAY` filled in.
+
+## How it works (live rounds)
 
 1. See a question: will the official high at a US weather station (New York Central Park `KNYC`, Chicago Midway
    `KMDW`) reach a threshold today? You see the morning forecast.
@@ -26,7 +37,7 @@ next day. A summary closes the round; a reload starts fresh. It works without Ja
 3. Then see the weather-model baseline, 82 physics simulations, open-weight AI picks and the crowd.
 4. The official NWS reading settles it; everyone gets a Brier score (lower is better).
 
-The live slate (server side since T07; the web and text screens arrive with v2): each city always has exactly one
+The live slate (server side since T07, on the web since T10; text arrives with v2): each city always has exactly one
 open daily-high question. Before local noon it asks about today's high, unless the NBM forecast puts today's high
 before noon (a cold front: the morning's observations would give the answer away), in which case it asks about
 tomorrow; it locks at local noon on that day, and the next one opens. The threshold `T` is picked so the baseline sits
@@ -71,13 +82,15 @@ never counted in outside totals). Settlement texts that come due between 23:00 a
 
 ## What's real, precomputed or mocked
 
-- **Today (v1):** the Blind Replay is playable at `/`. No live questions, no text messages and no AI calls yet;
-  `/live`, `/leaderboard` and `/proof` say what they will show. The replay data is built and hand-checked
+- **Today:** the Blind Replay is playable at `/` and the live round at `/live` (scorecards on `/me`). No text
+  messages yet; `/leaderboard` and `/proof` say what they will show. The replay data is built and hand-checked
   (`data/replay/blind_replay_v1.json`, `docs/replay_v1_handcheck.md`) and loaded as is: the page never recomputes the
   baseline or the outcome, and if the file fails validation the replay shows a paused notice instead of numbers.
 - **Real (as features ship):** official NWS readings settle every live question; forecasts are stored as shown.
   Since T07 the server opens the live questions from real Open-Meteo NBM and ECMWF/GEFS ensemble data and stores
-  every snapshot it shows; players can't reach them until `/live` ships (v2).
+  every snapshot it shows; since T10 `/live` shows them, locks answers at the moment the request arrived, and the
+  reveal and the `/me` scorecard read only those stored snapshots, model picks and settlements. The AI line says "not
+  running yet" while no Nebius model is configured.
 - **Precomputed:** Blind Replay days are settled history prepared in advance and labeled on screen. v1 uses three
   settled Dec 14–16, 2026 daily highs (New York Central Park, Chicago Midway): the morning NBM MOS forecast (IEM
   `NBS` 06Z run, daytime max), the official NWS high from the final daily climate report, and a Normal baseline
@@ -162,8 +175,11 @@ time-machine.
 
 ## Known limits
 
-- Work in progress: `/live`, `/leaderboard` and `/proof` are placeholders until their version ships (settlement,
-  scores and the leaderboard data exist server side since T09).
+- Work in progress: `/leaderboard` and `/proof` are placeholders until their version ships (settlement, scores and
+  the leaderboard data exist server side since T09; `/me` already shows each player's rank).
+- Web identity is one cookie per browser: clearing cookies or switching devices starts a new player (no login, by
+  design). Set `LINQ_PHONE_NUMBER` only once the text bot (T12) answers, since the play-by-text panel appears as soon
+  as it is set.
 - Settlement texts need the Linq notifier (T12): until then the app records each due text as not sent, honestly, and
   nothing is texted.
 - The Blind Replay has three items and no "N of 82 sims" or AI lines (v1 uses the Normal baseline only); frozen Friday

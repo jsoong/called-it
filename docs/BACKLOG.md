@@ -54,3 +54,12 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
 - `GET /admin/settlements` listing every settlement with its source and text counts would make Saturday-morning checks
   quicker than reading `/admin/shadow` + `/admin/jobs`. (T09)
 - T16: alert text for `SettlementNeedsAttention` could link the affected question; the job error already names it. (T09)
+
+- `/live` says "paused" only when no live question is open at all; when one city is paused and the other open, a
+  player sees the open one and then "Round done". A one-line "Chicago is paused while we wait for fresh data" would be
+  friendlier (needs the slate to expose which codes are paused without a job run). (T10)
+- Share block after a live round (WEB-8) is T18's; `/live` and `/me` have room under the reveal for it. (T10)
+- A web player who clears cookies becomes a new player; an optional "move my calls to this device" link (one-time code
+  shown on `/me`) would keep streaks across devices without a login. Not needed for the event. (T10)
+- Web feedback form (USR-5 mentions one): `/me` could take a short note into `feedback` with an explicit
+  consent-to-quote checkbox. (T10)
