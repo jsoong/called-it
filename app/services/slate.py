@@ -6,8 +6,9 @@ Rules (SPEC §5.1):
 - Target = local **today** when `now_local < 12:00` **and** the NBM hourly maximum for today is at or after 12:00
   local (cold-front guard); otherwise local **tomorrow**. `lock_deadline` = 12:00 local on the target date.
 - When the deadline passes the question becomes `closed` and the next one opens. If the guard trips for an open
-  "today" question (a newer snapshot puts today's NBM maximum before noon), it closes at once and its
-  `lock_deadline` moves up to that moment, so nobody can lock it with the morning's observations in hand (D-021).
+  "today" question (the freshest NBM — usable now, else the latest snapshot's — puts today's maximum before noon),
+  it closes at once and its `lock_deadline` moves up to that moment, so nobody can lock it with the morning's
+  observations in hand (D-021).
 - Opening needs a verified station, usable inputs (a usable NBM anchor and at least one usable ensemble family,
   §5.2, decided by `app.data.inputs.usable_inputs`) and a valid threshold (§5.4). Otherwise nothing opens: the
   reasons are logged and reported (the `roll_slate` job fails so alerts fire) and the live round shows a paused
