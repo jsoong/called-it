@@ -110,6 +110,17 @@ def test_admin_200_with_the_bearer_token(admin_client: TestClient) -> None:
     assert admin_client.get("/admin/jobs?limit=0", headers={"Authorization": f"Bearer {ADMIN}"}).status_code == 422
 
 
+def test_admin_jobs_filters_by_job(admin_client: TestClient) -> None:
+    _add_runs(admin_client, *(JobRun(job="lease_heartbeat", started_at=T0 + timedelta(seconds=30 * i), ok=True)
+                              for i in range(5)),
+              JobRun(job="roll_slate", started_at=T0, ok=True))
+    auth = {"Authorization": f"Bearer {ADMIN}"}
+    runs = admin_client.get("/admin/jobs?job=roll_slate", headers=auth).json()["runs"]
+    assert [r["job"] for r in runs] == ["roll_slate"]
+    latest = admin_client.get("/admin/jobs?limit=2", headers=auth).json()["runs"]
+    assert [r["started_at"] for r in latest] == ["2026-12-18T14:02:00Z", "2026-12-18T14:01:30Z"]
+
+
 def test_admin_scheme_is_case_insensitive(admin_client: TestClient) -> None:
     assert admin_client.get("/admin/jobs", headers={"Authorization": f"bearer {ADMIN}"}).status_code == 200
 

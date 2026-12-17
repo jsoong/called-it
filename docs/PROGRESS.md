@@ -140,3 +140,35 @@ One entry per task, newest last (format: SPEC §11).
 - Not done / follow-ups: per-member daily max / H1 value extraction is T06 (`daily_max_members`, `members_at`); T07
   stores `Reference` fields in `forecast_snapshots` and renders "k of M sims (GEFS only)". BACKLOG: alert on flat
   members.
+
+## T05 Database, migrations, scheduler with leader lease — 2026-12-17 10:30 ET
+- Built: `app/db.py` — `UTCDateTime` (`DateTime(timezone=True)`, UTC in, `tzinfo=timezone.utc` out on SQLite and
+  Postgres, naive → `ValueError`), `session_scope`, ordered idempotent `MIGRATIONS` recorded in `schema_version`
+  (+ `add_column_if_missing`/`create_index_if_missing`), `schema_drift`/`check_schema` (`SchemaDriftError`, a
+  `RuntimeError`), `init_db()` (Postgres advisory lock → `create_all` → migrations → drift check), lease SQL per SPEC
+  §8.2 (`try_acquire_lease`, `release_lease`, `lease_holder`); in-memory SQLite shares one connection.
+  `app/models.py` — all 14 SPEC §4 tables with §4 indexes and unique keys. `app/jobs/scheduler.py` — `LeaderLease`
+  (TTL 90 s, 10 s margin), `JobRegistry`/`JobSpec`, `run_job` (`job_runs` row, failure streaks, redacted errors,
+  never raises), `AsyncIOScheduler` wiring, `SchedulerService`; `app/jobs/tasks.py` — `REGISTRY` with
+  `lease_heartbeat` (30 s). Lifespan runs `init_db()` (refuses to boot on drift or no DB) and starts the scheduler when
+  `SCHEDULER_ENABLED` (new setting, default on; tests off). `GET /status` (JSON: scheduler state, per-job last run /
+  last success / streak, no error text); `app/admin.py` bearer guard + `GET /admin/jobs?limit=&job=`;
+  `app/data/raw_store.py` (store/lookup raw payloads, refuses credential params); `app/core/privacy.py` +
+  `app/services/players.py` (E.164 + `sha256(PHONE_HASH_SALT + E.164)`, refuses an empty salt); `app/deps.py`.
+- Decisions: D-017 (schema names/constraints SPEC §4 leaves open: `nbm_argmax_utc`, `raw_payload_ids`, `method`,
+  `model_snapshots.error`, unique snapshot versions, NOT NULL `forecasts.snapshot_id`), D-018 (no DB at boot → refuse
+  to boot, `SCHEDULER_ENABLED`, leader margin, lease release on shutdown, heartbeat rows, error redaction, admin fails
+  closed, raw-store credential guard). T00's `/healthz` 503 test now loses the DB after startup (D-018).
+- Verified: `pytest -q -m "not live"` 673 passed (95 new: `test_db.py`, `test_lease.py`, `test_jobs.py`,
+  `test_status_admin.py`, `test_raw_store_privacy.py`, plus refuse-to-boot and `.env.example` covers every setting);
+  `ruff check .` clean; `scripts/check_invariants.py` OK. Card items: `UTCDateTime` → `timezone.utc` on SQLite;
+  `init_db` twice (same version, `schema_version` rows written once, data kept) and a column-adding migration applied
+  once; drift by dropped column, omitted column and at app boot (`RuntimeError` naming `table.column`); lease (one
+  winner, renewals, expiry takeover, release, 8 concurrent first claims → exactly 1); job wrapper (failure recorded
+  with streak 1, 2, reset on success; async jobs; broken bookkeeping; process survives); scheduler lifespan start →
+  leader → shutdown releases the lease; `/healthz` 200/503; admin 401 (no/wrong/Basic/unset token) and 200.
+  Mutation check: 5 deliberate bugs (lease takeover rule, drift check skipped, naive reads, streak never counts,
+  admin open without a token) each failed the suite; files restored.
+- Not done / follow-ups: no Postgres here, so the Postgres path is checked by DDL compile tests, a `live` opt-in test
+  (`TEST_POSTGRES_URL`, throwaway schema) and the deploy's `/healthz` (BACKLOG). Only `lease_heartbeat` is registered;
+  T06+ add their jobs to `app/jobs/tasks.py`. T16 turns `/status` into the page. BACKLOG: prune heartbeat `job_runs`.

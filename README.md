@@ -86,8 +86,12 @@ cp .env.example .env                                                            
 .venv/Scripts/python -m uvicorn app.main:app                                      # http://127.0.0.1:8000
 ```
 
-Local runs use SQLite (`sqlite:///./local.db`). `GET /healthz` checks the database; `GET /version` reports the
-deployed commit (`RAILWAY_GIT_COMMIT_SHA`), the latest released version and the start time.
+Local runs use SQLite (`sqlite:///./local.db`). At startup the app creates its tables, applies pending schema
+migrations and refuses to start if the database is missing a column the code expects. `GET /healthz` checks the
+database; `GET /version` reports the deployed commit (`RAILWAY_GIT_COMMIT_SHA`), the latest released version and the
+start time; `GET /status` shows each background job's last run and last success. Background jobs run in the web
+process; with several processes, one leader (a database lease) runs them. Set `SCHEDULER_ENABLED=false` to serve
+pages without jobs.
 
 ## Checks
 
@@ -97,6 +101,8 @@ python -m ruff check .                 # syntax + pyflakes
 python scripts/check_invariants.py     # banned words, secrets, phone numbers, pure core, no LLM on scoring paths
 python scripts/build_replay_v1.py --check   # Blind Replay data vs the recorded IEM payloads (offline)
 python scripts/spike_weather.py --no-write  # network, read-only: re-verify every weather API (T01)
+TEST_POSTGRES_URL=postgresql://user:pw@localhost:5432/scratch python -m pytest -m live tests/test_db_postgres.py
+                                            # optional: schema, UTC timestamps, lease on a scratch Postgres
 ```
 
 ## Deploy

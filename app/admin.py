@@ -45,10 +45,14 @@ def admin_jobs(
     request: Request,
     session: Session = Depends(db_session),
     limit: int = Query(50, ge=1, le=500),
+    job: str | None = Query(None, max_length=64),
 ) -> dict[str, object]:
-    """Recent `job_runs` rows with their (redacted) errors, plus who holds the scheduler lease."""
+    """Recent `job_runs` rows (optionally one `job`) with their redacted errors, plus who holds the scheduler lease."""
     now = utcnow()
-    runs = session.scalars(select(JobRun).order_by(JobRun.started_at.desc(), JobRun.id.desc()).limit(limit)).all()
+    query = select(JobRun)
+    if job:
+        query = query.where(JobRun.job == job)
+    runs = session.scalars(query.order_by(JobRun.started_at.desc(), JobRun.id.desc()).limit(limit)).all()
     lease = request.app.state.lease
     return {
         "now": iso_utc(now),
