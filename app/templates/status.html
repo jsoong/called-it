@@ -73,8 +73,8 @@
 <h2>Usage today</h2>
 <p class="muted">UTC day {{ report.usage.day.isoformat() }}.</p>
 <ul class="facts">
-  <li><strong>Open-Meteo:</strong> {{ report.usage.openmeteo_calls }} calls, {{ "%.1f"|format(report.usage.openmeteo_weight) }} weighted, of about {{ "{:,}".format(report.usage.openmeteo_free) }} free per day.</li>
-  <li><strong>Nebius AI:</strong> {{ report.usage.nebius_calls }} calls, ${{ "%.2f"|format(report.usage.nebius_spend_usd) }} of the ${{ "%.2f"|format(report.usage.nebius_limit_usd) }} daily limit.</li>
+  <li><strong>Open-Meteo:</strong> {{ report.usage.openmeteo_calls }} call{{ "" if report.usage.openmeteo_calls == 1 else "s" }}, {{ "%.1f"|format(report.usage.openmeteo_weight) }} weighted, of about {{ "{:,}".format(report.usage.openmeteo_free) }} free per day.</li>
+  <li><strong>Nebius AI:</strong> {{ report.usage.nebius_calls }} call{{ "" if report.usage.nebius_calls == 1 else "s" }}, ${{ "%.2f"|format(report.usage.nebius_spend_usd) }} of the ${{ "%.2f"|format(report.usage.nebius_limit_usd) }} daily limit.</li>
 </ul>
 
 <h2>Settlement check</h2>
