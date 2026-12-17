@@ -1,0 +1,161 @@
+# Autopilot settings for Called It. The runner reads this file when it starts.
+# Times are ET (UTC-5 in December).
+
+[project]
+name = "Called It"
+main_branch = "main"
+remote = "origin"
+timezone = "America/New_York"
+freeze_at = "2026-12-19T20:00:00-05:00"   # Sat 8 PM ET: no new agent tasks after this (hotfix = true overrides)
+
+[claude]
+binary = "claude"                        # or the full path to claude.exe
+model = "claude-opus-5-5"
+tools = "PowerShell,Bash,Read,Edit,Write,Grep,Glob"
+autocompact = "700k"
+permission_mode = "auto"
+permission_prompts = "none"              # anything that would prompt is denied instead of hanging the run
+strict_mcp_config = true                 # no MCP servers at all (no --mcp-config): smaller context, fewer surprises
+extra_args = []
+opus_limit_fallback_model = ""           # e.g. "claude-sonnet-5-5" to keep building during an Opus-only limit
+
+# Guard rails on top of auto mode. Bash rules don't cover the PowerShell tool, so both are listed.
+deny = [
+  "Bash(git push *)", "PowerShell(git push *)",
+  "Bash(git tag *)", "PowerShell(git tag *)",
+  "Bash(git rebase *)", "PowerShell(git rebase *)",
+  "Bash(git reset --hard *)", "PowerShell(git reset --hard *)",
+  "Bash(git checkout main)", "PowerShell(git checkout main)",
+  "Bash(git switch main)", "PowerShell(git switch main)",
+  "Bash(git branch -D *)", "PowerShell(git branch -D *)",
+  "Bash(git worktree *)", "PowerShell(git worktree *)",
+  "Bash(gh *)", "PowerShell(gh *)",
+  "Bash(railway *)", "PowerShell(railway *)",
+  "Edit(autopilot/**)", "Write(autopilot/**)",
+  "Edit(CLAUDE.md)", "Write(CLAUDE.md)",
+  "Edit(SPEC.md)", "Write(SPEC.md)",
+  "Edit(docs/REQUIREMENTS.md)", "Write(docs/REQUIREMENTS.md)",
+  "Edit(docs/BUILD_LOG.md)", "Write(docs/BUILD_LOG.md)",
+  "Edit(.env)", "Write(.env)",
+  "Edit(feedback/**)", "Write(feedback/**)",
+  "Edit(docs/briefs/**)", "Write(docs/briefs/**)",
+]
+# Narrow allows skip the auto-mode classifier for routine git (broad ones like Bash(*) are dropped in auto mode anyway).
+allow = [
+  "Bash(git status *)", "Bash(git diff *)", "Bash(git log *)", "Bash(git add *)", "Bash(git commit *)", "Bash(git merge main)",
+  "PowerShell(git status *)", "PowerShell(git diff *)", "PowerShell(git log *)", "PowerShell(git add *)",
+  "PowerShell(git commit *)", "PowerShell(git merge main)",
+]
+
+[claude.effort]          # task complexity → --effort (also set as CLAUDE_CODE_EFFORT_LEVEL so nothing overrides it)
+low = "xhigh"
+medium = "xhigh"
+high = "max"
+
+[limits]
+watchdog = true                    # CLAUDE_CODE_RETRY_WATCHDOG: a 5-hour limit is waited out inside the session
+watchdog_max_wait_hours = 5.5      # longer waits (weekly limits) make claude exit; the runner then waits/notifies
+watchdog_short_wait_minutes = 1    # used instead on Claude Code < 2.1.348, which doesn't announce in-process waits:
+                                   # claude exits on a limit and the runner waits, then resumes the same session
+watchdog_recheck_minutes = 5       # during an in-process wait, re-check every 5 min (buying extra usage wakes it)
+fallback_wait_minutes = 20         # if no reset time can be read, probe after 20, 40, 60 min
+max_fallback_wait_minutes = 60
+reset_buffer_seconds = 90
+
+[watchdog]
+stall_minutes = 20                 # no output for this long (outside a usage-limit wait) → interrupt + resume
+budget_warn_factor = 1.5           # notify when a task runs 1.5x its estimate
+budget_wrapup_factor = 2.5         # interrupt + "finish now" at 2.5x
+budget_fail_factor = 4.0           # mark failed at 4x (you decide: retry or cut)
+max_attempts = 4
+max_gate_fix_rounds = 2
+max_no_progress_runs = 2
+interrupt_grace_seconds = 20
+retry_backoff_seconds = 5
+
+# Files a task's branch must not change. Checked with `git diff main...HEAD` before the gates, so edits made
+# through the shell are caught too (the deny rules above only cover the Edit/Write tools). A hit is sent back
+# to the agent as a gate failure with instructions to restore the file.
+[protect]
+paths = ["autopilot/**", "SPEC.md", "CLAUDE.md", "docs/REQUIREMENTS.md", "docs/BUILD_LOG.md", ".claude/**",
+         ".worktreeinclude", "feedback/**", "docs/briefs/**"]
+# Frozen once they exist on main; only the listed tasks may change them afterwards (T00 writes the invariant
+# checker, T22 may add checks). Other tasks also get Edit/Write deny rules for these paths.
+frozen = [{ path = "scripts/check_invariants.py", tasks = ["T00", "T22"] }]
+
+[python]
+venv = ".venv"                     # shared venv in the main checkout; agents and gates use it via $AUTOPILOT_PYTHON
+
+[gates]                            # run by the runner in the task's worktree after RESULT: DONE
+default = [
+  '{py} -m pytest -q -m "not live"',
+  '{py} -m ruff check .',
+  '{py} scripts/check_invariants.py',
+]
+post_merge = ['{py} -m pytest -q -x -m "not live"']   # on main, before the merge commit is made
+timeout_minutes = 15
+install_deps = true
+
+[git]
+merge = "no-ff"
+push = true                        # main is pushed after every merge; Railway auto-deploys main
+build_log = "docs/BUILD_LOG.md"
+sync_patterns = [".env", "feedback/*.md", "docs/briefs/*.md", "docs/REQUIREMENTS.md"]   # copied into kept worktrees before each run
+stash_paths = ["autopilot/"]       # your edits to tasks.toml/config.toml are stashed around merges
+
+[deploy]
+base_url_env = "PUBLIC_BASE_URL"
+version_path = "/version"          # must return {"sha": "<git sha>"}; the app reads RAILWAY_GIT_COMMIT_SHA
+health_path = "/healthz"
+timeout_minutes = 15
+poll_seconds = 30
+
+[notify]
+url_env = "AUTOPILOT_NOTIFY_URL"   # https://ntfy.sh/<topic> (Android ntfy app), or a Discord/Slack webhook URL
+
+[status]
+refresh_seconds = 20
+default_calibration = 1.25         # assumed actual/estimate ratio until two tasks have finished
+assumed_window_work_min = 150      # until the first real usage limit: assume ~2.5 h of agent work per 5-hour window
+assumed_limit_wait_min = 150       # ...followed by ~2.5 h of waiting. Real limits replace both numbers.
+
+# Milestones shown in STATUS.md with projected finish vs due time.
+[[gate]]
+name = "v1 live: Blind Replay (Level 1)"
+due = "2026-12-17T12:00:00-05:00"
+tasks = ["T04"]
+
+[[gate]]
+name = "S0 shadow settles (poller deployed)"
+due = "2026-12-18T01:00:00-05:00"
+tasks = ["T09"]
+
+[[gate]]
+name = "Linq bot live (before Wave 1)"
+due = "2026-12-18T07:00:00-05:00"
+tasks = ["T12"]
+
+[[gate]]
+name = "Gate B: core on web + text"
+due = "2026-12-18T10:00:00-05:00"
+tasks = ["T10", "T12"]
+
+[[gate]]
+name = "v2 tagged (peer-note fixes)"
+due = "2026-12-18T15:00:00-05:00"
+tasks = ["T14"]
+
+[[gate]]
+name = "H1 same-day question live"
+due = "2026-12-18T17:00:00-05:00"
+tasks = ["T15"]
+
+[[gate]]
+name = "v3 tagged"
+due = "2026-12-19T10:00:00-05:00"
+tasks = ["T19"]
+
+[[gate]]
+name = "v4 tagged (before freeze)"
+due = "2026-12-19T19:30:00-05:00"
+tasks = ["T23"]

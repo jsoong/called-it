@@ -1,0 +1,405 @@
+# Called It: task graph for the autopilot. The runner re-reads this file between tasks, so you can edit it
+# while it runs (your edits are stashed around merges and restored).
+#
+# Agent tasks: one Claude Code session each, in its own worktree. The task card with the instructions is in
+#   SPEC.md §12 under the same id.
+#   complexity    low | medium | high  → effort via config.toml [claude.effort] (low/medium → xhigh, high → max)
+#   est_min       estimated agent minutes; the ETA calibrates itself against actual times
+#   depends_on    must be done (or cut) first; human ids must be done
+#   wait_for      soft inputs: wait for them until wait_until, then run anyway (the card has a fallback)
+#   requires_env  .env keys that must exist before the task starts
+#   due           ET; used for ordering (earliest due first among tasks that are ready) and at-risk warnings.
+#                 Dues don't flow through dependencies, so keep a task's due earlier than its dependents'.
+#   tag           annotated tag pushed after the merge
+#   post_deploy   HTTP calls made once /version reports the merged commit
+#   not_before / latest_start / run_if_slack_min / cut_rank: scheduling and the scope-cut ladder
+# Human tasks: things only you can do. Most are detected automatically (.env keys, files, URLs);
+#   the rest you mark with `autopilot done <id>`.
+
+# ============================================================== v1 (Thursday): Blind Replay live
+[[task]]
+id = "T00"
+title = "Bootstrap a deployable skeleton"
+milestone = "v1"
+complexity = "low"
+est_min = 30
+due = "2026-12-17T06:30:00-05:00"
+post_deploy = [{ method = "GET", path = "/healthz", expect_status = 200 }]
+
+[[task]]
+id = "T01"
+title = "Spike: verify weather APIs, record fixtures"
+milestone = "v2"
+complexity = "medium"
+est_min = 40
+depends_on = ["T00"]
+tools_extra = "WebFetch,WebSearch"
+due = "2026-12-17T10:30:00-05:00"      # runs right after v1 ships; v1 doesn't need it
+
+[[task]]
+id = "T02"
+title = "Core math: Normal reference, thresholds, parser, scoring"
+milestone = "v1"
+complexity = "medium"
+est_min = 30
+depends_on = ["T00"]
+due = "2026-12-17T07:30:00-05:00"
+
+[[task]]
+id = "T03"
+title = "Blind Replay v1 data (Dec 14-16, hand-checked)"
+milestone = "v1"
+complexity = "medium"
+est_min = 40
+depends_on = ["T02"]
+tools_extra = "WebFetch"
+gates = ['{py} scripts/build_replay_v1.py --check']
+due = "2026-12-17T08:30:00-05:00"
+
+[[task]]
+id = "T04"
+title = "Blind Replay UI + about/changelog pages"
+milestone = "v1"
+complexity = "medium"
+est_min = 50
+depends_on = ["T03"]
+tag = "v1"
+post_deploy = [{ method = "GET", path = "/", expect_status = 200, contains = "Blind Replay" }]
+due = "2026-12-17T09:30:00-05:00"
+
+# ============================================================== v2 (Thu → Fri AM): live round on web + text
+[[task]]
+id = "T02B"
+title = "Ensemble reference: per-model demeaning, floor, raw sims"
+milestone = "v2"
+complexity = "high"
+est_min = 30
+depends_on = ["T02"]
+due = "2026-12-17T11:30:00-05:00"
+
+[[task]]
+id = "T05"
+title = "Database, migrations, scheduler with leader lease"
+milestone = "v2"
+complexity = "medium"
+est_min = 50
+depends_on = ["T00"]
+due = "2026-12-17T13:00:00-05:00"
+
+[[task]]
+id = "T06"
+title = "Weather adapters (NBM, ensembles, IEM, NWS) + snapshots"
+milestone = "v2"
+complexity = "high"
+est_min = 60
+depends_on = ["T01", "T05"]
+due = "2026-12-17T15:00:00-05:00"
+
+[[task]]
+id = "T07"
+title = "Live slate: questions, snapshots, lock + reveal"
+milestone = "v2"
+complexity = "high"
+est_min = 75
+depends_on = ["T02B", "T06"]
+due = "2026-12-17T18:00:00-05:00"
+
+[[task]]
+id = "T08"
+title = "Nebius open models: input-hash snapshots"
+milestone = "v2"
+complexity = "medium"
+est_min = 45
+depends_on = ["T07", "H04"]
+wait_for = ["H02"]
+wait_until = "2026-12-17T23:00:00-05:00"
+tools_extra = "WebFetch,WebSearch"
+due = "2026-12-18T03:00:00-05:00"      # after the Linq bot (T12) and web round (T10); reveals say "no forecast" until then
+
+[[task]]
+id = "T09"
+title = "Settlement poller, scoring, leaderboard, S0"
+milestone = "v2"
+complexity = "high"
+est_min = 55
+depends_on = ["T07"]
+post_deploy = [{ method = "POST", path = "/admin/seed-shadow?station=KNYC&date=2026-12-17&tester_p=0.6", auth_env = "ADMIN_TOKEN", expect_status = 200 }]
+due = "2026-12-17T20:00:00-05:00"
+
+[[task]]
+id = "T10"
+title = "Web live round, scorecards, play-by-text panel"
+milestone = "v2"
+complexity = "medium"
+est_min = 50
+depends_on = ["T07", "T09"]
+post_deploy = [{ method = "GET", path = "/live", expect_status = 200 }]
+due = "2026-12-18T01:00:00-05:00"
+
+[[task]]
+id = "T11"
+title = "Spike: verify Linq V3 API, record fixtures"
+milestone = "v2"
+complexity = "medium"
+est_min = 30
+depends_on = ["T00", "H06"]
+wait_for = ["H01"]
+wait_until = "2026-12-17T14:00:00-05:00"
+tools_extra = "WebFetch,WebSearch"
+due = "2026-12-17T20:30:00-05:00"
+
+[[task]]
+id = "T12"
+title = "Linq bot: webhook, keywords, lock/reveal by text"
+milestone = "v2"
+complexity = "high"
+est_min = 80
+depends_on = ["T07", "T09", "T11"]
+post_deploy = [{ method = "POST", path = "/admin/linq/ensure-webhook", auth_env = "ADMIN_TOKEN", expect_status = 200 }]
+due = "2026-12-17T23:00:00-05:00"      # ahead of T10/T08: Wave 1 must lock D1/D2 by text before Fri noon
+
+[[task]]
+id = "T13"
+title = "Independent review: blind, settlement, scoring, webhook"
+milestone = "v2"
+complexity = "high"
+est_min = 40
+depends_on = ["T10", "T12"]
+latest_start = "2026-12-18T11:00:00-05:00"
+cut_rank = 3
+due = "2026-12-18T08:00:00-05:00"
+
+[[task]]
+id = "T14"
+title = "v2: fixes from peer notes + changelog"
+milestone = "v2"
+complexity = "medium"
+est_min = 35
+depends_on = ["T10", "T12", "T13"]
+wait_for = ["H09"]
+wait_until = "2026-12-18T11:00:00-05:00"
+tag = "v2"
+due = "2026-12-18T14:00:00-05:00"
+
+# ============================================================== v3 (Fri afternoon → Sat AM)
+[[task]]
+id = "T15"
+title = "H1 fixed-hour question (METAR T-group settlement)"
+milestone = "v3"
+complexity = "high"
+est_min = 65
+depends_on = ["T09", "T12"]
+due = "2026-12-18T17:00:00-05:00"
+
+[[task]]
+id = "T16"
+title = "Ops: failure alerts + public /status"
+milestone = "v3"
+complexity = "low"
+est_min = 25
+depends_on = ["T05", "T09"]
+due = "2026-12-18T18:00:00-05:00"
+
+[[task]]
+id = "T17"
+title = "Linq craft: contact card + confetti"
+milestone = "v3"
+complexity = "medium"
+est_min = 30
+depends_on = ["T12"]
+cut_rank = 2
+due = "2026-12-18T19:00:00-05:00"
+
+[[task]]
+id = "T18"
+title = "Leaderboard, /proof feed, share block"
+milestone = "v3"
+complexity = "medium"
+est_min = 50
+depends_on = ["T09", "T10", "T12"]
+wait_for = ["T08"]
+wait_until = "2026-12-18T20:00:00-05:00"
+due = "2026-12-18T22:00:00-05:00"
+
+[[task]]
+id = "T19"
+title = "v3: rotate Friday rounds into Blind Replay"
+milestone = "v3"
+complexity = "medium"
+est_min = 30
+depends_on = ["T04", "T09"]
+wait_for = ["T15", "T16", "T17", "T18"]
+wait_until = "2026-12-19T08:00:00-05:00"
+not_before = "2026-12-19T03:00:00-05:00"
+tag = "v3"
+due = "2026-12-19T10:00:00-05:00"
+
+[[task]]
+id = "T20"
+title = "Preliminary benchmark (G = 16, gated)"
+milestone = "v3"
+complexity = "medium"
+est_min = 100
+depends_on = ["T06"]
+tools_extra = "WebFetch,WebSearch"
+not_before = "2026-12-18T21:00:00-05:00"
+run_if_slack_min = 240
+latest_start = "2026-12-19T07:00:00-05:00"
+cut_rank = 1
+due = "2026-12-19T11:00:00-05:00"
+
+# ============================================================== v4 (Saturday) + freeze at 8 PM
+[[task]]
+id = "T21"
+title = "v4: fix from outside-user feedback"
+milestone = "v4"
+complexity = "medium"
+est_min = 40
+depends_on = ["T14"]
+wait_for = ["H12"]
+wait_until = "2026-12-19T15:00:00-05:00"
+latest_start = "2026-12-19T17:30:00-05:00"
+due = "2026-12-19T18:00:00-05:00"
+
+[[task]]
+id = "T22"
+title = "Hardening: invariants, privacy, acceptance script"
+milestone = "v4"
+complexity = "medium"
+est_min = 55
+depends_on = ["T14"]
+wait_for = ["T19", "H03"]
+wait_until = "2026-12-19T14:00:00-05:00"
+due = "2026-12-19T18:30:00-05:00"
+
+[[task]]
+id = "T23"
+title = "Release v4: README, proof, submission draft"
+milestone = "v4"
+complexity = "low"
+est_min = 25
+depends_on = ["T22"]
+wait_for = ["T21"]
+wait_until = "2026-12-19T18:45:00-05:00"
+tag = "v4"
+post_deploy = [{ method = "GET", path = "/changelog", expect_status = 200, contains = "v4" }]
+due = "2026-12-19T19:30:00-05:00"
+
+# ============================================================== human steps (Jason)
+[[task]]
+id = "H01"
+kind = "human"
+title = "Paste the Linq challenge brief"
+check_file = "docs/briefs/linq.md"
+check_min_bytes = 200
+due = "2026-12-17T09:00:00-05:00"
+instructions = "app.merryshipmas.com → Linq challenge → copy the full brief (incl. proof checks) into docs/briefs/linq.md."
+
+[[task]]
+id = "H02"
+kind = "human"
+title = "Paste the Nebius challenge brief"
+check_file = "docs/briefs/nebius.md"
+check_min_bytes = 200
+due = "2026-12-17T09:00:00-05:00"
+instructions = "app.merryshipmas.com → Nebius power-up → copy the brief into docs/briefs/nebius.md."
+
+[[task]]
+id = "H03"
+kind = "human"
+title = "Ask /help the 4 questions; record the answers"
+check_file = "docs/briefs/help-answers.md"
+check_min_entries = 4
+due = "2026-12-17T14:00:00-05:00"
+instructions = "Proof format for outside users; do voters who play still count; can you edit after submitting; video length limit."
+
+[[task]]
+id = "H04"
+kind = "human"
+title = "Nebius API key in .env"
+check_env = ["NEBIUS_API_KEY"]
+due = "2026-12-17T12:00:00-05:00"
+instructions = "Nebius Token Factory → API key → NEBIUS_API_KEY in .env and in Railway variables."
+
+[[task]]
+id = "H05"
+kind = "human"
+title = "Railway service live (GitHub auto-deploy + Postgres)"
+check_url = "/healthz"
+due = "2026-12-17T08:00:00-05:00"
+instructions = "See RUNBOOK §2. Put the public URL in .env as PUBLIC_BASE_URL."
+
+[[task]]
+id = "H06"
+kind = "human"
+title = "Linq sandbox: key, number, expiry in .env"
+check_env = ["LINQ_API_KEY", "LINQ_PHONE_NUMBER", "LINQ_SANDBOX_EXPIRES_AT"]
+due = "2026-12-17T12:00:00-05:00"
+instructions = "dashboard.linqapp.com/sandbox-signup; confirm expiry ≥ Dec 23 23:59 UTC; copy to .env and Railway."
+
+[[task]]
+id = "H07"
+kind = "human"
+title = "Give 2 peer reviews (≥45 s each) + post v1 in #show-your-v1"
+due = "2026-12-17T18:00:00-05:00"
+instructions = "Right after v1 is live. Then: autopilot done H07"
+
+[[task]]
+id = "H08"
+kind = "human"
+title = "Text PLAY from your phone: typing, tapback, reveal OK"
+due = "2026-12-18T08:30:00-05:00"
+instructions = "After T12 deploys. Reply 65. Check typing indicator, tapback, reveal + next question. Then: autopilot done H08"
+
+[[task]]
+id = "H09"
+kind = "human"
+title = "Paste ≥2 peer notes into feedback/peer-notes.md"
+check_file = "feedback/peer-notes.md"
+check_min_entries = 2
+due = "2026-12-18T09:00:00-05:00"
+instructions = "One '## PN-1 …' heading per note, with the note text. T14 ships fixes for them."
+
+[[task]]
+id = "H10"
+kind = "human"
+title = "Wave 1: 5–10 friends/family text PLAY (before Fri noon)"
+due = "2026-12-18T12:00:00-05:00"
+instructions = "Use source tags (PLAY NYU, PLAY FAM). Then: autopilot done H10"
+
+[[task]]
+id = "H11"
+kind = "human"
+title = "Gate B: S0 settled + web and text work end to end"
+due = "2026-12-18T10:00:00-05:00"
+instructions = "Check /status (S0 settled + its tester forecast scored) and play one live question on web and by text. Optional: RUNBOOK 'S0 text check' sends you S0's settlement text. Then: autopilot done H11"
+
+[[task]]
+id = "H12"
+kind = "human"
+title = "Paste outside-user feedback into feedback/user-feedback.md"
+check_file = "feedback/user-feedback.md"
+check_min_entries = 1
+due = "2026-12-19T13:00:00-05:00"
+instructions = "'## UF-1 …' per item; mark quotes you have consent to publish. T21 ships a fix for one."
+
+[[task]]
+id = "H13"
+kind = "human"
+title = "Waves 2–3: recruit outside players (NYU, personal chats)"
+due = "2026-12-19T12:00:00-05:00"
+instructions = "Keep going through Dec 23. Never ask active players to vote unless /help says it's safe."
+
+[[task]]
+id = "H14"
+kind = "human"
+title = "Record the 60-second demo video"
+due = "2026-12-19T21:30:00-05:00"
+instructions = "Script in docs/SUBMISSION.md (written by T23). Keep an offline copy."
+
+[[task]]
+id = "H15"
+kind = "human"
+title = "Submit by hand in app.merryshipmas.com; save the emailed receipt"
+due = "2026-12-19T23:00:00-05:00"
+instructions = "Builder MCP can't submit. Paste from docs/SUBMISSION.md. Hard close Sun 02:59 ET."

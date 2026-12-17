@@ -1,0 +1,4 @@
+.env
+feedback/*.md
+docs/briefs/*.md
+docs/REQUIREMENTS.md

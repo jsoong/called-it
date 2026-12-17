@@ -1,0 +1,22 @@
+# secrets and local state
+.env
+.venv/
+local.db
+*.db
+.cache/
+data/raw/
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# Claude Code worktrees + autopilot state
+.claude/worktrees/
+.claude/settings.local.json
+.autopilot/
+# Jason's private inputs (copied into worktrees via .worktreeinclude)
+feedback/*
+!feedback/README.md
+docs/briefs/*
+!docs/briefs/README.md
+docs/REQUIREMENTS.md
