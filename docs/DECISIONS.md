@@ -131,3 +131,69 @@ projector network might block.
 **Consequence:** a reload always restarts (the history lives only in the page). The history is client-held, but it
 only affects that browser's own summary; nothing is stored server-side in v1. T19's v2 deck reuses the same flow and
 adds its raw-sims and AI lines to the reveal.
+
+## D-011 NBM run label comes from `meta.json`, only when it is safe to trust (T01)
+**Context:** SPEC §5.2 expects the NBM run time from Open-Meteo's `static/meta.json` and asked T01 what happens when it
+lags the forecast. Verified: `https://api.open-meteo.com/data/ncep_nbm_conus/static/meta.json` has
+`last_run_initialisation_time` (12Z on Dec 17) and `last_run_availability_time` (13:19Z, +1:19), updates hourly. The
+forecast response itself carries no run time. Open-Meteo's servers are eventually consistent: it asks clients to wait
+10 min after `last_run_availability_time`. The `gfs_seamless` fallback has no meta.json (404).
+**Decision:** T06 reads meta.json before and after each NBM fetch and stores `nbm_run_utc = last_run_initialisation_time`
+only if (a) both reads agree and (b) the fetch started ≥ 10 min after `last_run_availability_time`. Otherwise, and
+always for `gfs_seamless`, it stores `nbm_run_utc = NULL` and shows `latest (fetched HH:MMZ)`. `refresh_forecasts`
+fetches when meta.json shows a new, settled run; if meta.json fails or hasn't advanced for 3 h, it fetches on time
+instead (at most hourly), so the 3 h NBM freshness rule never depends on meta.json.
+**Consequence:** a label is never one run ahead of the data, at the price of an occasional "latest (fetched …)"
+label for ≤ 20 min after a new run. No pause is ever caused by meta.json (SPEC §5.2, §8.4).
+
+## D-012 Routine vs special METAR on NWS: the `SLP` group, not a `METAR` prefix (T01)
+**Context:** SPEC §5.7 says routine reports are those whose raw text "starts with `METAR`, not `SPECI`". NWS
+`properties.rawMessage` starts with the station id (`KNYC 171251Z AUTO …`) for both kinds, so that test can't work
+there. AWC's text does start with `METAR`/`SPECI`, and AWC adds an explicit `metarType`.
+**Decision:** a report is routine when its text starts with `METAR`, or (no prefix, i.e. NWS) when it carries the
+sea-level-pressure remark `SLPddd` or `SLPNO`, which US routine METARs always include and specials don't. Text that
+starts with `SPECI` or has no `SLP` group is a special; empty text is no report. Verified: all 39 reports present in
+both feeds got the same type as AWC's `metarType` (`tests/test_fixtures.py`). Corrections (`METAR KMDW 171353Z COR …`)
+stay routine.
+**Consequence:** T06's `Metar.is_routine` implements this rule (`scripts/spike_weather.py:report_kind` is the
+reference); the SPEC behavior (routine reports only) is unchanged.
+
+## D-013 Ensembles: one call per family, Open-Meteo's hourly series (T01)
+**Context:** SPEC §5.2 says members are "often 3-hourly": take the daily max over available steps and interpolate
+linearly for H1. Verified: `models=ecmwf_ifs025` (51 members) and `models=gfs025` (31) are 3-hourly natively but the
+API returns hourly values by default (its own smooth interpolation, which can peak between native steps);
+`temporal_resolution=native` gives the 3-hourly steps at the same cost. A two-model call suffixes every column with the
+domain (`_ecmwf_ifs025_ensemble`, `_ncep_gefs025`), a one-model call doesn't. The H1 targets (14Z, 20Z, 02Z) never
+fall on a native step.
+**Decision:** fetch each family in its own call (`hourly=temperature_2m`, °F, station time zone, `forecast_days=3`,
+default hourly series): cost 5.1 + 3.1, same as one combined call; cache per family per cycle (from that family's
+meta.json); one late or broken family can't take the other down. Daily member max = max over the 24 local hours of the
+target date; H1 member value = the value at the target hour (T06's linear `members_at` is exact there).
+**Consequence:** member daily maxima are 0–0.5 °F higher than with native steps only (mean +0.07 °F on Dec 17,
++0.32 °F on Dec 18 at KNYC). `P_ref` barely moves (members are demeaned and recentered on NBM, SPEC §5.3); the raw
+"k of 82 sims" count is a little closer to a true daily max. Fixtures keep both forms.
+
+## D-014 H1 observations: read AWC and NWS, prefer AWC (T01)
+**Context:** SPEC §5.7 settles H1 from NWS observations and tries AWC only when NWS has nothing. In 26 h of data NWS
+left `rawMessage` empty for several routine reports (KNYC 11:51Z, many KMDW hours) and **blanked text it had shown
+10 minutes earlier** (KNYC 13:51Z, KMDW 13:33Z and 13:53Z; the latter re-sent as a `COR`). NWS can briefly report
+`temperature.value = null` while the raw T-group exists. AWC had every routine report with stable text, an explicit
+`metarType` and ~3 min latency.
+**Decision:** for the H1 observation (prompt line and settlement), each poll reads both AWC
+(`/api/data/metar?ids=KNYC&format=json&hours=3`) and NWS (`/stations/KNYC/observations?start&end`). Reports are keyed
+by station + observation time (AWC `obsTime`, NWS `timestamp`). For each report the AWC text wins when present
+(latest correction); NWS fills gaps. Then SPEC's rules apply unchanged: routine (D-012) with a T-group, window
+`[target − 30 min, target + 5 min]`, closest to target, wait until `target + 90 min` before voiding. Temperatures always
+come from the T-group, never from NWS `temperature.value`. Settlement `source` = `awc_metar` or `nws_metar`.
+**Consequence:** fewer waits and voids from NWS text gaps. Both feeds are official ASOS METARs, so I7 (official
+readings only) holds. T06 needs an AWC adapter on the main path, not only as a fallback.
+
+## D-015 NBS `txn` max covers 12Z → 06Z (correction to the D-007 note) (T01)
+**Context:** D-007 and T03's notes said the NBS daytime max covers "~7 AM–7 PM LST" (older MOS convention) and asked
+T01 to confirm. The NBM text-bulletin card (v4.2) and NBM weather-elements table, as quoted by a web search (vlab.noaa.gov
+still answers 403 to direct fetches), define `TXN` as an 18-hour max/min with MaxT valid 12Z → 06Z the next day,
+reported at 00Z.
+**Decision:** keep `x̂ = txn` on the 00Z row (D-007 unchanged); correct the window in `docs/api-notes/iem.md` and in
+the hand-check doc text generated by `scripts/build_replay_v1.py` (the JSON is byte-for-byte the same).
+**Consequence:** none for the v1 deck. The docs no longer promise a 7 AM–7 PM window; the official climate-day high
+still runs midnight → midnight LST, so the NBS max can miss a high set in the small hours (KNYC Dec 15, 3:03 AM).
