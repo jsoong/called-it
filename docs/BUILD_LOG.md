@@ -9,3 +9,4 @@ Written by the autopilot at each merge (times ET; active = agent working time, e
 | Thu 09:15 ET | T03 | Blind Replay v1 data (Dec 14-16, hand-checked) | medium → xhigh | 1 | 12m | 0 | 0m |
 | Thu 09:27 ET | T04 | Blind Replay UI + about/changelog pages | medium → xhigh | 1 | 11m | 0 | 0m |
 | Thu 09:45 ET | T01 | Spike: verify weather APIs, record fixtures | medium → xhigh | 1 | 17m | 0 | 0m |
+| Thu 10:04 ET | T02B | Ensemble reference: per-model demeaning, floor, raw sims | high → max | 1 | 18m | 0 | 0m |

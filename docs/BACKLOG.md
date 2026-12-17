@@ -25,3 +25,6 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   live round, to catch API drift (field names, ensemble member counts, NWS/AWC changes) while there is still time. (T01)
 - Open the NBM text card on vlab.noaa.gov from a normal browser to double-check D-015's 12Z→06Z `txn` window (the
   page answers 403 to fetch tools; the window comes from a search quote). (T01)
+- When a snapshot has members but `σ_a < 1e-9` (`method="normal"` with `members_used > 0`), log and alert once: every
+  member of a family being identical almost surely means a broken payload. Core only falls back (D-016); the alert
+  belongs where snapshots are written (T07, alerts in T16). (T02B)

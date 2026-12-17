@@ -2,7 +2,7 @@
 
 Kept current by every task. Target layout and rules: SPEC §2.1 and §3. This file says what exists **now**.
 
-## Module map (as of T01)
+## Module map (as of T02B)
 
 | Module | What it does |
 |---|---|
@@ -18,7 +18,7 @@ Kept current by every task. Target layout and rules: SPEC §2.1 and §3. This fi
 | `app/templates/` | `base.html` (nav, `head_extra` + `banner` blocks, footer attribution), `index.html` (Blind Replay landing), `about.html`, `changelog.html`, `coming_soon.html`, `proof.html`; partials: `replay_banner` (REPLAY), `replay_body` (one step: reveal, then question or summary, or the paused notice), `replay_question`, `replay_reveal`, `replay_summary`, `building_banner`. |
 | `app/static/site.css` | Base styles (18 px root font) that keep pages legible even without the Tailwind CDN; replay cards with large type and ≥ 44 px touch targets. |
 | `app/static/replay.js` | Keeps the replay slider, number box and quick picks in sync (event delegation, survives htmx swaps). Optional: the number box works alone. |
-| `app/core/reference.py` | `p_ref(anchor_f, threshold_f, *, sigma_floor_f, continuity, members=None) -> Reference`: the single baseline entry point (SPEC §5.3). No members → Normal form `1 − Φ((T − c − x̂)/σ_floor)`; members → T02B (raises `NotImplementedError` until then). `Reference` mirrors the `forecast_snapshots` columns. Also `p_ref_normal`, `normal_cdf`, `EnsembleMembers` (family label/count), σ priors (`sigma_floor_for`) and `continuity_for`. |
+| `app/core/reference.py` | `p_ref(anchor_f, threshold_f, *, sigma_floor_f, continuity, members=None) -> Reference`: the single baseline entry point (SPEC §5.3). No members → Normal form `1 − Φ((T − c − x̂)/σ_floor)`. Members (`EnsembleMembers`: ECMWF and GEFS float tuples, either may be empty; non-finite or missing values rejected) → per-model demeaning (`demeaned_anomalies`), `σ_a` ddof 0 (`pooled_sigma`), recentering on `x̂` with the floor factor `max(σ_a, σ_floor)/σ_a` (`floor_scale`, `recentered_members`), `P_ref` = share of recentered members ≥ `T − c` (`count_reaching`, 1e-9 °F tie tolerance), untouched `k_raw`/`P_raw`, `inter_model_gap`; `σ_a < 1e-9` → Normal form with the raw count kept (D-016). One family alone works the same (M = 31 or 51). `Reference` mirrors the `forecast_snapshots` columns (`method` = `members`/`normal`). Also `p_ref_normal`, `normal_cdf`, σ priors (`sigma_floor_for`) and `continuity_for`. |
 | `app/core/thresholds.py` | `pick_threshold(anchor_f, band, p_of_threshold)` → `ThresholdPick` or `None` (SPEC §5.4): candidates `⌊x̂⌋−2…⌈x̂⌉+3`, valid `[0.15, 0.85]`, closest to the band target, ties → lower `T`. `band_for(date, slot)`, `question_slot(code, h1_index)`. Takes a `p_of_threshold` callable so it works for both reference forms. |
 | `app/core/parser.py` | `parse_probability(text) -> Parsed(value, reason)` (SPEC §5.5, D-005). Regex + `Decimal`, no LLM. |
 | `app/core/scoring.py` | `brier`, `edge`, `score_forecast(p, y, p_ref, p_raw, model_ps) -> ForecastScore` (mirrors `scores`), `aggregate_leaderboard(ScoreEntry...) -> [LeaderboardRow]` (mean edge desc, ties → more settled, provisional < 10; D-006). |
@@ -53,7 +53,9 @@ POST /replay/answer (item_id, p, answers)
 ## Core math flow (pure, `app/core`)
 
 ```
-NBM anchor x̂, σ_floor, c ──► reference.p_ref(T) ──► thresholds.pick_threshold ──► T, P_ref(T)   (question opens)
+NBM anchor x̂, σ_floor, c ─────────────┐
+ECMWF (51) + GEFS (31) members, or none ┴─► reference.p_ref(T) ──► thresholds.pick_threshold ──► T, P_ref(T)  (question opens)
+   members: demean per family ─► pool, σ_a ─► x̂ + max(σ_a, σ_floor)/σ_a · a ─► share ≥ T − c   (+ raw k of M, gap)
 player text ──► parser.parse_probability ──► p                                              (lock)
 p, y, P_ref, P_raw, model p's ──► scoring.score_forecast ──► scores row ──► aggregate_leaderboard
 ```
@@ -72,7 +74,7 @@ IEM CLI JSON (final product) + bulletin MAXIMUM ─► official high ─► outc
 `tests/conftest.py` builds `Settings(_env_file=None)` with a temp SQLite file and an empty changelog, so tests never
 read the developer's `.env`. Suites: health/version, pages (nav, attribution, banned words), config + DB URL,
 changelog parsing, deploy files, invariant checker; core math (`test_core_*`: hand-computed
-Normal values, threshold tables, the §5.5 parser table + property test, Brier/edge, leaderboard); IEM parsing
+Normal values, threshold tables, the §5.5 parser table + property test, Brier/edge, leaderboard; ensemble members in `test_core_reference_members.py`: bimodal vs one pooled mean, spread floor, `σ_a = 0`, continuity and float-noise ties, GEFS-only/ECMWF-only, raw counts, agreement with the Normal form on large normal samples, random-ensemble properties, the recorded T01 ensembles); IEM parsing
 (`test_iem.py`: final-CLI timestamps, bulletin cross-check, NBS `txn`, point-in-time run) and the replay data
 (`test_replay_v1.py`: committed JSON = fresh build, hand values, outcome-blind selection, `--check` tamper cases);
 Blind Replay service (`test_replay_service.py`: deck validation fails closed, `ReplayPrompt` has no hidden field,
