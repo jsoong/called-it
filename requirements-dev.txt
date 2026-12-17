@@ -1,0 +1,5 @@
+pytest>=8.3
+pytest-timeout>=2.3
+respx>=0.21
+ruff>=0.6
+time-machine>=2.15

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Changelog{% endblock %}
+{% block content %}
+<h1>Changelog</h1>
+<p class="lede">Every release, newest first: what changed, why, and the feedback behind it.</p>
+{% if entries %}
+  {% for entry in entries %}
+  <section class="card">
+    <h2 style="margin-top:0">
+      {% if entry.tag_url %}<a href="{{ entry.tag_url }}">{{ entry.version }}</a>{% else %}{{ entry.version }}{% endif %}
+      · {{ entry.title }}
+    </h2>
+    <p class="muted">{{ entry.date }}</p>
+    {% if entry.changes %}
+    <ul>
+      {% for change in entry.changes %}
+      <li>
+        {{ change.what }}
+        {% if change.source %}<span class="muted">(source: {{ change.source }}{% if change.evidence %}; {{ change.evidence }}{% endif %})</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  {% endfor %}
+{% else %}
+  <div class="card">
+    <h2 style="margin-top:0">First release on its way</h2>
+    <p>v1 brings the Blind Replay: three settled days you can play in under a minute. Each later version adds an entry here naming the peer note, player feedback or test that prompted it.</p>
+  </div>
+{% endif %}
+{% endblock %}

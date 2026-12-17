@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Forecast today's weather{% endblock %}
+{% block banner %}{% include "partials/building_banner.html" %}{% endblock %}
+{% block content %}
+<p><span class="pill">Coming first: Blind Replay</span></p>
+<h1>Called It</h1>
+<p class="lede">The game where you forecast today's weather against weather models and open-weight AI, and find out who got it right.</p>
+
+<div class="card">
+  <h2 style="margin-top:0">How a round works</h2>
+  <ol class="steps">
+    <li>See the question: will the official high at a US weather station reach a threshold today?</li>
+    <li>Look at the morning forecast, then call the chance from 0 to 100%. Your first answer locks.</li>
+    <li>Only then see the weather-model baseline, 82 physics simulations, open-weight AI picks and the crowd.</li>
+    <li>When the official NWS reading comes in, everyone is scored the same way.</li>
+  </ol>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3 style="margin-top:0">Blind Replay</h3>
+    <p>Three days that already happened, played blind: you see what forecasters saw that morning, call it, and get the answer right away. About 45 seconds, no login.</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Live round</h3>
+    <p>Today's real highs in New York (Central Park) and Chicago (Midway), on the web or by text message. Scored by the next morning's official report.</p>
+  </div>
+</div>
+
+<p class="muted">Want the details? <a href="/about">Read how it works</a>, including where the data comes from and what is real today.</p>
+{% endblock %}
