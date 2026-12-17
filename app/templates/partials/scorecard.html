@@ -34,5 +34,5 @@
   </div>
   <p class="replay-edge">Your edge: <strong>{{ c.edge|signed }}</strong> ·
     {% if c.edge|signed == "0.000" %}level with the baseline{% elif c.edge > 0 %}you beat the baseline{% else %}the baseline was closer{% endif %}</p>
-  <p class="replay-facts muted">Official reading: {{ c.source_label }} daily climate report. Scored against the forecasts as they stood when you locked ({{ h.as_of|when(site_tz) }}). Lower Brier is better.</p>
+  <p class="replay-facts muted">Official reading: {% if c.source == "iem_cli" %}NWS daily climate report{% else %}{{ c.source_label }}{% endif %}. Scored against the forecasts as they stood when you locked ({{ h.as_of|when(site_tz) }}). Lower Brier is better.</p>
 </section>
