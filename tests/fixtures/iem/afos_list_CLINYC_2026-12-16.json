@@ -1,0 +1,75 @@
+{
+ "schema": {
+  "fields": [
+   {
+    "name": "index",
+    "type": "integer"
+   },
+   {
+    "name": "entered",
+    "type": "string",
+    "extDtype": "str"
+   },
+   {
+    "name": "pil",
+    "type": "string",
+    "extDtype": "str"
+   },
+   {
+    "name": "product_id",
+    "type": "string",
+    "extDtype": "str"
+   },
+   {
+    "name": "cccc",
+    "type": "string",
+    "extDtype": "str"
+   },
+   {
+    "name": "count",
+    "type": "integer"
+   },
+   {
+    "name": "link",
+    "type": "string",
+    "extDtype": "str"
+   },
+   {
+    "name": "text_link",
+    "type": "string",
+    "extDtype": "str"
+   }
+  ],
+  "primaryKey": [
+   "index"
+  ],
+  "pandas_version": "1.4.0"
+ },
+ "data": [
+  {
+   "index": 0,
+   "entered": "2026-12-16T07:11:00Z",
+   "pil": "CLINYC",
+   "product_id": "202612160711-KOKX-CDUS41-CLINYC",
+   "cccc": "KOKX",
+   "count": 1,
+   "link": "https://mesonet.agron.iastate.edu/p.php?pid=202612160711-KOKX-CDUS41-CLINYC",
+   "text_link": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612160711-KOKX-CDUS41-CLINYC"
+  },
+  {
+   "index": 1,
+   "entered": "2026-12-16T21:56:00Z",
+   "pil": "CLINYC",
+   "product_id": "202612162156-KOKX-CDUS41-CLINYC",
+   "cccc": "KOKX",
+   "count": 1,
+   "link": "https://mesonet.agron.iastate.edu/p.php?pid=202612162156-KOKX-CDUS41-CLINYC",
+   "text_link": "https://mesonet.agron.iastate.edu/api/1/nwstext/202612162156-KOKX-CDUS41-CLINYC"
+  }
+ ],
+ "_fixture": {
+  "url": "https://mesonet.agron.iastate.edu/api/1/nws/afos/list.json?pil=CLINYC&date=2026-12-16",
+  "fetched_utc": "2026-12-17T14:38:51Z",
+  "trimmed": "unchanged"
+ }
+}

@@ -1,0 +1,545 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-17T13:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-17T13:51:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 2.2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -3.9,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-17T12:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-17T12:51:00+00:00",
+    "rawMessage": "KNYC 171251Z AUTO 00000KT 10SM CLR 02/M05 A3030 RMK AO2 SLP253 T00221050",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 2.2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-17T11:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-17T11:51:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 2.2,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5.6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-17T10:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-17T10:51:00+00:00",
+    "rawMessage": "KNYC 171051Z AUTO VRB04KT 10SM CLR 03/M06 A3028 RMK AO2 SLP244 T00281056",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 2.8,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5.6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-17T09:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-17T09:51:00+00:00",
+    "rawMessage": "KNYC 170951Z AUTO 28006KT 10SM CLR 03/M06 A3024 RMK AO2 SLP231 T00281056",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 2.8,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5.6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-17T08:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-17T08:51:00+00:00",
+    "rawMessage": "KNYC 170851Z AUTO 27007G17KT 230V290 10SM CLR 03/M06 A3022 RMK AO2 SLP225 T00281061 51028",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 2.8,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6.1,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-17T07:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-17T07:51:00+00:00",
+    "rawMessage": "KNYC 170751Z AUTO VRB05KT 10SM CLR 03/M07 A3021 RMK AO2 SLP221 T00331067",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 3.3,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6.7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-17T06:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-17T06:51:00+00:00",
+    "rawMessage": "KNYC 170651Z AUTO VRB06G18KT 10SM CLR 03/M07 A3017 RMK AO2 SLP209 T00331067",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 3.3,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6.7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-17T04:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-17T04:51:00+00:00",
+    "rawMessage": "KNYC 170451Z AUTO 10SM CLR 04/M07 A3011 RMK AO2 PK WND 27026/0355 SLP187 T00391067 401390028",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 3.9,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6.7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-17T03:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-17T03:51:00+00:00",
+    "rawMessage": "KNYC 170351Z AUTO 29008G24KT 260V350 10SM CLR 04/M07 A3010 RMK AO2 PK WND 28026/0256 SLP184 T00391067",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 3.9,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6.7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-17T02:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-17T02:51:00+00:00",
+    "rawMessage": "KNYC 170251Z AUTO 28012G22KT 10SM CLR 04/M07 A3008 RMK AO2 PK WND 27031/0235 PRESRR SLP177 T00391067 53033",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 3.9,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6.7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-17T01:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-17T01:51:00+00:00",
+    "rawMessage": "KNYC 170151Z AUTO 29009G20KT 10SM CLR 04/M07 A3003 RMK AO2 PK WND 29028/0105 SLP160 T00441067",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 4.4,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6.7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-17T00:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-17T00:51:00+00:00",
+    "rawMessage": "KNYC 170051Z AUTO 29011G24KT 10SM SCT050 04/M07 A3000 RMK AO2 PK WND 27027/0017 SLP152 T00441067",
+    "textDescription": "Partly Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 4.4,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -6.7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-16T23:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-16T23:51:00+00:00",
+    "rawMessage": "KNYC 162351Z AUTO 29013G25KT 10SM OVC047 04/M05 A2998 RMK AO2 PK WND 28030/2257 SLP143 T00391050 10050 20039 51051",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 3.9,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-16T22:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-16T22:51:00+00:00",
+    "rawMessage": "KNYC 162251Z AUTO 28013G27KT 10SM BKN046 OVC050 04/M04 A2993 RMK AO2 PK WND 31034/2213 SLP127 T00391044",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 3.9,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -4.4,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-16T21:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-16T21:51:00+00:00",
+    "rawMessage": "KNYC 162151Z AUTO 27018G31KT 230V290 10SM BKN048 OVC060 04/M06 A2988 RMK AO2 PK WND 27031/2122 SLP110 T00391056",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 3.9,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -5.6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-16T20:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-16T20:51:00+00:00",
+    "rawMessage": "KNYC 162051Z AUTO 28013G29KT 10SM BKN045 OVC050 04/M04 A2983 RMK AO2 PK WND 29032/2006 SLP092 T00391044 53049",
+    "textDescription": "Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 3.9,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -4.4,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-16T19:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-16T19:51:00+00:00",
+    "rawMessage": "KNYC 161951Z AUTO 28010G29KT 240V320 10SM OVC043 04/M04 A2978 RMK AO2 PK WND 28034/1940 SLP075 T00441044",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 4.4,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -4.4,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-16T18:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-16T18:51:00+00:00",
+    "rawMessage": "KNYC 161851Z AUTO 27014G30KT 230V300 10SM BKN035 OVC044 04/M02 A2972 RMK AO2 PK WND 26030/1846 SLP057 T00441017",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 4.4,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": -1.7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-16T17:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-16T17:51:00+00:00",
+    "rawMessage": "KNYC 161751Z AUTO 10SM BKN035 BKN042 OVC050 05/00 A2968 RMK AO2 RAE31 SLP043 P0000 60007 T00500000 10078 20028 53016",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 5,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-16T17:35:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-16T17:35:00+00:00",
+    "rawMessage": "KNYC 161735Z AUTO 10SM FEW022 BKN035 OVC049 04/01 A2968 RMK AO2 RAE31 P0000 T00440006",
+    "textDescription": "Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 4.4,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": 0.6,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-16T16:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-16T16:51:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 3.9,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": 1.1,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-16T16:21:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-16T16:21:00+00:00",
+    "rawMessage": "KNYC 161621Z AUTO 10SM -RA BKN016 OVC022 03/01 A2966 RMK AO2 P0002 T00330011",
+    "textDescription": "Light Rain",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 3.3,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": 1.1,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-16T15:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-16T15:51:00+00:00",
+    "rawMessage": "KNYC 161551Z AUTO 3SM -RA BR OVC013 03/01 A2965 RMK AO2 SLP033 P0003 T00330011",
+    "textDescription": "Light Rain and Fog/Mist",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 3.3,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": 1.1,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-16T15:00:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-16T15:00:00+00:00",
+    "rawMessage": "KNYC 161500Z AUTO 6SM -RA BR BKN014 OVC020 03/02 A2964 RMK AO2 P0000 T00330017",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 3.3,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": 1.7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-16T14:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-16T14:51:00+00:00",
+    "rawMessage": "KNYC 161451Z AUTO 7SM -RA OVC016 04/02 A2964 RMK AO2 RAB1356 SLP027 P0002 60002 T00390022 53010",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 3.9,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": 2.2,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-16T13:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-16T13:51:00+00:00",
+    "rawMessage": "KNYC 161351Z AUTO 10SM OVC020 06/02 A2961 RMK AO2 RAB19E28 SLP018 P0000 T00560017",
+    "textDescription": "Cloudy",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 5.6,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": 1.7,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "@id": "https://api.weather.gov/stations/KNYC/observations/2026-12-16T12:51:00+00:00",
+    "stationId": "KNYC",
+    "timestamp": "2026-12-16T12:51:00+00:00",
+    "rawMessage": "",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 6.7,
+     "qualityControl": "V"
+    },
+    "dewpoint": {
+     "unitCode": "wmoUnit:degC",
+     "value": 2.8,
+     "qualityControl": "V"
+    }
+   }
+  }
+ ],
+ "pagination": {
+  "next": "https://api.weather.gov/stations/KNYC/observations?cursor=eyJzIjoiMjAyNi0xMi0xNlQxMjo1MTowMCswMDowMCJ9"
+ },
+ "_fixture": {
+  "url": "https://api.weather.gov/stations/KNYC/observations?start=2026-12-16T12%3A38%3A48Z&end=2026-12-17T14%3A38%3A48Z",
+  "fetched_utc": "2026-12-17T14:38:52Z",
+  "trimmed": "features[].properties kept: ['@id', 'stationId', 'timestamp', 'rawMessage', 'textDescription', 'temperature', 'dewpoint']; @context and geometry dropped"
+ }
+}

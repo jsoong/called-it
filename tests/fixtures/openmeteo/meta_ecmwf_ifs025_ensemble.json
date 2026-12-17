@@ -1,0 +1,14 @@
+{
+ "chunk_time_length": 104,
+ "data_end_time": 1798772400,
+ "last_run_availability_time": 1797504653,
+ "last_run_initialisation_time": 1797465600,
+ "last_run_modification_time": 1797504653,
+ "temporal_resolution_seconds": 10800,
+ "update_interval_seconds": 21600,
+ "_fixture": {
+  "url": "https://api.open-meteo.com/data/ecmwf_ifs025_ensemble/static/meta.json",
+  "fetched_utc": "2026-12-17T14:38:48Z",
+  "trimmed": "crs_wkt dropped"
+ }
+}

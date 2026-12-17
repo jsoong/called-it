@@ -1,0 +1,1913 @@
+{
+ "_fixture": {
+  "url": "https://aviationweather.gov/api/data/metar?ids=KNYC%2CKMDW&format=json&hours=30",
+  "fetched_utc": "2026-12-17T14:38:54Z",
+  "trimmed": "unchanged; the API returns a bare list, kept under `response`"
+ },
+ "response": [
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-17T14:20:56.156Z",
+   "obsTime": 1797517020,
+   "reportTime": "2026-12-17T14:17:00.000Z",
+   "temp": -0.6,
+   "dewp": -1.1,
+   "wdir": 220,
+   "wspd": 3,
+   "visib": 0.75,
+   "altim": 1013.6,
+   "qcField": 4,
+   "wxString": "-SN BR",
+   "precip": 0.005,
+   "metarType": "SPECI",
+   "rawOb": "SPECI KMDW 171417Z 22003KT 3/4SM R04R/P6000FT -SN BR FEW005 OVC019 M01/M01 A2993 RMK AO2 P0000 T10061011",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "FEW",
+     "base": 500
+    },
+    {
+     "cover": "OVC",
+     "base": 1900
+    }
+   ],
+   "fltCat": "LIFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-17T14:04:03.920Z",
+   "obsTime": 1797515580,
+   "reportTime": "2026-12-17T14:00:00.000Z",
+   "temp": 0,
+   "dewp": -1.7,
+   "wdir": 210,
+   "wspd": 3,
+   "visib": 0.5,
+   "altim": 1013.6,
+   "slp": 1014.6,
+   "qcField": 5,
+   "wxString": "SN FZFG",
+   "precip": 0.005,
+   "vertVis": 20,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 171353Z COR 21003KT 1/2SM R04R/4000FT SN FZFG VV020 00/M02 A2993 RMK AO2 SLP146 P0000 T00001017",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "OVX",
+   "clouds": [
+    {
+     "cover": "OVX",
+     "base": 2000
+    }
+   ],
+   "fltCat": "LIFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-17T13:54:08.581Z",
+   "obsTime": 1797515460,
+   "reportTime": "2026-12-17T14:00:00.000Z",
+   "temp": 2.2,
+   "dewp": -3.9,
+   "wdir": 240,
+   "wspd": 5,
+   "visib": "10+",
+   "altim": 1026.8,
+   "slp": 1026.1,
+   "qcField": 6,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 171351Z AUTO 24005KT 10SM CLR 02/M04 A3032 RMK AO2 SLP261 T00221039",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-17T13:36:24.161Z",
+   "obsTime": 1797514380,
+   "reportTime": "2026-12-17T13:33:00.000Z",
+   "temp": 0,
+   "dewp": -1.7,
+   "wdir": 190,
+   "wspd": 3,
+   "visib": 1.25,
+   "altim": 1013.6,
+   "qcField": 4,
+   "wxString": "-SN BR",
+   "precip": 0.005,
+   "metarType": "SPECI",
+   "rawOb": "SPECI KMDW 171333Z 19003KT 1 1/4SM -SN BR OVC028 00/M02 A2993 RMK AO2 P0000 T00001017",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "OVC",
+     "base": 2800
+    }
+   ],
+   "fltCat": "IFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-17T12:56:41.364Z",
+   "obsTime": 1797511980,
+   "reportTime": "2026-12-17T13:00:00.000Z",
+   "temp": 0,
+   "dewp": -2.8,
+   "wdir": 210,
+   "wspd": 3,
+   "visib": 9,
+   "altim": 1014,
+   "slp": 1014.9,
+   "qcField": 4,
+   "wxString": "-SN",
+   "precip": 0.005,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 171253Z 21003KT 9SM -SN OVC050 00/M03 A2994 RMK AO2 SNB11 SLP149 P0000 T00001028",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "OVC",
+     "base": 5000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-17T12:54:09.668Z",
+   "obsTime": 1797511860,
+   "reportTime": "2026-12-17T13:00:00.000Z",
+   "temp": 2.2,
+   "dewp": -5,
+   "wdir": 0,
+   "wspd": 0,
+   "visib": "10+",
+   "altim": 1026.2,
+   "slp": 1025.3,
+   "qcField": 6,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 171251Z AUTO 00000KT 10SM CLR 02/M05 A3030 RMK AO2 SLP253 T00221050",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-17T11:56:43.304Z",
+   "obsTime": 1797508380,
+   "reportTime": "2026-12-17T12:00:00.000Z",
+   "temp": 0,
+   "dewp": -3.3,
+   "wdir": 190,
+   "wspd": 3,
+   "visib": "10+",
+   "altim": 1014,
+   "slp": 1015.2,
+   "qcField": 4,
+   "presTend": -0.6,
+   "maxT": 0,
+   "minT": -0.6,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 171153Z 19003KT 10SM BKN075 OVC090 00/M03 A2994 RMK AO2 SLP152 T00001033 10000 21006 55006",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 7500
+    },
+    {
+     "cover": "OVC",
+     "base": 9000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-17T11:54:03.244Z",
+   "obsTime": 1797508260,
+   "reportTime": "2026-12-17T12:00:00.000Z",
+   "temp": 2.2,
+   "dewp": -5.6,
+   "wdir": "VRB",
+   "wspd": 6,
+   "visib": "10+",
+   "altim": 1025.5,
+   "slp": 1024.5,
+   "qcField": 6,
+   "presTend": 2,
+   "maxT": 3.3,
+   "minT": 2.2,
+   "pcp24hr": 0.07,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 171151Z AUTO VRB06KT 10SM CLR 02/M06 A3028 RMK AO2 SLP245 70007 T00221056 10033 20022 51020",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-17T10:56:33.290Z",
+   "obsTime": 1797504780,
+   "reportTime": "2026-12-17T11:00:00.000Z",
+   "temp": 0,
+   "dewp": -3.9,
+   "wdir": 0,
+   "wspd": 0,
+   "visib": "10+",
+   "altim": 1014,
+   "slp": 1015.2,
+   "qcField": 4,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 171053Z 00000KT 10SM BKN095 OVC110 00/M04 A2994 RMK AO2 SLP152 T00001039",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 9500
+    },
+    {
+     "cover": "OVC",
+     "base": 11000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-17T10:54:08.540Z",
+   "obsTime": 1797504660,
+   "reportTime": "2026-12-17T11:00:00.000Z",
+   "temp": 2.8,
+   "dewp": -5.6,
+   "wdir": "VRB",
+   "wspd": 4,
+   "visib": "10+",
+   "altim": 1025.5,
+   "slp": 1024.4,
+   "qcField": 6,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 171051Z AUTO VRB04KT 10SM CLR 03/M06 A3028 RMK AO2 SLP244 T00281056",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-17T09:56:47.121Z",
+   "obsTime": 1797501180,
+   "reportTime": "2026-12-17T10:00:00.000Z",
+   "temp": 0,
+   "dewp": -3.9,
+   "wdir": 200,
+   "wspd": 7,
+   "visib": "10+",
+   "altim": 1014.6,
+   "slp": 1015.7,
+   "qcField": 4,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 170953Z 20007KT 10SM OVC110 00/M04 A2996 RMK AO2 SLP157 T00001039",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "OVC",
+     "base": 11000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-17T09:54:06.538Z",
+   "obsTime": 1797501060,
+   "reportTime": "2026-12-17T10:00:00.000Z",
+   "temp": 2.8,
+   "dewp": -5.6,
+   "wdir": 280,
+   "wspd": 6,
+   "visib": "10+",
+   "altim": 1024.1,
+   "slp": 1023.1,
+   "qcField": 6,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 170951Z AUTO 28006KT 10SM CLR 03/M06 A3024 RMK AO2 SLP231 T00281056",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-17T08:56:28.024Z",
+   "obsTime": 1797497580,
+   "reportTime": "2026-12-17T09:00:00.000Z",
+   "temp": 0,
+   "dewp": -4.4,
+   "wdir": 200,
+   "wspd": 5,
+   "visib": "10+",
+   "altim": 1014.6,
+   "slp": 1015.7,
+   "qcField": 4,
+   "presTend": -2.2,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 170853Z 20005KT 10SM FEW075 BKN090 OVC120 00/M04 A2996 RMK AO2 SLP157 T00001044 56022",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "FEW",
+     "base": 7500
+    },
+    {
+     "cover": "BKN",
+     "base": 9000
+    },
+    {
+     "cover": "OVC",
+     "base": 12000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-17T08:54:09.642Z",
+   "obsTime": 1797497460,
+   "reportTime": "2026-12-17T09:00:00.000Z",
+   "temp": 2.8,
+   "dewp": -6.1,
+   "wdir": 270,
+   "wspd": 7,
+   "wgst": 17,
+   "visib": "10+",
+   "altim": 1023.5,
+   "slp": 1022.5,
+   "qcField": 6,
+   "presTend": 2.8,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 170851Z AUTO 27007G17KT 230V290 10SM CLR 03/M06 A3022 RMK AO2 SLP225 T00281061 51028",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-17T07:56:25.901Z",
+   "obsTime": 1797493980,
+   "reportTime": "2026-12-17T08:00:00.000Z",
+   "temp": -0.6,
+   "dewp": -5.6,
+   "wdir": 190,
+   "wspd": 5,
+   "visib": "10+",
+   "altim": 1015.3,
+   "slp": 1016.4,
+   "qcField": 4,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 170753Z 19005KT 10SM FEW040 BKN140 OVC180 M01/M06 A2998 RMK AO2 SLP164 T10061056",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "FEW",
+     "base": 4000
+    },
+    {
+     "cover": "BKN",
+     "base": 14000
+    },
+    {
+     "cover": "OVC",
+     "base": 18000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-17T07:54:05.305Z",
+   "obsTime": 1797493860,
+   "reportTime": "2026-12-17T08:00:00.000Z",
+   "temp": 3.3,
+   "dewp": -6.7,
+   "wdir": "VRB",
+   "wspd": 5,
+   "visib": "10+",
+   "altim": 1023.1,
+   "slp": 1022.1,
+   "qcField": 6,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 170751Z AUTO VRB05KT 10SM CLR 03/M07 A3021 RMK AO2 SLP221 T00331067",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-17T06:56:34.925Z",
+   "obsTime": 1797490380,
+   "reportTime": "2026-12-17T07:00:00.000Z",
+   "temp": -0.6,
+   "dewp": -5.6,
+   "wdir": 170,
+   "wspd": 7,
+   "visib": "10+",
+   "altim": 1016,
+   "slp": 1017,
+   "qcField": 4,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 170653Z 17007KT 10SM FEW100 OVC130 M01/M06 A3000 RMK AO2 SLP170 T10061056",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "FEW",
+     "base": 10000
+    },
+    {
+     "cover": "OVC",
+     "base": 13000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-17T06:54:05.176Z",
+   "obsTime": 1797490260,
+   "reportTime": "2026-12-17T07:00:00.000Z",
+   "temp": 3.3,
+   "dewp": -6.7,
+   "wdir": "VRB",
+   "wspd": 6,
+   "wgst": 18,
+   "visib": "10+",
+   "altim": 1021.8,
+   "slp": 1020.9,
+   "qcField": 6,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 170651Z AUTO VRB06G18KT 10SM CLR 03/M07 A3017 RMK AO2 SLP209 T00331067",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-17T05:56:41.133Z",
+   "obsTime": 1797486780,
+   "reportTime": "2026-12-17T06:00:00.000Z",
+   "temp": -0.6,
+   "dewp": -6.1,
+   "wdir": 170,
+   "wspd": 6,
+   "visib": "10+",
+   "altim": 1017,
+   "slp": 1018.1,
+   "qcField": 4,
+   "presTend": -2.2,
+   "maxT": -0.6,
+   "minT": -2.2,
+   "maxT24": 0,
+   "minT24": -7.8,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 170553Z 17006KT 10SM SCT130 OVC170 M01/M06 A3003 RMK AO2 SLP181 T10061061 11006 21022 400001078 58022",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "SCT",
+     "base": 13000
+    },
+    {
+     "cover": "OVC",
+     "base": 17000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-17T05:54:06.181Z",
+   "obsTime": 1797486660,
+   "reportTime": "2026-12-17T06:00:00.000Z",
+   "temp": 3.3,
+   "dewp": -6.7,
+   "wdir": "VRB",
+   "wspd": 6,
+   "wgst": 22,
+   "visib": "10+",
+   "altim": 1020.7,
+   "slp": 1019.7,
+   "qcField": 6,
+   "presTend": 2,
+   "maxT": 4.4,
+   "minT": 3.3,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 170551Z AUTO VRB06G22KT 10SM CLR 03/M07 A3014 RMK AO2 SLP197 T00331067 10044 20033 53020",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-17T04:56:31.425Z",
+   "obsTime": 1797483180,
+   "reportTime": "2026-12-17T05:00:00.000Z",
+   "temp": -1.1,
+   "dewp": -5.6,
+   "wdir": 180,
+   "wspd": 6,
+   "visib": "10+",
+   "altim": 1018,
+   "slp": 1019.2,
+   "qcField": 4,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 170453Z 18006KT 10SM SCT130 OVC170 M01/M06 A3006 RMK AO2 SLP192 T10111056",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "SCT",
+     "base": 13000
+    },
+    {
+     "cover": "OVC",
+     "base": 17000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-17T04:54:03.371Z",
+   "obsTime": 1797483060,
+   "reportTime": "2026-12-17T05:00:00.000Z",
+   "temp": 3.9,
+   "dewp": -6.7,
+   "visib": "10+",
+   "altim": 1019.7,
+   "slp": 1018.7,
+   "qcField": 6,
+   "maxT24": 13.9,
+   "minT24": 2.8,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 170451Z AUTO 10SM CLR 04/M07 A3011 RMK AO2 PK WND 27026/0355 SLP187 T00391067 401390028",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-17T03:56:33.624Z",
+   "obsTime": 1797479580,
+   "reportTime": "2026-12-17T04:00:00.000Z",
+   "temp": -1.1,
+   "dewp": -6.1,
+   "wdir": 180,
+   "wspd": 6,
+   "visib": "10+",
+   "altim": 1018.7,
+   "slp": 1019.8,
+   "qcField": 4,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 170353Z 18006KT 10SM BKN120 OVC170 M01/M06 A3008 RMK AO2 SLP198 T10111061",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 12000
+    },
+    {
+     "cover": "OVC",
+     "base": 17000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-17T03:54:04.534Z",
+   "obsTime": 1797479460,
+   "reportTime": "2026-12-17T04:00:00.000Z",
+   "temp": 3.9,
+   "dewp": -6.7,
+   "wdir": 290,
+   "wspd": 8,
+   "wgst": 24,
+   "visib": "10+",
+   "altim": 1019.4,
+   "slp": 1018.4,
+   "qcField": 6,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 170351Z AUTO 29008G24KT 260V350 10SM CLR 04/M07 A3010 RMK AO2 PK WND 28026/0256 SLP184 T00391067",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-17T02:59:23.421Z",
+   "obsTime": 1797475980,
+   "reportTime": "2026-12-17T03:00:00.000Z",
+   "temp": -1.7,
+   "dewp": -6.7,
+   "wdir": 180,
+   "wspd": 7,
+   "visib": "10+",
+   "altim": 1019,
+   "slp": 1020.5,
+   "qcField": 4,
+   "presTend": -0.1,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 170253Z 18007KT 10SM OVC160 M02/M07 A3009 RMK AO2 SLP205 T10171067 58001",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "OVC",
+     "base": 16000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-17T02:59:14.165Z",
+   "obsTime": 1797475860,
+   "reportTime": "2026-12-17T03:00:00.000Z",
+   "temp": 3.9,
+   "dewp": -6.7,
+   "wdir": 280,
+   "wspd": 12,
+   "wgst": 22,
+   "visib": "10+",
+   "altim": 1018.7,
+   "slp": 1017.7,
+   "qcField": 6,
+   "presTend": 3.3,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 170251Z AUTO 28012G22KT 10SM CLR 04/M07 A3008 RMK AO2 PK WND 27031/0235 PRESRR SLP177 T00391067 53033",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-17T02:56:53.267Z",
+   "obsTime": 1797472380,
+   "reportTime": "2026-12-17T02:00:00.000Z",
+   "temp": -1.7,
+   "dewp": -7.8,
+   "wdir": 170,
+   "wspd": 7,
+   "visib": "10+",
+   "altim": 1019.4,
+   "slp": 1020.8,
+   "qcField": 4,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 170153Z 17007KT 10SM BKN140 OVC200 M02/M08 A3010 RMK AO2 SLP208 T10171078",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 14000
+    },
+    {
+     "cover": "OVC",
+     "base": 20000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-17T01:54:06.925Z",
+   "obsTime": 1797472260,
+   "reportTime": "2026-12-17T02:00:00.000Z",
+   "temp": 4.4,
+   "dewp": -6.7,
+   "wdir": 290,
+   "wspd": 9,
+   "wgst": 20,
+   "visib": "10+",
+   "altim": 1017,
+   "slp": 1016,
+   "qcField": 6,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 170151Z AUTO 29009G20KT 10SM CLR 04/M07 A3003 RMK AO2 PK WND 29028/0105 SLP160 T00441067",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-17T00:54:06.866Z",
+   "obsTime": 1797468660,
+   "reportTime": "2026-12-17T01:00:00.000Z",
+   "temp": 4.4,
+   "dewp": -6.7,
+   "wdir": 290,
+   "wspd": 11,
+   "wgst": 24,
+   "visib": "10+",
+   "altim": 1016,
+   "slp": 1015.2,
+   "qcField": 6,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 170051Z AUTO 29011G24KT 10SM SCT050 04/M07 A3000 RMK AO2 PK WND 27027/0017 SLP152 T00441067",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "SCT",
+   "clouds": [
+    {
+     "cover": "SCT",
+     "base": 5000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T23:54:07.442Z",
+   "obsTime": 1797465060,
+   "reportTime": "2026-12-17T00:00:00.000Z",
+   "temp": 3.9,
+   "dewp": -5,
+   "wdir": 290,
+   "wspd": 13,
+   "wgst": 25,
+   "visib": "10+",
+   "altim": 1015.3,
+   "slp": 1014.3,
+   "qcField": 6,
+   "presTend": 5.1,
+   "maxT": 5,
+   "minT": 3.9,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 162351Z AUTO 29013G25KT 10SM OVC047 04/M05 A2998 RMK AO2 PK WND 28030/2257 SLP143 T00391050 10050 20039 51051",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "OVC",
+     "base": 4700
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T22:54:05.100Z",
+   "obsTime": 1797461460,
+   "reportTime": "2026-12-16T23:00:00.000Z",
+   "temp": 3.9,
+   "dewp": -4.4,
+   "wdir": 280,
+   "wspd": 13,
+   "wgst": 27,
+   "visib": "10+",
+   "altim": 1013.6,
+   "slp": 1012.7,
+   "qcField": 6,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 162251Z AUTO 28013G27KT 10SM BKN046 OVC050 04/M04 A2993 RMK AO2 PK WND 31034/2213 SLP127 T00391044",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 4600
+    },
+    {
+     "cover": "OVC",
+     "base": 5000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-16T21:56:28.839Z",
+   "obsTime": 1797457980,
+   "reportTime": "2026-12-16T22:00:00.000Z",
+   "temp": -1.7,
+   "dewp": -9.4,
+   "wdir": 190,
+   "wspd": 10,
+   "visib": "10+",
+   "altim": 1019.4,
+   "slp": 1020.7,
+   "qcField": 4,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 162153Z 19010KT 10SM BKN250 M02/M09 A3010 RMK AO2 SLP207 T10171094",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "BKN",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 25000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T21:54:06.389Z",
+   "obsTime": 1797457860,
+   "reportTime": "2026-12-16T22:00:00.000Z",
+   "temp": 3.9,
+   "dewp": -5.6,
+   "wdir": 270,
+   "wspd": 18,
+   "wgst": 31,
+   "visib": "10+",
+   "altim": 1011.9,
+   "slp": 1011,
+   "qcField": 6,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 162151Z AUTO 27018G31KT 230V290 10SM BKN048 OVC060 04/M06 A2988 RMK AO2 PK WND 27031/2122 SLP110 T00391056",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 4800
+    },
+    {
+     "cover": "OVC",
+     "base": 6000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-16T20:56:28.693Z",
+   "obsTime": 1797454380,
+   "reportTime": "2026-12-16T21:00:00.000Z",
+   "temp": -0.6,
+   "dewp": -8.9,
+   "wdir": 180,
+   "wspd": 9,
+   "visib": "10+",
+   "altim": 1018.7,
+   "slp": 1020.1,
+   "qcField": 4,
+   "presTend": -0.7,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 162053Z 18009KT 10SM BKN250 M01/M09 A3008 RMK AO2 SLP201 T10061089 58007",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "BKN",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 25000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T20:54:09.320Z",
+   "obsTime": 1797454260,
+   "reportTime": "2026-12-16T21:00:00.000Z",
+   "temp": 3.9,
+   "dewp": -4.4,
+   "wdir": 280,
+   "wspd": 13,
+   "wgst": 29,
+   "visib": "10+",
+   "altim": 1010.2,
+   "slp": 1009.2,
+   "qcField": 6,
+   "presTend": 4.9,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 162051Z AUTO 28013G29KT 10SM BKN045 OVC050 04/M04 A2983 RMK AO2 PK WND 29032/2006 SLP092 T00391044 53049",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 4500
+    },
+    {
+     "cover": "OVC",
+     "base": 5000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-16T19:56:32.609Z",
+   "obsTime": 1797450780,
+   "reportTime": "2026-12-16T20:00:00.000Z",
+   "temp": -0.6,
+   "dewp": -9.4,
+   "wdir": 200,
+   "wspd": 12,
+   "visib": "10+",
+   "altim": 1019.4,
+   "slp": 1020.6,
+   "qcField": 4,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 161953Z 20012KT 10SM BKN250 M01/M09 A3010 RMK AO2 SLP206 T10061094",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "BKN",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 25000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T19:54:09.042Z",
+   "obsTime": 1797450660,
+   "reportTime": "2026-12-16T20:00:00.000Z",
+   "temp": 4.4,
+   "dewp": -4.4,
+   "wdir": 280,
+   "wspd": 10,
+   "wgst": 29,
+   "visib": "10+",
+   "altim": 1008.5,
+   "slp": 1007.5,
+   "qcField": 6,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 161951Z AUTO 28010G29KT 240V320 10SM OVC043 04/M04 A2978 RMK AO2 PK WND 28034/1940 SLP075 T00441044",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "OVC",
+     "base": 4300
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-16T18:56:32.646Z",
+   "obsTime": 1797447180,
+   "reportTime": "2026-12-16T19:00:00.000Z",
+   "temp": -0.6,
+   "dewp": -10,
+   "wdir": 200,
+   "wspd": 12,
+   "wgst": 20,
+   "visib": "10+",
+   "altim": 1019,
+   "slp": 1020.4,
+   "qcField": 4,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 161853Z 20012G20KT 10SM FEW120 FEW250 M01/M10 A3009 RMK AO2 SLP204 T10061100",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "FEW",
+   "clouds": [
+    {
+     "cover": "FEW",
+     "base": 12000
+    },
+    {
+     "cover": "FEW",
+     "base": 25000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T18:54:12.200Z",
+   "obsTime": 1797447060,
+   "reportTime": "2026-12-16T19:00:00.000Z",
+   "temp": 4.4,
+   "dewp": -1.7,
+   "wdir": 270,
+   "wspd": 14,
+   "wgst": 30,
+   "visib": "10+",
+   "altim": 1006.5,
+   "slp": 1005.7,
+   "qcField": 6,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 161851Z AUTO 27014G30KT 230V300 10SM BKN035 OVC044 04/M02 A2972 RMK AO2 PK WND 26030/1846 SLP057 T00441017",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 3500
+    },
+    {
+     "cover": "OVC",
+     "base": 4400
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-16T17:56:33.618Z",
+   "obsTime": 1797443580,
+   "reportTime": "2026-12-16T18:00:00.000Z",
+   "temp": -1.1,
+   "dewp": -10.6,
+   "wdir": 210,
+   "wspd": 9,
+   "visib": "10+",
+   "altim": 1019.4,
+   "slp": 1021,
+   "qcField": 4,
+   "presTend": -0.5,
+   "maxT": -1.1,
+   "minT": -7.8,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 161753Z 21009KT 10SM FEW100 FEW250 M01/M11 A3010 RMK AO2 SLP210 T10111106 11011 21078 58005",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "FEW",
+   "clouds": [
+    {
+     "cover": "FEW",
+     "base": 10000
+    },
+    {
+     "cover": "FEW",
+     "base": 25000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T17:54:04.042Z",
+   "obsTime": 1797443460,
+   "reportTime": "2026-12-16T18:00:00.000Z",
+   "temp": 5,
+   "dewp": 0,
+   "visib": "10+",
+   "altim": 1005.2,
+   "slp": 1004.3,
+   "qcField": 6,
+   "presTend": 1.6,
+   "maxT": 7.8,
+   "minT": 2.8,
+   "precip": 0.005,
+   "pcp6hr": 0.07,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 161751Z AUTO 10SM BKN035 BKN042 OVC050 05/00 A2968 RMK AO2 RAE31 SLP043 P0000 60007 T00500000 10078 20028 53016",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 3500
+    },
+    {
+     "cover": "BKN",
+     "base": 4200
+    },
+    {
+     "cover": "OVC",
+     "base": 5000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T17:37:04.584Z",
+   "obsTime": 1797442500,
+   "reportTime": "2026-12-16T17:35:00.000Z",
+   "temp": 4.4,
+   "dewp": 0.6,
+   "visib": "10+",
+   "altim": 1005.2,
+   "qcField": 6,
+   "precip": 0.005,
+   "metarType": "SPECI",
+   "rawOb": "SPECI KNYC 161735Z AUTO 10SM FEW022 BKN035 OVC049 04/01 A2968 RMK AO2 RAE31 P0000 T00440006 ",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "FEW",
+     "base": 2200
+    },
+    {
+     "cover": "BKN",
+     "base": 3500
+    },
+    {
+     "cover": "OVC",
+     "base": 4900
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-16T16:56:35.692Z",
+   "obsTime": 1797439980,
+   "reportTime": "2026-12-16T17:00:00.000Z",
+   "temp": -2.2,
+   "dewp": -10.6,
+   "wdir": 200,
+   "wspd": 10,
+   "wgst": 18,
+   "visib": "10+",
+   "altim": 1020.1,
+   "slp": 1021.5,
+   "qcField": 4,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 161653Z 20010G18KT 10SM FEW100 FEW250 M02/M11 A3012 RMK AO2 SLP215 T10221106",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "FEW",
+   "clouds": [
+    {
+     "cover": "FEW",
+     "base": 10000
+    },
+    {
+     "cover": "FEW",
+     "base": 25000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T16:54:09.925Z",
+   "obsTime": 1797439860,
+   "reportTime": "2026-12-16T17:00:00.000Z",
+   "temp": 3.9,
+   "dewp": 1.1,
+   "visib": "10+",
+   "altim": 1004.5,
+   "slp": 1003.7,
+   "qcField": 6,
+   "wxString": "-RA",
+   "precip": 0.02,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 161651Z AUTO 10SM -RA BKN021 OVC027 04/01 A2966 RMK AO2 SLP037 P0002 T00390011",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 2100
+    },
+    {
+     "cover": "OVC",
+     "base": 2700
+    }
+   ],
+   "fltCat": "MVFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T16:23:03.701Z",
+   "obsTime": 1797438060,
+   "reportTime": "2026-12-16T16:21:00.000Z",
+   "temp": 3.3,
+   "dewp": 1.1,
+   "visib": "10+",
+   "altim": 1004.5,
+   "qcField": 6,
+   "wxString": "-RA",
+   "precip": 0.02,
+   "metarType": "SPECI",
+   "rawOb": "SPECI KNYC 161621Z AUTO 10SM -RA BKN016 OVC022 03/01 A2966 RMK AO2 P0002 T00330011 ",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 1600
+    },
+    {
+     "cover": "OVC",
+     "base": 2200
+    }
+   ],
+   "fltCat": "MVFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-16T15:56:47.321Z",
+   "obsTime": 1797436380,
+   "reportTime": "2026-12-16T16:00:00.000Z",
+   "temp": -2.8,
+   "dewp": -12.2,
+   "wdir": 200,
+   "wspd": 5,
+   "visib": "10+",
+   "altim": 1020.1,
+   "slp": 1021.6,
+   "qcField": 4,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 161553Z 20005KT 10SM FEW100 FEW250 M03/M12 A3012 RMK AO2 SLP216 T10281122",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "FEW",
+   "clouds": [
+    {
+     "cover": "FEW",
+     "base": 10000
+    },
+    {
+     "cover": "FEW",
+     "base": 25000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T15:54:08.436Z",
+   "obsTime": 1797436260,
+   "reportTime": "2026-12-16T16:00:00.000Z",
+   "temp": 3.3,
+   "dewp": 1.1,
+   "visib": 3,
+   "altim": 1004.1,
+   "slp": 1003.3,
+   "qcField": 6,
+   "wxString": "-RA BR",
+   "precip": 0.03,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 161551Z AUTO 3SM -RA BR OVC013 03/01 A2965 RMK AO2 SLP033 P0003 T00330011",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "OVC",
+     "base": 1300
+    }
+   ],
+   "fltCat": "MVFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T15:01:33.151Z",
+   "obsTime": 1797433200,
+   "reportTime": "2026-12-16T15:00:00.000Z",
+   "temp": 3.3,
+   "dewp": 1.7,
+   "visib": 6,
+   "altim": 1003.8,
+   "qcField": 6,
+   "wxString": "-RA BR",
+   "precip": 0.005,
+   "metarType": "SPECI",
+   "rawOb": "SPECI KNYC 161500Z AUTO 6SM -RA BR BKN014 OVC020 03/02 A2964 RMK AO2 P0000 T00330017 ",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 1400
+    },
+    {
+     "cover": "OVC",
+     "base": 2000
+    }
+   ],
+   "fltCat": "MVFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-16T14:56:24.937Z",
+   "obsTime": 1797432780,
+   "reportTime": "2026-12-16T15:00:00.000Z",
+   "temp": -5,
+   "dewp": -11.7,
+   "wdir": 240,
+   "wspd": 5,
+   "visib": "10+",
+   "altim": 1020.1,
+   "slp": 1021.5,
+   "qcField": 4,
+   "presTend": 2,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 161453Z 24005KT 10SM FEW050 FEW250 M05/M12 A3012 RMK AO2 SLP215 T10501117 51020",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "FEW",
+   "clouds": [
+    {
+     "cover": "FEW",
+     "base": 5000
+    },
+    {
+     "cover": "FEW",
+     "base": 25000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T14:54:08.801Z",
+   "obsTime": 1797432660,
+   "reportTime": "2026-12-16T15:00:00.000Z",
+   "temp": 3.9,
+   "dewp": 2.2,
+   "visib": 7,
+   "altim": 1003.8,
+   "slp": 1002.7,
+   "qcField": 6,
+   "wxString": "-RA",
+   "presTend": 1,
+   "precip": 0.02,
+   "pcp3hr": 0.02,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 161451Z AUTO 7SM -RA OVC016 04/02 A2964 RMK AO2 RAB1356 SLP027 P0002 60002 T00390022 53010",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "OVC",
+     "base": 1600
+    }
+   ],
+   "fltCat": "MVFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-16T13:56:35.618Z",
+   "obsTime": 1797429180,
+   "reportTime": "2026-12-16T14:00:00.000Z",
+   "temp": -6.7,
+   "dewp": -11.1,
+   "wdir": 230,
+   "wspd": 5,
+   "visib": "10+",
+   "altim": 1019.7,
+   "slp": 1021.1,
+   "qcField": 4,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 161353Z 23005KT 10SM FEW050 M07/M11 A3011 RMK AO2 SLP211 T10671111",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "FEW",
+   "clouds": [
+    {
+     "cover": "FEW",
+     "base": 5000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T13:54:05.533Z",
+   "obsTime": 1797429060,
+   "reportTime": "2026-12-16T14:00:00.000Z",
+   "temp": 5.6,
+   "dewp": 1.7,
+   "visib": "10+",
+   "altim": 1002.8,
+   "slp": 1001.8,
+   "qcField": 6,
+   "precip": 0.005,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 161351Z AUTO 10SM OVC020 06/02 A2961 RMK AO2 RAB19E28 SLP018 P0000 T00560017",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "OVC",
+     "base": 2000
+    }
+   ],
+   "fltCat": "MVFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-16T12:56:28.468Z",
+   "obsTime": 1797425580,
+   "reportTime": "2026-12-16T13:00:00.000Z",
+   "temp": -7.2,
+   "dewp": -11.7,
+   "wdir": 230,
+   "wspd": 5,
+   "visib": "10+",
+   "altim": 1019,
+   "slp": 1020.4,
+   "qcField": 12,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 161253Z 23005KT 10SM FEW050 M07/M12 A3009 RMK AO2 SLP204 T10721117 $",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "FEW",
+   "clouds": [
+    {
+     "cover": "FEW",
+     "base": 5000
+    }
+   ],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T12:54:07.482Z",
+   "obsTime": 1797425460,
+   "reportTime": "2026-12-16T13:00:00.000Z",
+   "temp": 6.7,
+   "dewp": 2.8,
+   "visib": "10+",
+   "altim": 1002.8,
+   "slp": 1001.7,
+   "qcField": 6,
+   "precip": 0.005,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 161251Z AUTO 10SM OVC016 07/03 A2961 RMK AO2 RAB1156E11 SLP017 P0000 T00670028",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "OVC",
+     "base": 1600
+    }
+   ],
+   "fltCat": "MVFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T12:14:10.997Z",
+   "obsTime": 1797423180,
+   "reportTime": "2026-12-16T12:13:00.000Z",
+   "temp": 7.2,
+   "dewp": 4.4,
+   "visib": "10+",
+   "altim": 1002.5,
+   "qcField": 6,
+   "precip": 0.005,
+   "metarType": "SPECI",
+   "rawOb": "SPECI KNYC 161213Z AUTO 10SM OVC014 07/04 A2960 RMK AO2 RAB1156E11 P0000 T00720044 ",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "OVC",
+     "base": 1400
+    }
+   ],
+   "fltCat": "MVFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-16T11:56:24.623Z",
+   "obsTime": 1797421980,
+   "reportTime": "2026-12-16T12:00:00.000Z",
+   "temp": -6.7,
+   "dewp": -11.1,
+   "wdir": 240,
+   "wspd": 8,
+   "visib": "10+",
+   "altim": 1018,
+   "slp": 1019.5,
+   "qcField": 12,
+   "presTend": 2.1,
+   "maxT": -6.1,
+   "minT": -7.8,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 161153Z 24008KT 10SM CLR M07/M11 A3006 RMK AO2 SLP195 T10671111 11061 21078 53021 $",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T11:54:10.509Z",
+   "obsTime": 1797421860,
+   "reportTime": "2026-12-16T12:00:00.000Z",
+   "temp": 7.8,
+   "dewp": 3.9,
+   "visib": "10+",
+   "altim": 1002.8,
+   "slp": 1001.7,
+   "qcField": 6,
+   "presTend": 1.7,
+   "maxT": 12.8,
+   "minT": 7.8,
+   "pcp6hr": 0.005,
+   "pcp24hr": 0.42,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 161151Z AUTO 10SM BKN015 OVC029 08/04 A2961 RMK AO2 SLP017 60000 70042 T00780039 10128 20078 51017",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 1500
+    },
+    {
+     "cover": "OVC",
+     "base": 2900
+    }
+   ],
+   "fltCat": "MVFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-16T10:56:30.791Z",
+   "obsTime": 1797418380,
+   "reportTime": "2026-12-16T11:00:00.000Z",
+   "temp": -7.2,
+   "dewp": -11.1,
+   "wdir": 250,
+   "wspd": 7,
+   "visib": "10+",
+   "altim": 1017,
+   "slp": 1018.5,
+   "qcField": 12,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 161053Z 25007KT 10SM CLR M07/M11 A3003 RMK AO2 SLP185 T10721111 $",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T10:54:06.811Z",
+   "obsTime": 1797418260,
+   "reportTime": "2026-12-16T11:00:00.000Z",
+   "temp": 7.8,
+   "dewp": 5,
+   "visib": "10+",
+   "altim": 1002.1,
+   "slp": 1001.3,
+   "qcField": 6,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 161051Z AUTO 10SM OVC024 08/05 A2959 RMK AO2 SLP013 T00780050",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "OVC",
+     "base": 2400
+    }
+   ],
+   "fltCat": "MVFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T10:02:49.406Z",
+   "obsTime": 1797415260,
+   "reportTime": "2026-12-16T10:01:00.000Z",
+   "temp": 8.3,
+   "dewp": 6.1,
+   "visib": "10+",
+   "altim": 1001.8,
+   "qcField": 6,
+   "metarType": "SPECI",
+   "rawOb": "SPECI KNYC 161001Z AUTO 10SM SCT010 OVC016 08/06 A2958 RMK AO2 T00830061 ",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "SCT",
+     "base": 1000
+    },
+    {
+     "cover": "OVC",
+     "base": 1600
+    }
+   ],
+   "fltCat": "MVFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-16T09:56:27.934Z",
+   "obsTime": 1797414780,
+   "reportTime": "2026-12-16T10:00:00.000Z",
+   "temp": -7.2,
+   "dewp": -11.7,
+   "wdir": 230,
+   "wspd": 3,
+   "visib": "10+",
+   "altim": 1016,
+   "slp": 1017.2,
+   "qcField": 12,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 160953Z 23003KT 10SM CLR M07/M12 A3000 RMK AO2 SLP172 T10721117 $",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T09:54:08.542Z",
+   "obsTime": 1797414660,
+   "reportTime": "2026-12-16T10:00:00.000Z",
+   "temp": 8.3,
+   "dewp": 6.7,
+   "visib": "10+",
+   "altim": 1001.8,
+   "slp": 1000.7,
+   "qcField": 6,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 160951Z AUTO 10SM BKN010 OVC016 08/07 A2958 RMK AO2 SLP007 T00830067",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "BKN",
+     "base": 1000
+    },
+    {
+     "cover": "OVC",
+     "base": 1600
+    }
+   ],
+   "fltCat": "MVFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T09:15:03.020Z",
+   "obsTime": 1797412380,
+   "reportTime": "2026-12-16T09:13:00.000Z",
+   "temp": 8.9,
+   "dewp": 7.2,
+   "visib": "10+",
+   "altim": 1000.8,
+   "qcField": 6,
+   "metarType": "SPECI",
+   "rawOb": "SPECI KNYC 160913Z AUTO 10SM OVC010 09/07 A2955 RMK AO2 T00890072 ",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "OVC",
+     "base": 1000
+    }
+   ],
+   "fltCat": "MVFR"
+  },
+  {
+   "icaoId": "KMDW",
+   "receiptTime": "2026-12-16T08:56:23.241Z",
+   "obsTime": 1797411180,
+   "reportTime": "2026-12-16T09:00:00.000Z",
+   "temp": -6.7,
+   "dewp": -11.1,
+   "wdir": 260,
+   "wspd": 5,
+   "visib": "10+",
+   "altim": 1016,
+   "slp": 1017.3,
+   "qcField": 12,
+   "presTend": 1.5,
+   "metarType": "METAR",
+   "rawOb": "METAR KMDW 160853Z 26005KT 10SM CLR M07/M11 A3000 RMK AO2 SLP173 T10671111 53015 $",
+   "lat": 41.7841,
+   "lon": -87.7552,
+   "elev": 186,
+   "name": "Chicago/Midway Intl, IL, US",
+   "cover": "CLR",
+   "clouds": [],
+   "fltCat": "VFR"
+  },
+  {
+   "icaoId": "KNYC",
+   "receiptTime": "2026-12-16T08:54:05.485Z",
+   "obsTime": 1797411060,
+   "reportTime": "2026-12-16T09:00:00.000Z",
+   "temp": 9.4,
+   "dewp": 8.3,
+   "visib": "10+",
+   "altim": 1001.1,
+   "slp": 999.9,
+   "qcField": 6,
+   "presTend": -0.5,
+   "precip": 0.005,
+   "pcp3hr": 0.005,
+   "metarType": "METAR",
+   "rawOb": "METAR KNYC 160851Z AUTO 10SM OVC006 09/08 A2956 RMK AO2 RAE0754 CIG 005V009 SLP999 P0000 60000 T00940083 55005",
+   "lat": 40.779,
+   "lon": -73.9692,
+   "elev": 33,
+   "name": "New York/Central Park, NY, US",
+   "cover": "OVC",
+   "clouds": [
+    {
+     "cover": "OVC",
+     "base": 600
+    }
+   ],
+   "fltCat": "IFR"
+  }
+ ]
+}
