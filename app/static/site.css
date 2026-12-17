@@ -157,3 +157,17 @@ li { margin: 0.3rem 0; }
 .text-panel-copy { flex: 1 1 18rem; }
 .text-panel-number { font-size: 1.35rem; }
 .qr { width: 200px; height: 200px; background: #fff; border: 1px solid var(--line); border-radius: 0.5rem; }
+
+/* ---- /status (T16): plain tables, state words in color and text (never color alone) ---- */
+.status-table { width: 100%; border-collapse: collapse; margin: 0.4rem 0 1rem; }
+.status-table th, .status-table td { text-align: left; vertical-align: top; padding: 0.45rem 0.6rem;
+                                     border-bottom: 1px solid var(--line); }
+.status-table thead th { font-size: 1rem; color: var(--muted); }
+.status-table td { font-variant-numeric: tabular-nums; }
+.status-table .where { font-weight: 700; }
+.state { display: inline-block; font-weight: 700; border-radius: 0.35rem; padding: 0 0.45rem; }
+.state-ok { background: #dcfce7; color: #14532d; }
+.state-bad { background: #fee2e2; color: #7f1d1d; }
+.state-wait { background: #e2e8f0; color: #1e293b; }
+.facts { list-style: none; padding-left: 0; }
+.facts li { margin: 0.45rem 0; }

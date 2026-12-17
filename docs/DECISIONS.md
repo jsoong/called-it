@@ -570,3 +570,49 @@ input is parsed, what each refusal shows, what `/me` contains, and how the panel
 **Consequence:** T12 can count on web and SMS sharing `play.lock`/`reveal`/`next_step` and the parser; T18's leaderboard
 shows nicknames that already passed these rules. Setting `LINQ_PHONE_NUMBER` before the bot (T12) answers would show
 a number that doesn't reply yet, so it should be set when T12 deploys.
+
+## D-028 Failure alerts and the public status page (T16)
+**Context:** SPEC §8.3 and OPS-2/OPS-3 fix the trigger (a job failing twice in a row), a ≤ 10-line post to
+`ALERT_WEBHOOK_URL` in the autopilot's formats, an hourly limit per job, `/admin/alerts/test`, and what `/status`
+lists (§6.1). They leave open where the check runs, what the hour means across episodes, what happens without a URL
+or when the post fails, which error text may leave the app, whether `/status` stays JSON, what the contact count
+counts, which day the usage counters use, and what a public page may say about S0.
+**Decision:**
+- **Check:** the `alerts_check` job (5 min, leader only, SPEC §8.1) reads `job_runs`: a registered job whose latest
+  *finished* run failed with `consecutive_failures ≥ 2` is failing. A retired job never alerts; a run in progress
+  doesn't hide the streak before it. One post per failing job (no batching).
+- **Hourly limit:** at most one delivered alert per job per hour, counted from the last delivered alert (so a job that
+  recovers and breaks again within the hour waits for the hour; one that keeps failing gets an hourly reminder). State
+  in `app_kv` (`alert_state:<job>`, plus `alerts:last_sent` / `alerts:last_test` for `/status`), so deploys keep it.
+- **Delivery:** one POST per check (10 s timeout), no retries inside a check. A failed post doesn't start the hour,
+  and `alerts_check` fails (`AlertDeliveryFailed`) so `/status` shows it; the next check retries in 5 min. With no
+  `ALERT_WEBHOOK_URL`, nothing is posted, a warning is logged, the job stays green and the hour doesn't start;
+  `/status` says alerts are "not set up yet".
+- **Message:** title + 7 lines (job, consecutive failures, error, failing since, last success, `/status` link, next
+  reminder time), UTC with Eastern in brackets. The error is `run_job`'s stored redacted text, flattened to one line,
+  redacted again for secret setting values, anything phone-shaped → `[phone]`, ≤ 300 characters. The webhook URL is a
+  secret (Discord/Slack URLs carry their token): never logged, returned or shown; delivery errors go through
+  `describe_error`. Formats as the autopilot's notifier: Discord `content` (bold title), Slack `text`, otherwise
+  ntfy-style (plain body, ASCII `Title`, `Priority` 4 + `Tags: warning`; the test alert is priority 3).
+- **`POST /admin/alerts/test`** ignores the hourly limit and names the deployed version: 200 delivered, 409 no URL,
+  502 refused (redacted error).
+- **`/status` is the HTML page now; the JSON moved to `/status.json`** (same `ok`/`now`/`scheduler`/`jobs` keys plus
+  the new sections). T05's four JSON checks call `/status.json` with unchanged assertions. The page answers 503 with a
+  plain notice when the database can't be read. A footer link reaches it; it is not in the main nav (SPEC §6.1 list).
+- **Sources** come from the freshness records (`app/data/freshness.py`) per source and station, the last valid answer
+  (`p` not NULL) per configured Nebius model, and the last processed (`done`) Linq webhook. No "stale" colors on
+  sources: their cadences differ by run and cycle, and a wrong red would cry wolf; jobs carry red/green.
+- **Contact count** (`players.contact_counts`): SMS players only. Public = not a tester and not `capped` (a STOPped
+  player still used a sandbox contact), shown as `X / PUBLIC_PLAYER_CAP`; testers/judges against the 25 reserved;
+  capped players separately. T12's cap check should use `contact_counts(...).public`.
+- **Usage day** = the UTC day (Open-Meteo's counter already is). Nebius spend = sum of `model_snapshots.cost_usd`
+  whose `model_ts` falls on that day (unknown cost counts 0); T08's spend cap should count the same way
+  (`status.nebius_usage`).
+- **Linq expiry:** `LINQ_SANDBOX_EXPIRES_AT` in ISO 8601; no offset = UTC; a bare date = 23:59 UTC that day;
+  unreadable → "set, but not a readable date". Compared with Dec 23 23:59 UTC (LINQ-1).
+- **S0 on `/status`:** station, date, waiting/settled/void, settlement time and source, "tester forecasts scored n of m"
+  — never a probability, threshold or observed high (I15: shadow numbers stay admin-only). This is what Gate B (H11)
+  reads.
+**Consequence:** Jason gets one alert per broken job per hour on the channel he configures and can prove the path with
+`/admin/alerts/test`. A database outage can't alert (the lease and `job_runs` need the database); `/healthz` turns 503
+instead (BACKLOG). T08 and T12 should reuse the spend and contact rules above so `/status` and the caps agree.

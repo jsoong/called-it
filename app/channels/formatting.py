@@ -70,6 +70,19 @@ def when_label(moment: datetime, tz: str) -> str:
     return f"{local:%a} {short_day(local.date())}, {clock_label(moment, tz)}"
 
 
+def ago_label(moment: datetime, now: datetime) -> str:
+    """How long before `now` `moment` was: `"just now"`, `"12 min ago"`, `"3 h ago"`, `"2 days ago"` (a future
+    `moment` reads `"just now"`)."""
+    seconds = int((now - moment).total_seconds())
+    if seconds < 60:
+        return "just now"
+    if seconds < 3600:
+        return f"{seconds // 60} min ago"
+    if seconds < 48 * 3600:
+        return f"{seconds // 3600} h ago"
+    return f"{seconds // 86400} days ago"
+
+
 def target_day_label(day: date, now: datetime, tz: str) -> str:
     """A question's target day relative to `now` in the station's zone: `"today, Thu Dec 17"`,
     `"tomorrow, Fri Dec 18"`, else `"Sat Dec 19"`."""

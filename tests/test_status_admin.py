@@ -1,4 +1,5 @@
-"""T05 `/status` (jobs + last success, no error text) and the admin bearer guard (401/200)."""
+"""T05 `/status.json` (jobs + last success, no error text; the JSON behind T16's `/status` page) and the admin bearer guard
+(401/200)."""
 
 from __future__ import annotations
 
@@ -33,7 +34,7 @@ def admin_client(tmp_path: Path, clean_env, empty_changelog: Path) -> Iterator[T
 
 # --------------------------------------------------------------------------------------------------------- status
 def test_status_lists_registered_jobs_before_any_run(client: TestClient) -> None:
-    response = client.get("/status")
+    response = client.get("/status.json")
     assert response.status_code == 200
     body = response.json()
     assert body["ok"] is True and body["now"].endswith("Z")
@@ -54,7 +55,7 @@ def test_status_shows_last_success_and_failure_streak(client: TestClient) -> Non
                ok=False, error="RuntimeError: again", consecutive_failures=2),
         JobRun(job="retired_job", started_at=T0 + timedelta(minutes=45), ok=None),  # running now
     )
-    response = client.get("/status")
+    response = client.get("/status.json")
     jobs = {job["job"]: job for job in response.json()["jobs"]}
     assert "retired_job" not in REGISTRY.names()
     assert list(jobs) == [*REGISTRY.names(), "retired_job"]  # registered first, then others seen in job_runs
@@ -73,7 +74,7 @@ def test_status_503_when_database_unreadable(client: TestClient, tmp_path: Path)
     broken = make_engine(f"sqlite:///{(tmp_path / 'missing-dir' / 'x.db').as_posix()}")
     state.session_factory = make_session_factory(broken)
     try:
-        response = client.get("/status")
+        response = client.get("/status.json")
     finally:
         state.session_factory = healthy
         broken.dispose()

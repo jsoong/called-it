@@ -37,8 +37,8 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   bodies or prune old rows if it runs longer. (T06)
 - NWS observations: only the first page is read (windows are a few hours, one page). Follow `pagination.next` if a
   caller ever asks for a day or more. (T06)
-- `/status` (T16) could list `freshness.all_states` (last good fetch per source) and today's Open-Meteo call weight;
-  alert once per `gfs_seamless` or single-family episode (OPS-3). (T06)
+- Alert once per `gfs_seamless` or single-family episode (OPS-3): T16's `/status` shows the fallback model per station,
+  but only failing jobs page; a degraded-but-working source doesn't. (T06; `/status` part done in T16)
 - Show why the live round is paused somewhere friendlier than `/admin/jobs` (today the `roll_slate` error names the
   reasons per code): e.g. a small `GET /admin/slate` with open questions, snapshot ages and `usable_inputs` reasons. (T07)
 - An open question can sit on an old snapshot for hours when the ensembles stay down (> 6 h): the numbers are real and
@@ -63,3 +63,11 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   shown on `/me`) would keep streaks across devices without a login. Not needed for the event. (T10)
 - Web feedback form (USR-5 mentions one): `/me` could take a short note into `feedback` with an explicit
   consent-to-quote checkbox. (T10)
+- Database-down alert: `alerts_check` needs the lease and `job_runs`, so a dead database pages nobody (only `/healthz`
+  and `/status` turn 503). An in-process fallback (streaks kept in memory, posted without the lease) would cover it;
+  or point an external uptime monitor at `/healthz`. (T16)
+- Stale-job alert: a job that stops running (scheduler wedged, lease lost for good) never fails, so it never alerts.
+  `alerts_check` could flag registered jobs with no run in 3 intervals. (T16)
+- A one-line "recovered" post when a job that alerted turns green again, so the channel shows the episode closed. (T16)
+- `/status` shows a "stale" mark per source once real cadences are known (e.g. NBM older than 3 h, an ensemble family
+  older than 9 h); today only job states carry red/green (D-028). (T16)

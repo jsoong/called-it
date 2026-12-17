@@ -4,7 +4,7 @@
 T05: the guard and `GET /admin/jobs`. T07: `POST /admin/seed-shadow` (S0, idempotent) and `GET /admin/shadow`.
 T09: `tester_p` on seed-shadow (the `autopilot-tester` forecast), `POST /admin/shadow/attach-testers` (scores at once
 when S0 is already settled) and `POST /admin/settlements/{question_id}/resend` (`force=1`: testers only, fresh key).
-Later cards add the other §6.3 commands to `router`.
+T16: `POST /admin/alerts/test` (one test post to `ALERT_WEBHOOK_URL`). Later cards add the other §6.3 commands.
 
 Admin JSON may show a shadow question's baseline: shadow questions never reach players (I15), and admin isn't a
 player surface. Player ids only — never phone numbers or chat ids.
@@ -18,13 +18,16 @@ from datetime import date, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.data.http import make_client
 from app.db import lease_holder, session_scope, utcnow
 from app.deps import db_session
 from app.jobs.scheduler import LEASE_NAME
 from app.models import Forecast, JobRun, MessageLog, Question, Score, Settlement
+from app.ops import alerts
 from app.services import notify, shadow, slate
 from app.timeutil import iso_utc
 
@@ -209,3 +212,31 @@ def admin_shadow(request: Request, session: Session = Depends(db_session)) -> di
     questions = session.scalars(select(Question).where(Question.is_shadow.is_(True))
                                 .order_by(Question.target_date.desc(), Question.id.desc()))
     return {"now": iso_utc(request.app.state.clock()), "shadow": [_shadow_json(session, q) for q in questions]}
+
+
+# ---------------------------------------------------------------------------------------------------- alerts (T16)
+@router.post("/alerts/test")
+async def admin_alerts_test(request: Request) -> JSONResponse:
+    """Post one test alert to `ALERT_WEBHOOK_URL` now (no rate limit) and remember the outcome for `/status`.
+    200 delivered · 409 no webhook configured · 502 the webhook didn't take it (redacted error, never the URL)."""
+    settings = request.app.state.settings
+    url = alerts.webhook_url(settings)
+    if url is None:
+        raise HTTPException(status_code=409, detail="ALERT_WEBHOOK_URL is not set")
+    now = request.app.state.clock()
+    version_info = request.app.state.version_info
+    version = f"{version_info.get('version', 'dev')} ({str(version_info.get('sha', 'unknown'))[:7]})"
+    alert = alerts.make_test_alert(now, settings, version)
+    async with make_client() as client:
+        delivery = await alerts.deliver(client, url, alert, settings)
+
+    def remember() -> None:
+        with session_scope(request.app.state.session_factory) as session:
+            alerts.record_test(session, delivery, now)
+
+    await asyncio.to_thread(remember)
+    body = {"sent": delivery.ok, "format": delivery.format, "http_status": delivery.http_status,
+            "lines": len(alert.text.splitlines()), "at": iso_utc(now)}
+    if not delivery.ok:
+        body["error"] = delivery.error
+    return JSONResponse(body, status_code=200 if delivery.ok else 502)

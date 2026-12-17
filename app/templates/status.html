@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Status{% endblock %}
+{% block content %}
+<h1>Status</h1>
+<p class="lede">What runs behind the game, read from our own records when you load this page. Times are Eastern.</p>
+
+{% if report is none %}
+<div class="card" role="alert">
+  <p><strong>Status is unavailable right now:</strong> our database didn't answer. The live round pauses instead of guessing, and the Blind Replay keeps working. Try again in a minute.</p>
+</div>
+{% else %}
+<ul class="facts">
+  <li><strong>Checked:</strong> {{ now|when(site_tz) }}</li>
+  <li><strong>Background jobs:</strong>
+    {% if scheduler.running %}running{% if scheduler.leader %} on this server{% else %}, another server is in charge right now{% endif %}
+    {% elif scheduler.enabled %}starting up
+    {% else %}switched off on this server{% endif %}</li>
+  <li><strong>Failure alerts:</strong>
+    {% if report.alerts.configured %}on. A job that fails twice in a row alerts the team, at most once an hour per job{% else %}not set up yet{% endif %}{% if report.alerts.last_sent_at %}. Last alert: <code>{{ report.alerts.last_sent_job }}</code>, {{ report.alerts.last_sent_at|when(site_tz) }}{% endif %}{% if report.alerts.last_test_at %}. Last test: {{ report.alerts.last_test_at|when(site_tz) }}, {{ "delivered" if report.alerts.last_test_ok else "not delivered" }}{% endif %}.</li>
+</ul>
+
+<h2>Data sources</h2>
+<p>The last time each source answered with usable data.</p>
+<div class="table-scroll">
+<table class="status-table">
+  <thead><tr><th scope="col">Source</th><th scope="col">Where</th><th scope="col">Last success</th></tr></thead>
+  <tbody>
+  {% for row in report.sources %}
+    {% if row.entries %}
+      {% for entry in row.entries %}
+      <tr>
+        {% if loop.first %}<th scope="row" rowspan="{{ row.entries|length }}">{{ row.label }}</th>{% endif %}
+        <td class="where">{{ entry.where }}</td>
+        <td>{{ entry.at|when(site_tz) }} <span class="muted">({{ entry.at|ago(now) }}{% if entry.detail %}; {{ entry.detail }}{% endif %})</span></td>
+      </tr>
+      {% endfor %}
+    {% else %}
+      <tr><th scope="row">{{ row.label }}</th><td colspan="2" class="muted">{{ row.empty }}</td></tr>
+    {% endif %}
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Background jobs</h2>
+<p>Each job runs on a timer. A failed run is retried at the next one; two failures in a row raise an alert.</p>
+<div class="table-scroll">
+<table class="status-table">
+  <thead><tr><th scope="col">Job</th><th scope="col">What it does</th><th scope="col">Runs</th><th scope="col">Last success</th><th scope="col">State</th></tr></thead>
+  <tbody>
+  {% for summary, purpose, every, state, label in job_rows %}
+    <tr>
+      <th scope="row"><code>{{ summary.job }}</code></th>
+      <td>{{ purpose }}</td>
+      <td>{{ every }}</td>
+      <td>{% if summary.last_success_at %}{{ summary.last_success_at|when(site_tz) }} <span class="muted">({{ summary.last_success_at|ago(now) }})</span>{% else %}<span class="muted">None yet</span>{% endif %}</td>
+      <td><span class="state state-{{ state }}">{{ label }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Text line</h2>
+<ul class="facts">
+  <li><strong>Text number (Linq sandbox) expires:</strong>
+    {% if report.linq.at %}{{ report.linq.at|when(site_tz) }}{% if report.linq.covers_judging %}, after judging ends (Dec 23, 11:59 PM UTC){% else %}, before judging ends (Dec 23, 11:59 PM UTC){% endif %}
+    {% elif report.linq.configured %}set, but not a readable date
+    {% else %}not set yet{% endif %}</li>
+  <li><strong>Players by text:</strong> {{ report.contacts.public }} / {{ report.contacts.cap }} public places used; {{ reserved }} more are reserved for judges and testers ({{ report.contacts.testers }} used){% if report.contacts.capped %}; {{ report.contacts.capped }} sent to the web round after the line filled{% endif %}.</li>
+</ul>
+
+<h2>Usage today</h2>
+<p class="muted">UTC day {{ report.usage.day.isoformat() }}.</p>
+<ul class="facts">
+  <li><strong>Open-Meteo:</strong> {{ report.usage.openmeteo_calls }} call{{ "" if report.usage.openmeteo_calls == 1 else "s" }}, {{ "%.1f"|format(report.usage.openmeteo_weight) }} weighted, of about {{ "{:,}".format(report.usage.openmeteo_free) }} free per day.</li>
+  <li><strong>Nebius AI:</strong> {{ report.usage.nebius_calls }} call{{ "" if report.usage.nebius_calls == 1 else "s" }}, ${{ "%.2f"|format(report.usage.nebius_spend_usd) }} of the ${{ "%.2f"|format(report.usage.nebius_limit_usd) }} daily limit.</li>
+</ul>
+
+<h2>Settlement check</h2>
+<p>A tester-only question (S0) proves that official readings settle and score on their own before players depend on it. It never appears in the game, so only its progress shows here.</p>
+{% if report.shadow %}
+<ul class="facts">
+  {% for check in report.shadow %}
+  <li><strong>{{ check.station }} daily high, {{ check.target_date|day }}:</strong>
+    {% if check.state == "settled" %}<span class="state state-ok">Settled</span> {{ check.settled_at|when(site_tz) }} from {{ check.source_label }}
+    {% elif check.state == "void" %}<span class="state state-bad">Void</span> {{ check.settled_at|when(site_tz) }}
+    {% else %}<span class="state state-wait">Waiting</span> for the official reading, expected around {{ check.expected_at|when(site_tz) }}{% endif %};
+    tester forecasts scored: {{ check.testers_scored }} of {{ check.testers_total }}.</li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">No settlement check has been set up yet.</p>
+{% endif %}
+{% endif %}
+{% endblock %}
