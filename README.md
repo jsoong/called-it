@@ -121,7 +121,8 @@ cp .env.example .env                                                            
 Local runs use SQLite (`sqlite:///./local.db`). At startup the app creates its tables, applies pending schema
 migrations and refuses to start if the database is missing a column the code expects. `GET /healthz` checks the
 database; `GET /version` reports the deployed commit (`RAILWAY_GIT_COMMIT_SHA`), the latest released version and the
-start time; `GET /status` shows each background job's last run and last success. Background jobs run in the web
+start time; `GET /status` is the public status page (each data source's and job's last success, the text line's
+expiry and contact count, today's API usage; `GET /status.json` has the same facts as JSON). Background jobs run in the web
 process; with several processes, one leader (a database lease) runs them. Set `SCHEDULER_ENABLED=false` to serve
 pages without jobs.
 
@@ -145,10 +146,17 @@ Railway, one service, one replica, one worker (`Procfile`, `railway.json`), heal
 Railway variables.
 
 Background jobs run in the web process on the lease holder: `refresh_forecasts` (every 20 min, first run 30 s after
-boot), `roll_slate` (every 5 min), `settle_daily` (every 15 min) and `flush_held_messages` (every 5 min). `/status`
-shows their last success; while the live round is paused `roll_slate` fails on purpose, and `settle_daily` fails while
-a source is down, a question is 6 h late, or for an hour after an ACIS-fallback settlement, so alerts fire;
-`GET /admin/jobs` (bearer `ADMIN_TOKEN`) shows why.
+boot), `roll_slate` (every 5 min), `settle_daily` (every 15 min), `flush_held_messages` (every 5 min) and
+`alerts_check` (every 5 min). `/status` shows their last success; while the live round is paused `roll_slate` fails on
+purpose, and `settle_daily` fails while a source is down, a question is 6 h late, or for an hour after an ACIS-fallback
+settlement, so alerts fire; `GET /admin/jobs` (bearer `ADMIN_TOKEN`) shows why.
+
+Failure alerts (OPS-3): when any job fails twice in a row, `alerts_check` posts a message of at most 10 lines (job,
+error, consecutive failures, since when, last success, `/status` link) to `ALERT_WEBHOOK_URL`, at most once per job
+per hour while it keeps failing. Discord and Slack webhook URLs get their JSON format; any other URL gets an
+ntfy-style plain-text post (e.g. `https://ntfy.sh/<your-topic>`). `POST /admin/alerts/test` (bearer `ADMIN_TOKEN`)
+sends a test alert now; `/status` shows whether alerts are on and when the last alert and test went out. Without the
+URL, alerts are only logged.
 
 The shadow question S0 proves the settlement path before the first live settlement:
 `POST /admin/seed-shadow?station=KNYC&date=YYYY-MM-DD&tester_p=0.6` (idempotent) seeds it with a snapshot and a
@@ -156,7 +164,8 @@ forecast for the built-in `autopilot-tester` player; `POST /admin/shadow/attach-
 every tester player one (scored at once if S0 already settled); `GET /admin/shadow` shows the settlement, scores and
 settlement texts. `POST /admin/settlements/{question_id}/resend` re-queues settlement texts for players who never got
 them (`force=1`: testers only, fresh idempotency key); quiet hours still apply. S0 never appears on any player page,
-leaderboard, crowd number or count.
+leaderboard, crowd number or count; `/status` shows only its progress (waiting or settled, from which source, how many
+tester forecasts were scored), never its numbers.
 
 ## AI tools
 
@@ -182,5 +191,7 @@ time-machine.
   as it is set.
 - Settlement texts need the Linq notifier (T12): until then the app records each due text as not sent, honestly, and
   nothing is texted.
+- Failure alerts need the database: if it goes down, jobs (and so alerts) stop, and `/healthz` and `/status` answer
+  503 instead. Alerts cover jobs that fail; a job that silently stops running isn't detected yet.
 - The Blind Replay has three items and no "N of 82 sims" or AI lines (v1 uses the Normal baseline only); frozen Friday
   live rounds with those lines rotate in with v3.

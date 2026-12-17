@@ -319,3 +319,38 @@ One entry per task, newest last (format: SPEC §11).
   T18 adds the share block and the leaderboard page (nicknames already validated); T15's H1 prompt/reveal wording is
   stubbed in the templates (`hourly_temp`). BACKLOG: per-city paused note, device transfer, web feedback form.
 
+
+## T16 Ops: failure alerts + public /status — 2026-12-17 13:05 ET
+- Built: `app/ops/alerts.py` (OPS-3): `failing_jobs` (latest finished run of a registered job failed, streak ≥ 2),
+  a title + 7-line message (job, consecutive failures, cleaned error, failing since, last success, `/status` link,
+  next reminder), Discord/Slack/ntfy formats like the autopilot's notifier, `deliver` (one POST, never raises,
+  redacted errors), hourly limit per job in `app_kv`, `check_and_alert`; the `alerts_check` job (5 min, leader only;
+  fails when a due alert couldn't be posted); `POST /admin/alerts/test` (200/409/502, names the deployed version).
+  `/status` is now the public page (OPS-2, `status.html`): last success per data source and station (Open-Meteo NBM
+  with run or fallback model, ECMWF/GEFS with cycle and members, IEM CLI, NWS, AWC, ACIS), per Nebius model, last
+  Linq webhook; every job with purpose, interval, last success and OK / failed n in a row (never error text); Linq
+  sandbox expiry vs Dec 23 23:59 UTC; contact count `X / 70` with 25 reserved (`players.contact_counts`); today's
+  Open-Meteo calls/weight and Nebius calls/spend vs the limit; whether alerts are on, last alert and last test; the S0
+  settlement check (state, source, tester forecasts scored n of m, no numbers). Same facts at `/status.json`; 503
+  notice when the database is gone; footer link on every page; `ago` filter; `.env.example` notes.
+- Decisions: D-028 (check in a job over `job_runs`, hourly limit from the last delivered alert, failed post retried
+  and fails the job, no URL → log only, error cleaning, URL treated as a secret, `/status` HTML + `/status.json` (T05's
+  four JSON checks now call `/status.json`, assertions unchanged), source rows without stale colors, contact-count
+  rule for T12, UTC-day spend rule for T08, Linq expiry parsing, S0 progress without numbers).
+- Verified: `pytest -q -m "not live"` 1155 passed (49 new: `test_alerts.py`, `test_status_page.py`); `ruff check .`
+  clean; `scripts/check_invariants.py` OK. Card items: no alert after one failure, exactly one after the second in a
+  row (exact 7 lines + title), recovery and a new streak of 1 stay quiet, a run in progress doesn't hide a streak,
+  retired jobs never alert, hourly limit (held at +15/+30/+59 min, sent again at exactly +60 min with streak 4), per-job
+  limits, two jobs → two alerts, HTTP 500 → `alerts_check` failed and retried 5 min later, network error text without
+  the URL, no URL → nothing posted; `/admin/alerts/test` 401/409/200/502 and shown on `/status`. Status page contents
+  checked as rendered text (times in ET with "N min ago"), JSON sections, no chat ids/hashes/phone shapes/secrets,
+  the blind route scanner now also walks `/status` and `/status.json`. Rendered page read by hand. Mutation check: 17
+  deliberate bugs (alert after 1 failure, 30-min limit, strict hour, hour started on a failed post, retired jobs
+  alerting, phone scrub removed, capped counted as public, naive expiry as local, "no forecast" counted as a Nebius
+  answer, spend not limited to the day, pending webhooks counted, error text on the page, streak start ignoring the
+  last success, last alert not remembered, failing job shown OK, …); 16 failed the suite, the survivor (dropping the
+  `ok is not False` guard) is equivalent because a successful run always has streak 0; files restored byte for byte.
+- Not done / follow-ups: T08 should count Nebius spend like `status.nebius_usage` (UTC day); T12 should cap with
+  `players.contact_counts(...).public` and mark webhook events `done` (the Linq row reads those). Jason: set
+  `ALERT_WEBHOOK_URL` and `LINQ_SANDBOX_EXPIRES_AT` on Railway, then `POST /admin/alerts/test`. BACKLOG: database-down
+  alert, stale-job alert, "recovered" post, per-source stale marks, degraded-source alerts.
