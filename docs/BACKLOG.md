@@ -136,3 +136,13 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   their own replay wording ("temperature at 3 PM") before they can be exported. (T19)
 - A runtime option to read the v2 items straight from the database (no commit step) would rotate rounds without a
   deploy, at the cost of the "static, checked JSON" rule in SPEC §5.10. (T19)
+- Run `python scripts/acceptance.py --base-url <live url>` once after this deploys (read-only, no secrets):
+  `PUBLIC_BASE_URL` was empty in the T22 worktree, so it ran only against the in-process app. (T22)
+- `replay_all.py` re-derives readings, bindings and scores but not `p_ref` itself; a refit from the stored Open-Meteo
+  raw payloads (NBM + members through `core.reference`) would close NFR-7 end to end. (T22)
+- `GET /admin/export/evidence` (USR-4) is still unbuilt; when `/help` answers the proof format (H03,
+  `docs/briefs/help-answers.md`), shape the export exactly as they say (USR-6). T23 needs its numbers. (T22)
+- The offline suite now takes ~2 min 7 s on this laptop (SPEC §10 asks < 2 min): the slowest files are the route
+  scans; a session-scoped app fixture for read-only scans would cut it. (T22)
+- `secret-log` is strict: even `log.info("key set: %s", bool(settings.linq_api_key))` fails. Loosen to ignore
+  boolean tests only if a real need appears. (T22)

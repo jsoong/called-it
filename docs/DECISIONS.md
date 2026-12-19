@@ -918,3 +918,45 @@ autopilot deploys it. T08 (Nebius) and T17 (Linq craft) haven't merged.
 **Consequence:** After deploy, one command (`python scripts/build_replay_v2.py`, with `ADMIN_TOKEN` and
 `PUBLIC_BASE_URL` in `.env`) plus a commit puts Friday's rounds in the replay. Until then the replay is v1, and the
 changelog, `/about` and README say so.
+
+## D-037 Hardening: what the checker adds, how the acceptance and smoke scripts judge, what "rebuild" covers (T22)
+**Context:** T22 may only add checks to the frozen `scripts/check_invariants.py`, and the card leaves open how far the
+new scans reach, what an outside acceptance check can prove without knowing hidden values, and what NFR-7's "rebuild
+every score" means. `PUBLIC_BASE_URL` was empty in this worktree and H03 (`docs/briefs/help-answers.md`) was missing.
+**Decision:**
+- **Checker additions, nothing changed.** Every T00 check, pattern and test stays as it was. Added: banned words in
+  string literals of all `app/**/*.py` (comments and docstrings aren't copy; `app/core/wording.py` and
+  `app/core/nickname.py` hold the filter word lists and are skipped); phone shapes in every other file (string
+  literals only for Python, matching T00's "a phone in an `app/core` comment passes" test; SPEC/CLAUDE/REQUIREMENTS/the
+  checker and test code are skipped because they document or build fake numbers); `secret-log` and `pii-log` (AST, any
+  `print`/`log.*` call that passes a secret setting, `.get_secret_value()`, or a variable named like a phone, handle
+  or chat id, deliberately strict: even "is it set" logging must not name the secret); `pii-column` (an ORM attribute
+  named phone/e164/msisdn/email/handle other than `phone_hash`); `env-file` (tracked or un-ignored `.env*` other than
+  `.env.example`, or a database file); and `pages`.
+- **`pages` runs in the gate.** The checker imports the app only for this check, builds it on a temp SQLite file
+  with the scheduler off and every external client unset (explicit `None` beats environment variables), adds a canary
+  text player, renders every public GET route without path parameters (admin excluded) and scans the bodies. It runs
+  only when `app/main.py` exists under the root (temp test repos skip it), takes ~3 s, and a page check that can't run
+  is a finding (fail closed); `--no-pages` exists for a Python without the app's dependencies. Attribution (I14) is
+  checked on rendered `/about` and on README here, so T00's minimal-README test still passes.
+- **Acceptance from outside.** The site's own text line is the one phone number allowed on public pages: the script
+  allows exactly the numbers advertised in the page's `sms:` links (WEB-4 shows it on purpose) and flags any other
+  phone shape. Without hidden values, "blind" is checked structurally: no reveal markup on a cookie-less `/live`, no
+  probability-like keys in `/api/turns` and `/status.json`; the value-level scan of every route stays in the offline
+  tests. The webhook check sends one unsigned and one badly signed POST (refused with 401 before anything is stored, so
+  no side effect). Page budget 3 s (WEB-1). Exit 2 = unreachable, so "site down" isn't reported as a failed check.
+- **Smoke run in-process.** `httpx.ASGITransport` with the app's lifespan, a fixed clock and a fake Linq client keeps
+  it local, quick (~4 s at n = 25) and free of real contacts; SQLite (not Postgres) is the concurrency floor here.
+  "Typing + tapback before reveal" is checked on the fake client's call order; p95 counts receipt to the last reply,
+  because `BackgroundTasks` finish inside the ASGI call.
+- **Rebuild scope.** `replay_all.py` re-derives each reading from its stored raw payload with settlement's own
+  parsers, recomputes the outcome, re-checks the lock-time bindings (latest snapshot `created_at ≤ lock_ts`; each
+  model's latest `model_ts ≤ lock_ts`; `admin_shadow` forecasts skip the binding check by design) and rescoring to
+  1e-12. It does not refit `p_ref` from the raw ensemble payloads (the slate stores the snapshot it computed; a refit
+  would need the whole input pipeline); BACKLOG.
+- **Fallbacks.** No `PUBLIC_BASE_URL` → acceptance wasn't run against a live site; it ran against the real app
+  in-process in tests. No `/help` answers (H03) → user evidence keeps the USR-4 aggregate shape and README makes no
+  claim about the `/help` format.
+**Consequence:** The gate now renders the site on every merge and catches copy, privacy and secret slips in code and
+pages, not just in templates. Running `python scripts/acceptance.py --base-url <live url>` after deploy is the one
+remaining live check (needs no secrets).
