@@ -708,3 +708,34 @@ def test_h1_settlement_eta_is_shortly_after_the_hour() -> None:
     assert settlement.h1_settle_from_utc(question) == TARGET + timedelta(minutes=10)
     assert settlement.h1_void_at_utc(question) == TARGET + timedelta(minutes=90)
     assert inspect.iscoroutinefunction(settlement.settle_h1)
+
+
+def test_me_renders_a_settled_h1_scorecard_and_a_void_h1(tmp_path: Path, clean_env) -> None:
+    clock = FakeClock(TARGET - timedelta(hours=3))  # noon ET: the 3 PM question is open
+    settings = Settings(_env_file=None, database_url=f"sqlite:///{(tmp_path / 'h1me.db').as_posix()}")
+    changelog = tmp_path / "changelog.yaml"
+    changelog.write_text("[]\n", encoding="utf-8")
+    with TestClient(create_app(settings, changelog_path=changelog, clock=clock)) as client:
+        factory = client.app.state.session_factory
+        evening = TARGET + timedelta(hours=6)  # 9 PM ET
+        with session_scope(factory) as session:
+            player = add_player(session, channel="web", token="h1-viewer-token-01")
+            for target in (TARGET, evening):
+                question = add_h1(session, target=target, threshold=42, status="open")
+                assert play.lock(session, player=player, question=question, p=0.7,
+                                 lock_ts=question.lock_deadline - timedelta(minutes=30)).ok
+        client.cookies.set("ci_player", "h1-viewer-token-01")
+        waiting = client.get("/me")
+        assert waiting.status_code == 200 and "Temperature at" in waiting.text
+        feeds = FakeMetarFeeds()
+        feeds.add("KNYC", TARGET - timedelta(minutes=9), metar_body(TARGET - timedelta(minutes=9), 56))
+        settle_pass(factory, feeds, TARGET + timedelta(minutes=10))  # 3 PM settles on the 2:51 PM report
+        settle_pass(factory, feeds, evening + timedelta(minutes=90))  # nothing near 9 PM: void
+        clock.now = evening + timedelta(minutes=95)
+        page = client.get("/me")
+    assert page.status_code == 200
+    text = page.text
+    assert "Temperature at 3:00 PM EST 42.08°F:" in text and "yes, it reached 42°F" in text
+    assert "routine NWS METAR report at 2:51 PM EST, the one closest to 3:00 PM EST" in text
+    assert "Not scored" in text and "temperature at Fri Dec 18, 9:00 PM EST, 42°F or more: you said 70%" in text
+    assert "label-precomputed" not in text  # METAR is H1's own source, not a fallback

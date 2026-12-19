@@ -66,8 +66,8 @@ SOURCES: tuple[tuple[str, str, str | None], ...] = (
     ("ens_ECMWF", "Open-Meteo ensemble: ECMWF IFS, 51 members", "Not fetched yet"),
     ("ens_GEFS", "Open-Meteo ensemble: NOAA GEFS, 31 members", "Not fetched yet"),
     ("iem_cli", "IEM: official NWS climate reports (CLI)", "Not checked yet: the first results are due after 1 AM"),
-    ("nws_obs", "NWS observations", "Not used yet: arrives with the hourly question"),
-    ("awc_metar", "AviationWeather METAR reports", "Not used yet: arrives with the hourly question"),
+    ("nws_obs", "NWS observations (hourly question)", "Not fetched yet"),
+    ("awc_metar", "AviationWeather METAR reports (hourly question)", "Not fetched yet"),
     ("acis", "NOAA ACIS (backup when a climate report is late)", "Not needed so far"),
     ("iem_nbs", "IEM: NBM text guidance (Blind Replay data)", None),
 )
