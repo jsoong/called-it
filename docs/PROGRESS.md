@@ -453,7 +453,7 @@ One entry per task, newest last (format: SPEC §11).
   yes-no → one ASK_NUMBER; a queued pre-deadline answer swept after a newer snapshot locks at `received_at` and its
   reveal shows the stored lock-time numbers; settlement text sent once per player per question, held at 02:00 ET and
   07:29 ET, sent at 07:30 ET; client retries (5xx, timeout, 429) reuse the hyphenated key in the body; a crashed
-  worker's re-run reuses `in-{id}-{n}`. Mutation check: 15 deliberate bugs (lock_ts = processing time, tapback on SMS,
+  worker's re-run reuses `in-{id}-{n}`. Mutation check: 14 deliberate bugs (lock_ts = processing time, tapback on SMS,
   50-min signature window, no STOP override, group answered every time, link first, STOP confirmed twice, stopped
   player answered, ASK_NUMBER every time, judge capped, key changed by the client, no 5xx retry, re-run not
   recognized, unhealthy chats texted) all failed the suite; files restored byte for byte.
