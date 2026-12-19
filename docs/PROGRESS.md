@@ -563,7 +563,7 @@ One entry per task, newest last (format: SPEC §11).
   browser tester, START button and web page-visit counter; feed worker-lag/delivery columns; own-row highlight.
   Jason: nothing required for this card.
 
-## T19 v3: rotate Friday rounds into Blind Replay — 2026-12-19 19:45 ET
+## T19 v3: rotate Friday rounds into Blind Replay — 2026-12-19 19:35 ET
 - Inputs: **Friday's (Dec 18) live questions were not reachable from this worktree**. No deployed endpoint exports
   per-question snapshots, the local `DATABASE_URL` is SQLite, and the endpoint added here isn't live until the
   autopilot deploys it. So the card's fallback applies: the replay keeps its v1 items, and the export path is written
