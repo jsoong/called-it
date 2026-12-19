@@ -129,6 +129,10 @@ never counted in outside totals). Settlement texts that come due between 23:00 a
   board say "coming" until the Nebius models run (T08): no model number is shown before real calls are logged. The replay data is built and hand-checked
   (`data/replay/blind_replay_v1.json`, `docs/replay_v1_handcheck.md`) and loaded as is: the page never recomputes the
   baseline or the outcome, and if the file fails validation the replay shows a paused notice instead of numbers.
+  **Replay of live rounds (T19, v3):** when `data/replay/blind_replay_v2.json` exists, its items (settled live
+  rounds, frozen at the lock) play first and the v1 items fill up to three; their reveal adds the raw sims and each
+  model's last pick before the lock ("no forecast" without one). The file is exported from the production database
+  (see "Replay of live rounds" below); it isn't committed yet, so today the replay is the v1 days.
 - **Real (as features ship):** official NWS readings settle every live question; forecasts are stored as shown.
   Text answers lock at the moment Linq's webhook reached us (`webhook_events.received_at`), and the reveal and the
   results text read the same stored snapshots as the web.
@@ -205,6 +209,7 @@ python -m pytest -q -m "not live"      # offline tests (network tests are marked
 python -m ruff check .                 # syntax + pyflakes
 python scripts/check_invariants.py     # banned words, secrets, phone numbers, pure core, no LLM on scoring paths
 python scripts/build_replay_v1.py --check   # Blind Replay data vs the recorded IEM payloads (offline)
+python scripts/build_replay_v2.py --check   # live-round replay file, if present (absent = the replay serves v1)
 python scripts/build_benchmark.py --check    # benchmark JSON rebuilds exactly from stored inputs; point in time on every row
 python scripts/spike_weather.py --no-write  # network, read-only: re-verify every weather API (T01)
 python scripts/spike_linq.py               # network, GET only: Linq auth, line, subscriptions, chats (T11); --offline
@@ -260,6 +265,25 @@ them (`force=1`: testers only, fresh idempotency key); quiet hours still apply. 
 leaderboard, crowd number or count; `/status` shows only its progress (waiting or settled, from which source, how many
 tester forecasts were scored), never its numbers.
 
+### Replay of live rounds (T19)
+
+Once a day's D1/D2 live questions have settled, `GET /admin/export/replay?date=YYYY-MM-DD` (bearer `ADMIN_TOKEN`,
+read-only) returns them as a Blind Replay document: the snapshot each was scored against at the lock (baseline, raw
+sims `k of M` with the family label, NBM value and run), every configured model's last pick before the lock with its
+time (`null` = "no forecast"), the official reading and public source links. No player data. `ready` says whether it
+passes the checks the site runs before serving it; `skipped` lists questions left out and why (e.g. not settled).
+
+```bash
+python scripts/build_replay_v2.py                     # GET the export from PUBLIC_BASE_URL (default date 2026-12-18)
+python scripts/build_replay_v2.py --database-url URL  # or read a database directly (SELECTs only)
+python scripts/build_replay_v2.py --from-json FILE    # or an export saved by hand
+python scripts/build_replay_v2.py --check             # validate data/replay/blind_replay_v2.json
+```
+
+The script writes `data/replay/blind_replay_v2.json` only when the document passes (exit 0); nothing settled yet →
+exit 2, nothing written. Commit the file and deploy: the live-round items play first, the v1 days fill up to three.
+A broken or missing v2 file leaves the replay on v1.
+
 ## AI tools
 
 The application code is written by Claude Code (Claude Opus 5.5), one task card at a time, driven by the
@@ -296,5 +320,5 @@ time-machine.
   (the web `/me` page lists it under "Not scored").
 - The benchmark is preliminary: 16 dates, one month, four stations, and no Nebius answers yet. Its bootstrap
   intervals under-cover with so few dates.
-- The Blind Replay has three items and no "N of 82 sims" or AI lines (v1 uses the Normal baseline only); frozen Friday
-  live rounds with those lines rotate in with v3.
+- The Blind Replay has three items. The v1 days have no "N of 82 sims" or AI lines (Normal baseline only); the frozen
+  Friday live rounds that carry them join only once `blind_replay_v2.json` is exported and committed (T19 fallback).
