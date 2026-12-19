@@ -3,9 +3,11 @@
 The text game where you forecast today's weather against weather models and open-weight AI, and it texts you back
 with who got it right. Built from scratch during Merry Shipmas 2026 (Linq main challenge, Nebius power-up).
 
-**Status: v1 (Blind Replay) + the web live round.** The home page is a 45-second Blind Replay of three settled days;
-`/live` runs today's real New York and Chicago questions on the web (since T10), with scorecards on `/me`. Text play
-comes next (v2). The games ship version by version; `/changelog` on the site lists what changed and why.
+**Status: v3.** The home page is a 45-second Blind Replay of three settled days; `/live` runs today's real New York
+and Chicago questions (daily highs, plus a fixed-hour New York temperature) on the web, and the same round plays by
+text through Linq. Scorecards on `/me`, a leaderboard, a `/proof` feed of anonymized text round trips and a public
+`/status` page. The open-weight AI picks (Nebius) are wired into every reveal but not running yet: they show "no
+forecast" until real calls are logged. `/changelog` on the site lists what changed in each version and why.
 
 `SPEC.md` is the design, `docs/` holds progress, decisions and architecture, and `autopilot/` is the headless
 Claude Code build runner (see `autopilot/RUNBOOK.md`).
@@ -51,6 +53,36 @@ question has settled), with no phone numbers, chat ids, names, message text or p
 at `/api/turns`. **Share block** (T18): after the replay summary and when a live round is done, a one-tap Copy (and
 Share on phones) with a short text and the link; no personal data, and after a live round no numbers at all, since
 the reader can still play those questions.
+
+## Architecture
+
+One FastAPI process (web pages, the Linq webhook, background jobs under a database lease) and one Postgres database.
+
+```
+             jobs (leader only): refresh_forecasts · roll_slate · refresh_models · settle_daily · settle_h1 ·
+                                 flush_held_messages · process_webhooks · alerts_check
+                    │                          │                           │
+     Open-Meteo NBM + ECMWF/GEFS        Nebius (open-weight         IEM CLI · NOAA ACIS ·
+     (raw payloads stored)              models, logged calls)       AWC/NWS METAR (raw stored)
+                    ▼                          ▼                           ▼
+     forecast_snapshots ──► questions ◄── model_snapshots        settlements ──► scores
+                               ▲
+         services/play.py: open round, lock, reveal (one blind gate for every channel)
+               ▲                                   ▲
+        web (/live, /me, replay)        Linq bot ◄── POST /webhooks/linq (verify, dedupe, store, 200)
+```
+
+Channels only render what `services/play.py` returns; the math in `app/core/` is pure (no I/O, no clock); every
+number on a page or in a text comes from a stored snapshot, settlement or raw payload. Module map and flows:
+`docs/ARCHITECTURE.md`.
+
+**Stations** (coordinates from `api.weather.gov/stations/<ID>`, checked Dec 17, 2026):
+
+| Station | Where | Lat, lon | Time zone | Used for |
+|---|---|---|---|---|
+| `KNYC` | New York, Central Park | 40.783, −73.967 | America/New_York | daily high (D1), fixed-hour temperature (H1) |
+| `KMDW` | Chicago, Midway Airport | 41.784, −87.755 | America/Chicago | daily high (D2) |
+| `KMIA`, `KLAX` | Miami Intl, Los Angeles Intl | | | preliminary benchmark only |
 
 ## How it works (live rounds)
 
@@ -207,7 +239,14 @@ pages without jobs.
 ```bash
 python -m pytest -q -m "not live"      # offline tests (network tests are marked `live`)
 python -m ruff check .                 # syntax + pyflakes
-python scripts/check_invariants.py     # banned words, secrets, phone numbers, pure core, no LLM on scoring paths
+python scripts/check_invariants.py     # banned words, secrets, phone numbers, pure core, no LLM on scoring paths,
+                                       # secrets/phones in log calls, PII columns, env files, and every public page
+                                       # rendered in-process and scanned (banners, attribution, privacy canary)
+python scripts/replay_all.py           # rebuild every score from stored data (readings from raw payloads,
+                                       # lock-time bindings, Brier); read-only; --database-url for a Postgres copy
+python scripts/smoke_concurrency.py    # 25 concurrent replay + signed webhook requests, in-process, fake Linq client
+python scripts/acceptance.py --base-url https://<site>   # read-only check of a running site (pages < 3 s, /version,
+                                       # banners, blind, no phone numbers, unsigned webhook → 401, changelog v1–v3)
 python scripts/build_replay_v1.py --check   # Blind Replay data vs the recorded IEM payloads (offline)
 python scripts/build_replay_v2.py --check   # live-round replay file, if present (absent = the replay serves v1)
 python scripts/build_benchmark.py --check    # benchmark JSON rebuilds exactly from stored inputs; point in time on every row
@@ -290,6 +329,10 @@ The application code is written by Claude Code (Claude Opus 5.5), one task card 
 `autopilot/` runner, with tests at each step. At runtime, open-weight models on Nebius Token Factory will forecast
 alongside players; they never parse answers, settle questions or score anyone.
 
+Runtime models: the open-weight models come from `NEBIUS_MODELS` (`id|Display Name`, chosen from Nebius Token
+Factory's `GET /v1/models`); until that task ships, every AI line reads "no forecast" and `/proof` lists them as
+"coming".
+
 All application code was written from Dec 17, 2026 in this repo (the initial commit was the spec and the autopilot
 runner only).
 
@@ -298,6 +341,38 @@ runner only).
 FastAPI, Starlette, Uvicorn, Jinja2, SQLAlchemy, psycopg, httpx, pydantic-settings, APScheduler, python-multipart,
 PyYAML, segno, tzdata; Tailwind CSS and htmx from a CDN. Development: pytest, pytest-timeout, respx, ruff,
 time-machine.
+
+## Privacy
+
+For text players the app stores the Linq chat id and a salted SHA-256 hash of the phone number, never the number
+itself; stored webhook payloads have phone numbers replaced by hashes and digit runs scrubbed from message text. No
+page, JSON route, export or log line shows a phone number, a chat id or a hash: `scripts/check_invariants.py` renders
+every public page with a canary text player in the database, and the tests scan every GET route (admin included)
+after texters have played. Web players are a random cookie id plus their answers and an optional nickname.
+
+## Q&A cheat sheet
+
+1. **Real vs mocked?** Live Open-Meteo NBM and 82-member ECMWF + GEFS ensembles, live official NWS readings (IEM
+   CLI, METAR), live Linq texts. The Blind Replay (and the preliminary benchmark) replays verified, settled, stored
+   snapshots and says so. Nothing on the live path is mocked; the Nebius picks say "no forecast" until real calls run.
+2. **Under the hood?** FastAPI opens rolling questions (D1 New York, D2 Chicago, fixed-hour H1) anchored on
+   `ncep_nbm_conus`, with per-model demeaned, spread-floored ensemble members; jobs refresh models only when their
+   inputs change; answers lock blind; a poller settles only from the official final CLI or a routine METAR T-group and
+   ranks by mean Brier edge.
+3. **Why an NBM-centered baseline and raw 82 sims?** Raw 25 km ensembles carry station bias, too little spread and
+   51-vs-31 clumping between the two models, so each model's members are demeaned and recentered on the 2.5 km NBM
+   with a per-station spread floor: an honest zero line. The raw "k of 82 sims" count still shows in every reveal
+   and has its own leaderboard row.
+4. **Built this week?** Every line of application code started Dec 17, 2026 in this new repo; nothing was copied
+   from earlier projects. Claude Code built it; the runtime models are disclosed above.
+5. **What breaks first at scale?** The Linq sandbox's 100-contact cap and the per-chat send rate, then Open-Meteo's
+   free tier. Mitigated by per-cycle ensemble caching, 15-minute IEM caching, input-hash model caching and a
+   reserved judge keyword; next would be paid Linq lines and a self-hosted Open-Meteo.
+6. **Who is it for?** Anyone who checks the weather every morning: today you never learn whether your hunch beats
+   the weather models or AI. Called It scores you automatically, by text, in 30 seconds.
+7. **Hardest technical problem?** Point-in-time fairness: the reveal and the score use exactly what existed when
+   your answer arrived (snapshot, raw sims, model picks), settlement uses only the final official report or the
+   routine METAR's 0.1 °C T-group, and inter-model clumping is removed before the baseline is drawn.
 
 ## Known limits
 
