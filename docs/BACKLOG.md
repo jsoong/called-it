@@ -79,3 +79,16 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   the event, as SPEC §5.1 says. (T20)
 - Benchmark extras not in BENCH-4: per-station tables, a reliability diagram for `high ≥ c`, and a second evaluation
   time (06Z run → 13Z) as a labeled sensitivity check. (T20)
+- Linq challenge proof checks from `docs/briefs/linq.md` ("MUST satisfy in T11/T12"; routes and page features, so
+  not a spike's job): `GET /api/health` (alias of `/healthz`), `GET /api/turns` (redacted recent turns: no phone
+  numbers, raw chat ids or open-question hidden numbers) and 5 redacted messages on the public page, `POST /api/brain`
+  wired to a public browser tester (through `services/play.py`, so blind until lock), a visible START button
+  (`sms:<LINQ_PHONE_NUMBER>&body=START`), and persisted counts of unique Linq senders and web page visits. Full list
+  in `docs/api-notes/linq.md`. (T11 → T12/T18)
+- Fail closed on a wrong text number: at startup or in `/admin/linq/ensure-webhook`, compare `LINQ_PHONE_NUMBER` with
+  `GET /v3/phone_numbers` and hide the play-by-text panel, `sms:` link and QR when it isn't the line, so a personal
+  phone can't be shown publicly (T11 found exactly that in `.env`). (T11 → T12)
+- Contact card: the line's card exists but is inactive with no name or image; T17 must `PATCH /v3/contact_card` (a
+  `POST` returns 409 / 2014) and confirm `is_active: true` before sharing. (T11 → T17)
+- Line health on `/status`: show the line's `reputation.state` (`GET /v3/phone_numbers`) and alert on the
+  `phone_number.status_updated` webhook; respect chat `AT_RISK`/`CRITICAL` in the LINQ-7 nudge. (T11)
