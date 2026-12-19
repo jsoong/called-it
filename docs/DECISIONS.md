@@ -694,3 +694,57 @@ differ or leave choices open, and one setting is wrong.
 fixture bodies with the verified signer. Until Jason fixes `LINQ_PHONE_NUMBER`, the web text panel and QR point at
 the wrong phone. The brief's proof routes (`/api/health`, `/api/turns`, `/api/brain`, START button, counters) are in
 BACKLOG for T12/T18.
+
+## D-031 Text bot details SPEC §6.2 leaves open (T12)
+**Context:** T12 builds the Linq bot on D-030's contract. SPEC §6.2 fixes the keywords, copy, limits, keys and the
+webhook steps; it leaves open how events are claimed and retried, what a few edge texts do, and how to keep a wrong
+text number off public pages.
+**Decision:**
+- **Async processing:** the route answers 200 after one insert and hands the row to FastAPI `BackgroundTasks` (runs
+  after the response is sent). A worker claims a row atomically (`pending` → `working`, `attempts + 1`) under a
+  per-chat `asyncio.Lock`, so one chat's texts run in arrival order. `process_webhooks` (60 s, leader) sweeps
+  `pending` rows ≥ 30 s old, `working` rows ≥ 5 min old (dead worker) and `error` rows (< 5 attempts). New statuses:
+  `working`, `skipped` (other payload versions, outbound echoes, unused event types). Migration 4 adds
+  `webhook_events.message_id` (unique with `event_type`: the "dedupe on message id" of SPEC step 3, enforced at
+  insert) and `attempts`.
+- **Re-runs are safe:** replies are planned and written to `message_log` (`pending`, key `in-{message id}-{n}`) in
+  the same transaction as the lock, then sent; a re-run reuses the keys (Linq sends nothing twice). A text whose own
+  lock already exists (same player, `locked_at` = this event's `received_at`) gets the same reveal + next instead of
+  being read as a new answer.
+- **Which question a number answers:** the player's `active_question_id` (set whenever a prompt is built). A number
+  that reached us before that prompt was recorded (two quick texts) re-shows the prompt instead of locking a
+  question the player hadn't seen. A number for an already locked question gets "Your first answer stands: you X%."
+  plus the next step. No active question → the next step. A number in the first text from a new chat never locks
+  (the player hasn't seen a question): onboarding only.
+- **Keywords:** first word, letters only, case-insensitive. STOP family = first word `STOP`/`STOPALL`/
+  `UNSUBSCRIBE`, plus Linq's own opt-out words (`CANCEL`, `END`, `QUIT`, `OPTOUT`, `OPT OUT`) only as the whole
+  message (as Linq treats them), so "end of day maybe 60" still answers. A STOP from an unknown chat records a
+  stopped player and confirms once. Stopped players get silence except `PLAY`/`START`, which re-join with the consent
+  message again. The judge keyword (`JUDGE_KEYWORD`, compared in constant time, case-insensitive) is never stored as a
+  source tag. `PLAY <tag>` sets `source_tag` only if it was empty (the first invite counts). SCORE copy (not in the
+  SPEC's list): locked/settled counts, mean Brier and edge, rank. `FEEDBACK` text is stored with phone-like digit runs
+  and emails replaced, `consent_to_quote=false`.
+- **Onboarding extras:** the first message is always CONSENT+Q (no link, no effect). If the first text was `WEB`,
+  `HELP`, `RULES` or `FEEDBACK …`, its reply goes out as message 2 (so the link is never in the first outbound). With
+  no open question the consent line goes with the paused notice ("Text PLAY to check again"): no cold texts later.
+- **Cap:** `players.contact_counts(...).public ≥ PUBLIC_PLAYER_CAP` at a new chat's first text → `capped` + CAPPED (no
+  link). A capped player's `PLAY` is re-checked (gets in if a place opened or with the judge keyword), `WEB` works,
+  anything else repeats CAPPED (they texted us; no lock for capped players).
+- **Health:** `CRITICAL` (Linq) or our `BLOCKED` mark (after a 403 other than 2024, or 409/2013) → nothing is sent
+  except the one STOP confirmation; settlement texts skip such chats (`notify.eligible`). `OPTED_OUT` is not a gate
+  (Linq: gate on the 403). The next inbound text replaces the mark with Linq's current status. A failed send stops
+  the remaining replies to that text (marked `skipped`).
+- **Group chats:** the GROUP reply is claimed once per chat in `app_kv` (`linq_group:<sha256 prefix of chat id>`);
+  no player row is created (no cap use). If that one send fails, the claim is released so the next text retries.
+- **Typing and tapbacks** are logged in `message_log` (kinds `typing`/`tapback`, no key) for `/proof` counts;
+  results times in "Round done" are moved past quiet hours ("expected Sat Dec 19, 7:30 AM EST").
+- **Sanitizing:** handles (and any whole phone- or email-shaped value) become the salted handle hash: the phone hash
+  for numbers, `sha256(salt + "handle:" + lower-cased address)` for Apple ID emails; without `PHONE_HASH_SALT` they
+  become `<handle>` and `phone_hash` stays empty (never unsalted). Chat ids are kept: the bot needs them.
+- **Wrong text number (T11 finding):** `ensure-webhook` also compares `LINQ_PHONE_NUMBER` with `GET /phone_numbers`.
+  On a mismatch it hides the play-by-text panel, `sms:` link and QR at once and stores the verdict with a salted hash
+  of the configured number in `app_kv`, so the panel stays hidden after restarts until the setting changes.
+- **Messages** check banned words through `app/core/wording.py` (the scanner rejects the pattern inside copy files).
+**Consequence:** T17 adds the contact card and confetti on top of `LinqClient`/`LinqNotifier` (keys `card-{player}`
+and `settle-…` already fit). T18 builds the feed from `message_log` (kinds, statuses, latencies; no bodies). The
+brief's `/api/*` routes stay in BACKLOG for T18.

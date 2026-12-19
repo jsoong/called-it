@@ -29,6 +29,17 @@ answers and an optional nickname (≤ 24 characters; no phone numbers or emails)
 **Play by text** panel on `/`, `/live` and `/me` shows the number, the `PLAY` keyword, an `sms:` link and a QR code
 (`/qr.svg`) that opens a message with `PLAY` filled in.
 
+**By text** (T12): text `PLAY` (or anything) to the game number. The first reply is one message with what we store,
+how to quit (`STOP`) and the first question; it has no link. Reply with a chance from 0 to 100 (`65`, `65%`, `.65`,
+`coin flip`). Your first answer locks; the bot shows it's typing, adds a "like" tapback to your answer, then sends
+the reveal (you, the baseline, raw sims, each AI pick, the crowd once 3+ people locked, and the forecast facts) and
+the next question. A yes/no or several numbers get one "reply with one chance" nudge per question. Keywords (any
+case): `PLAY`/`START` [invite tag], `STOP`, `HELP`, `RULES`, `SCORE`, `WEB` (the web link, as its own message),
+`FEEDBACK <your idea>`. After the official reading you get one results text (held until 07:30 ET if it would arrive
+at night). Typing, tapbacks and effects show on iMessage (blue bubbles) only; on SMS and RCS the game works the same
+without them (SMS skips the tapback, which would arrive as an extra text). Group chats get one polite "text us
+1-on-1" reply and nothing else, so forecasts stay blind. `/proof` lists these features with live counts.
+
 ## How it works (live rounds)
 
 1. See a question: will the official high at a US weather station (New York Central Park `KNYC`, Chicago Midway
@@ -37,7 +48,7 @@ answers and an optional nickname (≤ 24 characters; no phone numbers or emails)
 3. Then see the weather-model baseline, 82 physics simulations, open-weight AI picks and the crowd.
 4. The official NWS reading settles it; everyone gets a Brier score (lower is better).
 
-The live slate (server side since T07, on the web since T10; text arrives with v2): each city always has exactly one
+The live slate (server side since T07, on the web since T10, by text since T12): each city always has exactly one
 open daily-high question. Before local noon it asks about today's high, unless the NBM forecast puts today's high
 before noon (a cold front: the morning's observations would give the answer away), in which case it asks about
 tomorrow; it locks at local noon on that day, and the next one opens. The threshold `T` is picked so the baseline sits
@@ -82,11 +93,14 @@ never counted in outside totals). Settlement texts that come due between 23:00 a
 
 ## What's real, precomputed or mocked
 
-- **Today:** the Blind Replay is playable at `/` and the live round at `/live` (scorecards on `/me`). No text
-  messages yet; `/leaderboard` and `/proof` say what they will show. The replay data is built and hand-checked
+- **Today:** the Blind Replay is playable at `/` and the live round at `/live` (scorecards on `/me`) and by text
+  through Linq (T12; real iMessage/SMS replies once the webhook is subscribed). `/leaderboard` says what it will
+  show; `/proof` lists the texting features with live counts (the anonymized feed comes with T18). The replay data is built and hand-checked
   (`data/replay/blind_replay_v1.json`, `docs/replay_v1_handcheck.md`) and loaded as is: the page never recomputes the
   baseline or the outcome, and if the file fails validation the replay shows a paused notice instead of numbers.
 - **Real (as features ship):** official NWS readings settle every live question; forecasts are stored as shown.
+  Text answers lock at the moment Linq's webhook reached us (`webhook_events.received_at`), and the reveal and the
+  results text read the same stored snapshots as the web.
   Since T07 the server opens the live questions from real Open-Meteo NBM and ECMWF/GEFS ensemble data and stores
   every snapshot it shows; since T10 `/live` shows them, locks answers at the moment the request arrived, and the
   reveal and the `/me` scorecard read only those stored snapshots, model picks and settlements. The AI line says "not
@@ -173,8 +187,8 @@ Railway, one service, one replica, one worker (`Procfile`, `railway.json`), heal
 Railway variables.
 
 Background jobs run in the web process on the lease holder: `refresh_forecasts` (every 20 min, first run 30 s after
-boot), `roll_slate` (every 5 min), `settle_daily` (every 15 min), `flush_held_messages` (every 5 min) and
-`alerts_check` (every 5 min). `/status` shows their last success; while the live round is paused `roll_slate` fails on
+boot), `roll_slate` (every 5 min), `settle_daily` (every 15 min), `flush_held_messages` (every 5 min),
+`alerts_check` (every 5 min) and `process_webhooks` (every minute: texts left unhandled by a restart). `/status` shows their last success; while the live round is paused `roll_slate` fails on
 purpose, and `settle_daily` fails while a source is down, a question is 6 h late, or for an hour after an ACIS-fallback
 settlement, so alerts fire; `GET /admin/jobs` (bearer `ADMIN_TOKEN`) shows why.
 
@@ -184,6 +198,23 @@ per hour while it keeps failing. Discord and Slack webhook URLs get their JSON f
 ntfy-style plain-text post (e.g. `https://ntfy.sh/<your-topic>`). `POST /admin/alerts/test` (bearer `ADMIN_TOKEN`)
 sends a test alert now; `/status` shows whether alerts are on and when the last alert and test went out. Without the
 URL, alerts are only logged.
+
+### Linq setup (text play)
+
+1. Set on Railway: `LINQ_API_KEY`, `LINQ_PHONE_NUMBER` (the **Linq line** from the dashboard, = `GET
+   /v3/phone_numbers`; never your own phone), `PUBLIC_BASE_URL` (the public `https://` address), `PHONE_HASH_SALT`,
+   `ADMIN_TOKEN`, and a private `JUDGE_KEYWORD` (judges text `PLAY <keyword>`: bypasses the 70-player cap, marked as
+   tester). `LINQ_WEBHOOK_SECRET` is optional (see 2).
+2. After the deploy: `POST /admin/linq/ensure-webhook` (bearer `ADMIN_TOKEN`). It subscribes
+   `{PUBLIC_BASE_URL}/webhooks/linq?version=2026-02-03` to `message.received`, `message.failed` and
+   `message.delivered` and stores the signing secret (Linq shows it only once, at creation) in the database; calling
+   it again reuses the subscription. If it answers `"warning": "missing_secret"`, a subscription for that URL already
+   exists without a known secret: put its secret in `LINQ_WEBHOOK_SECRET`, or delete it in the Linq dashboard and
+   call again. It never touches other subscriptions (the sandbox comes with a Linq-owned one).
+3. The same call checks that `LINQ_PHONE_NUMBER` is the Linq line (`"line_check": "ok"`). On `"mismatch"` the
+   play-by-text panel, `sms:` link and QR are hidden (also after restarts) until the setting is fixed.
+4. Text `PLAY` to the line from a phone. `/status` shows the last handled text; `webhook_events` keeps each event
+   (phone numbers replaced by salted hashes). Unsigned, stale (more than 5 minutes) or tampered webhooks get 401.
 
 The shadow question S0 proves the settlement path before the first live settlement:
 `POST /admin/seed-shadow?station=KNYC&date=YYYY-MM-DD&tester_p=0.6` (idempotent) seeds it with a snapshot and a
@@ -211,13 +242,16 @@ time-machine.
 
 ## Known limits
 
-- Work in progress: `/leaderboard` and `/proof` are placeholders until their version ships (settlement, scores and
-  the leaderboard data exist server side since T09; `/me` already shows each player's rank).
+- Work in progress: `/leaderboard` is a placeholder and `/proof` shows only the texting features until T18
+  (settlement, scores and the leaderboard data exist server side since T09; `/me` already shows each player's rank).
 - Web identity is one cookie per browser: clearing cookies or switching devices starts a new player (no login, by
-  design). Set `LINQ_PHONE_NUMBER` only once the text bot (T12) answers, since the play-by-text panel appears as soon
-  as it is set.
-- Settlement texts need the Linq notifier (T12): until then the app records each due text as not sent, honestly, and
-  nothing is texted.
+  design). The play-by-text panel appears as soon as `LINQ_PHONE_NUMBER` is set (and hides itself if the Linq line
+  check says it isn't the line).
+- Text play needs `LINQ_API_KEY` and the webhook subscription (see "Linq setup"); without the key nothing is texted
+  and each due text is recorded as not sent. The sandbox line takes 100 contacts for 7 days: 70 public players, the
+  rest for judges and testers (`PLAY <JUDGE_KEYWORD>`); #71 and later are pointed to the web.
+- Text replies run in the web process right after the webhook's 200; if the process restarts in between, the
+  every-minute sweep answers instead (up to a minute late; the lock time is still the arrival time).
 - Failure alerts need the database: if it goes down, jobs (and so alerts) stop, and `/healthz` and `/status` answer
   503 instead. Alerts cover jobs that fail; a job that silently stops running isn't detected yet.
 - The benchmark is preliminary: 16 dates, one month, four stations, and no Nebius answers yet. Its bootstrap
