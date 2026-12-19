@@ -120,8 +120,8 @@ def test_badges_mark_forecasters_provisional_and_models_coming(client: TestClien
     html = client.get("/leaderboard").text
     rows = board_rows_html(html)
     assert all("Provisional" in row for row in rows)  # nobody has 10 settled calls yet
-    assert 'badge-ref">reference<' in rows[4] and 'badge-ref">physics sims<' in rows[6]
-    assert 'badge-ref">crowd average<' in rows[3]
+    assert 'badge-ref">the zero line<' in rows[4] and 'badge-ref">unadjusted ensemble<' in rows[6]
+    assert 'badge-ref">players&#39; average<' in rows[3]
     assert 'badge-ref">open-weight AI<' in rows[2] and "release date and cost per call: coming" in rows[2]
     assert "badge-ref" not in rows[0] and "badge-ref" not in rows[1]  # people carry no forecaster badge
     assert "Qwen: coming" in html  # configured, but no scored pick (T08 fallback: no invented numbers)
