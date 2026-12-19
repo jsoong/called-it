@@ -562,3 +562,48 @@ One entry per task, newest last (format: SPEC §11).
 - Not done / follow-ups (BACKLOG): release date + cost per call once T08 merges; the Linq brief's `POST /api/brain`
   browser tester, START button and web page-visit counter; feed worker-lag/delivery columns; own-row highlight.
   Jason: nothing required for this card.
+
+## T19 v3: rotate Friday rounds into Blind Replay — 2026-12-19 19:45 ET
+- Inputs: **Friday's (Dec 18) live questions were not reachable from this worktree**. No deployed endpoint exports
+  per-question snapshots, the local `DATABASE_URL` is SQLite, and the endpoint added here isn't live until the
+  autopilot deploys it. So the card's fallback applies: the replay keeps its v1 items, and the export path is written
+  and tested. No v2 file is committed and nothing was invented. **T17 (contact card + confetti) didn't ship**, so the
+  v3 changelog leaves craft out. **T08 (Nebius) hasn't merged**, so an export today lists every configured model as
+  "no forecast".
+- Built: `app/services/replay_export.py`: `export_replay(session, day, models, now)` turns a date's settled D1/D2 live
+  questions into the v2 document. Numbers come from the blind gate `play.visible_numbers(q, None)`: the snapshot at
+  the lock (baseline, raw sims `k of M` + family label, NBM value/run, GFS fallback named), each configured model's
+  last pick ≤ the lock with its time (`null` = "no forecast"), the CLI or ACIS settlement and public links. It uses
+  opaque `v2-n` ids and a date-free badge, includes no player data, and lists left-out questions under `skipped`.
+  `GET /admin/export/replay?date=` (bearer, read-only → `{ready, problem, document}`). `scripts/build_replay_v2.py`
+  (GET from `PUBLIC_BASE_URL` by default, `--database-url` SELECTs only, `--from-json`, `--check`; writes only a
+  passing document; exit 0/1/2; never prints the token). `services/replay.py`: v2 item fields (`raw_sims`,
+  `models`, `lock_deadline`, `settlement_source`, `anchor_name`, `tz`, per-item `badge`) checked on load (p = k / M,
+  picks at or before the lock, known family, settlement links). The hidden-field list now covers the v2 fields.
+  `combine_decks` puts v2 items first and fills up to 3 with v1. `reveal_for` adds the raw-sims line and model lines
+  with Brier scores. `main.load_replay_deck(v1, v2)`: a missing v2 file is fine and a broken one is skipped. Templates
+  show per-item badges, the anchor name, the raw-sims and AI rows ("no forecast", and "Open-weight AI: no forecast"
+  when no model is listed) and generic source links. The **v3** changelog entry covers H1, `/status` + alerts,
+  leaderboard, proof feed, share box, benchmark and the replay export, all `own test` with evidence, and says
+  Friday's rounds aren't in the replay yet. `/about` and README describe the replay of live rounds, the export and
+  its limits.
+- Decisions: D-036 (fallback, as issued = at the lock via the gate, what's exported, deck order and cap, blind ids
+  and badge, load checks, T04 tests pin v1 via `replay_v2_path=None`, v3 changelog contents).
+- Verified: `pytest -m "not live"` 1544 passed (38 new in `tests/test_replay_v2.py`; baseline 1506; two existing
+  assertions updated for new labels/order: `ReplayPrompt` gains the non-hidden `badge` + `anchor_name`, and the T14
+  test finds v2 by version now that v3 is newest); `ruff check .` clean; `scripts/check_invariants.py` OK;
+  `build_replay_v2.py --check` (no file → fallback) and `build_replay_v1.py --check` OK. Card items: the replay works
+  with v1 only, a missing or broken v2, v2 only, and both; v2 reveals show baseline, `35 of 82` / `10 of 31, GEFS
+  only`, each model's pick with its time and Brier, and "no forecast" for a failed or missing pick. Pre-answer cards
+  are scanned for every v2 item's date, baseline, sims and picks. Admin export: 401s, read-only, an open question's
+  baseline never in it. Script: mocked GET (bearer, GET only, token never printed), 401/404/502 write nothing, DB mode,
+  nothing settled → exit 2, tampered file and dated badge refused by `--check`. Rendered pages read by hand.
+  Mutation check: 13 deliberate bugs failed the suite (v1 before v2, no pick-time check, raw p unchecked, v2 fields
+  not hidden, no cap at 3, dated ids, dated badge, configured models dropped, unsettled exported, broken v2 pausing
+  the replay, "no forecast" shown as 0%, raw-sims row hidden, empty export written). One survived and is equivalent:
+  dropping the shadow filter, because shadow questions are always `S0` and the gate refuses them anyway. Files
+  restored byte for byte.
+- Not done / follow-ups: **Jason (or the next run), after this deploys:** `python scripts/build_replay_v2.py` (needs
+  `ADMIN_TOKEN` + `PUBLIC_BASE_URL` in `.env`; exit 2 = nothing settled), then commit
+  `data/replay/blind_replay_v2.json` and deploy. Friday's rounds then play first. BACKLOG: crowd line in the v2 reveal,
+  H1 replay wording, optional DB-backed rotation.
