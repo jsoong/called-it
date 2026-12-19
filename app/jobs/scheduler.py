@@ -99,7 +99,8 @@ class JobContext:
     lease: LeaderLease
     clock: Clock = field(default=utcnow)
     http: httpx.AsyncClient | None = None  # shared by async jobs (SPEC §7); created on first use
-    notifier: Any = None  # settlement texts (`services/notify.Notifier`); None → NullNotifier until T12
+    notifier: Any = None  # settlement texts (`services/notify.Notifier`); None → NullNotifier (no Linq key)
+    bot: Any = None  # the Linq bot (`channels/linq/bot.LinqBot`) for the `process_webhooks` sweep (T12)
 
     def now(self) -> datetime:
         """The current UTC time from the injected clock."""

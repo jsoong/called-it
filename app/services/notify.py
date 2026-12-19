@@ -49,7 +49,11 @@ STATUS_SENT, STATUS_HELD, STATUS_PENDING, STATUS_FAILED, STATUS_SKIPPED = "sent"
 DUE_STATUSES = (STATUS_PENDING, STATUS_HELD)
 RETRYABLE_STATUSES = (STATUS_FAILED, STATUS_SKIPPED)
 KEY_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")  # SPEC §6.2 / I16: no colons, ≤ 255 chars
-NO_TRANSPORT = "no SMS transport configured yet (the Linq notifier arrives with T12)"
+NO_TRANSPORT = "no SMS transport configured (LINQ_API_KEY is not set)"
+# Chats we never text (SPEC §6.2 "don't send to unhealthy chats"): Linq's CRITICAL health, and our own mark after a
+# 403 or "chat unavailable" on send (T12). The next inbound text from the chat replaces the mark with Linq's status.
+CHAT_BLOCKED = "BLOCKED"
+UNHEALTHY_CHAT = frozenset({"CRITICAL", CHAT_BLOCKED})
 _MAX_DISPATCH_ROUNDS = 5
 
 _DISPATCH_LOCK = threading.Lock()  # one dispatcher at a time in this process (the lease covers other processes)
@@ -119,9 +123,9 @@ def settlement_key(question_id: int, player_id: int, resend: int | None = None) 
 
 # ======================================================================================================= queue
 def eligible(player: Player | None) -> bool:
-    """True for an SMS player we may text: active (STOP honored), with a Linq chat id."""
+    """True for an SMS player we may text: active (STOP honored), with a Linq chat id, in a healthy chat."""
     return (player is not None and player.channel == "sms" and bool(player.linq_chat_id)
-            and player.status == "active")
+            and player.status == "active" and (player.chat_health or "").upper() not in UNHEALTHY_CHAT)
 
 
 def recipients(session: Session, question: Question, testers_only: bool = False) -> list[tuple[Player, Forecast]]:
@@ -255,7 +259,8 @@ def _prepare(factory: sessionmaker[Session], models: ModelNames, now: datetime, 
             done.add(row.id)
             player = session.get(Player, row.player_id) if row.player_id is not None else None
             if not eligible(player):
-                row.status, row.ok, row.error = STATUS_SKIPPED, False, "player not reachable by SMS (stopped or no chat)"
+                row.status, row.ok, row.error = (STATUS_SKIPPED, False,
+                                                 "player not reachable by SMS (stopped, no chat, or unhealthy chat)")
                 report.skipped += 1
                 continue
             forecast = session.scalars(select(Forecast).where(Forecast.player_id == row.player_id,

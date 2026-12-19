@@ -22,6 +22,11 @@ T09 jobs:
 T16 job:
 - `alerts_check` (5 min): any registered job whose latest finished run failed 2+ times in a row → a ≤ 10-line post to
   `ALERT_WEBHOOK_URL`, at most once per job per hour (`app/ops/alerts.py`, OPS-3). Fails when a post failed.
+
+T12 job:
+- `process_webhooks` (60 s): Linq webhook events left `pending` after a restart (≥ 30 s old), `working` rows whose
+  worker died (≥ 5 min), and `error` rows (up to 5 attempts), oldest first, through the bot (`channels/linq/bot.py`).
+  New events are handled right after their 200 response; this is the safety net. Fails when an event ended `error`.
 """
 
 from __future__ import annotations
@@ -66,6 +71,13 @@ class SettlementTextsFailed(RuntimeError):
 
 class AlertDeliveryFailed(RuntimeError):
     """At least one due failure alert could not be posted to `ALERT_WEBHOOK_URL` (retried at the next check)."""
+
+
+class WebhookEventsFailed(RuntimeError):
+    """At least one Linq webhook event ended `error` in the sweep (retried at the next one, up to 5 attempts)."""
+
+
+PROCESS_WEBHOOKS_EVERY = timedelta(seconds=60)
 
 
 @REGISTRY.job("lease_heartbeat", every=HEARTBEAT_EVERY, leader_only=False)
@@ -155,3 +167,17 @@ async def alerts_check(ctx: JobContext) -> None:
         log.info("alerts_check: %s", report.summary())
     if report.failed:
         raise AlertDeliveryFailed("; ".join(f"{job}: {error}" for job, error in sorted(report.failed.items()))[:400])
+
+
+@REGISTRY.job("process_webhooks", every=PROCESS_WEBHOOKS_EVERY)
+async def process_webhooks(ctx: JobContext) -> None:
+    """Handle Linq webhook events nobody finished: left `pending` by a restart, abandoned `working`, or `error`
+    (SPEC §6.2 step 3, §8.1). New events are processed right after their 200; this job is the safety net."""
+    bot = ctx.bot
+    if bot is None:
+        return
+    counts = await bot.sweep()
+    if counts:
+        log.info("process_webhooks: %s", ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
+    if counts.get("error"):
+        raise WebhookEventsFailed(f"{counts['error']} Linq webhook event(s) failed; see webhook_events.error")

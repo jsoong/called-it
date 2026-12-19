@@ -225,20 +225,29 @@ class RawPayload(Base):
 
 
 class WebhookEvent(Base):
-    """A Linq webhook delivery, deduplicated by `webhook_id`; payload sanitized (phones → hashes)."""
+    """A Linq webhook delivery, deduplicated by `webhook_id` (the body's `event_id`, D-030) and by
+    (`event_type`, `message_id`); payload sanitized (phones → hashes). `received_at` is the SMS `lock_ts`."""
 
     __tablename__ = "webhook_events"
-    __table_args__ = (Index("ix_webhook_events_status", "status"),)
+    __table_args__ = (
+        Index("ix_webhook_events_status", "status"),
+        Index("uq_webhook_events_type_message", "event_type", "message_id", unique=True),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     created_at: Mapped[datetime] = _created_at()
     webhook_id: Mapped[str] = mapped_column(String(128), unique=True)
     event_type: Mapped[str] = mapped_column(String(64))
     received_at: Mapped[datetime]
-    status: Mapped[str] = mapped_column(String(8), default="pending")  # pending | done | error
+    # pending | working (claimed by a worker) | done | skipped (ignored on purpose) | error (the sweep retries it)
+    status: Mapped[str] = mapped_column(String(8), default="pending")
     payload: Mapped[dict[str, Any] | None]
     error: Mapped[str | None] = mapped_column(Text)
     processed_at: Mapped[datetime | None]
+    # T12 (migration 4): the Linq message id the event is about (`data.id` / `data.message_id`), a second dedupe key,
+    # and how many times a worker claimed the event (the sweep gives up after a few errors).
+    message_id: Mapped[str | None] = mapped_column(String(128))
+    attempts: Mapped[int | None] = mapped_column(Integer, default=0)
 
 
 class MessageLog(Base):

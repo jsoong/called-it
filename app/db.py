@@ -193,11 +193,21 @@ def _message_log_question(conn: Connection) -> None:
     add_column_if_missing(conn, "message_log", "question_id", "INTEGER")
 
 
+def _webhook_event_message(conn: Connection) -> None:
+    """v4 (T12): `webhook_events.message_id` (second dedupe key: one event per type and Linq message, unique index)
+    and `webhook_events.attempts` (how often a worker claimed the event; the sweep stops retrying errors)."""
+    add_column_if_missing(conn, "webhook_events", "message_id", "VARCHAR(128)")
+    add_column_if_missing(conn, "webhook_events", "attempts", "INTEGER")
+    create_index_if_missing(conn, "uq_webhook_events_type_message", "webhook_events", ("event_type", "message_id"),
+                            unique=True)
+
+
 # Append new steps here (never edit or reorder applied ones). Each must be idempotent.
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(1, "baseline: SPEC §4 tables", _baseline),
     Migration(2, "forecast_snapshots.nbm_model", _snapshot_anchor_model),
     Migration(3, "message_log.question_id", _message_log_question),
+    Migration(4, "webhook_events.message_id + attempts", _webhook_event_message),
 )
 
 

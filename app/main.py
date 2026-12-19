@@ -11,6 +11,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
@@ -18,6 +19,9 @@ from fastapi.staticfiles import StaticFiles
 from app import admin
 from app.changelog import CHANGELOG_PATH
 from app.channels import web
+from app.channels.linq import webhooks as linq_webhooks
+from app.channels.linq.bot import LinqBot, LinqNotifier
+from app.channels.linq.client import LinqClient
 from app.config import Settings, get_settings
 from app.db import init_db, make_engine, make_session_factory, utcnow
 from app.jobs.scheduler import JobContext, JobRegistry, LeaderLease, SchedulerService, make_holder_id
@@ -52,16 +56,23 @@ def create_app(
     job_registry: JobRegistry | None = None,
     clock: Callable[[], datetime] | None = None,
     notifier: Notifier | None = None,
+    linq_client: Any = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own `settings`, a fixed `now` for `started_at`, another changelog or
-    replay document, benchmark results or audit file, their own job registry, a `clock` (`app.state.clock`: what routes and jobs take as "now"), or a
-    settlement-text `notifier` (default `NullNotifier` until T12 brings Linq)."""
+    replay document, benchmark results or audit file, their own job registry, a `clock` (`app.state.clock`: what
+    routes and jobs take as "now"), a settlement-text `notifier`, or a `linq_client` (a fake; default: the real
+    client when `LINQ_API_KEY` is set, else none). Settlement texts go through Linq when a client exists, else the
+    honest `NullNotifier`."""
     settings = settings or get_settings()
     clock = clock or utcnow
     engine = make_engine(settings.database_url)
     session_factory = make_session_factory(engine)
     registry = REGISTRY if job_registry is None else job_registry
     lease = LeaderLease(engine, make_holder_id())
+    linq = linq_client if linq_client is not None else LinqClient.from_settings(settings)
+    bot = LinqBot(session_factory, settings, linq, clock=clock)
+    if notifier is None:
+        notifier = LinqNotifier(linq, session_factory, clock=clock) if linq is not None else NullNotifier()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -70,7 +81,7 @@ def create_app(
         service: SchedulerService | None = None
         if settings.scheduler_enabled:
             service = SchedulerService(JobContext(engine, session_factory, settings, lease, clock=clock,
-                                                  notifier=app.state.notifier), registry)
+                                                  notifier=app.state.notifier, bot=app.state.linq_bot), registry)
             service.start()
         app.state.scheduler = service
         try:
@@ -80,12 +91,17 @@ def create_app(
                 service.shutdown()
                 await service.ctx.aclose()
             app.state.scheduler = None
+            close = getattr(app.state.linq_client, "aclose", None)
+            if close is not None:
+                await close()
             engine.dispose()
 
     app = FastAPI(title="Called It", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.clock = clock
-    app.state.notifier = notifier or NullNotifier()
+    app.state.notifier = notifier
+    app.state.linq_client = linq
+    app.state.linq_bot = bot
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.lease = lease
@@ -109,6 +125,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(status.router)
     app.include_router(admin.router)
+    app.include_router(linq_webhooks.router)
     app.include_router(web.router)
     return app
 

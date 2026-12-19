@@ -4,7 +4,9 @@
 T05: the guard and `GET /admin/jobs`. T07: `POST /admin/seed-shadow` (S0, idempotent) and `GET /admin/shadow`.
 T09: `tester_p` on seed-shadow (the `autopilot-tester` forecast), `POST /admin/shadow/attach-testers` (scores at once
 when S0 is already settled) and `POST /admin/settlements/{question_id}/resend` (`force=1`: testers only, fresh key).
-T16: `POST /admin/alerts/test` (one test post to `ALERT_WEBHOOK_URL`). Later cards add the other §6.3 commands.
+T16: `POST /admin/alerts/test` (one test post to `ALERT_WEBHOOK_URL`). T12: `POST /admin/linq/ensure-webhook` (create
+or verify our Linq webhook subscription; the creation-only signing secret goes straight to `app_kv` and is never
+returned). Later cards add the other §6.3 commands.
 
 Admin JSON may show a shadow question's baseline: shadow questions never reach players (I15), and admin isn't a
 player surface. Player ids only — never phone numbers or chat ids.
@@ -22,6 +24,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.channels.linq import webhooks as linq_webhooks
 from app.data.http import make_client
 from app.db import lease_holder, session_scope, utcnow
 from app.deps import db_session
@@ -240,3 +243,22 @@ async def admin_alerts_test(request: Request) -> JSONResponse:
     if not delivery.ok:
         body["error"] = delivery.error
     return JSONResponse(body, status_code=200 if delivery.ok else 502)
+
+
+# ------------------------------------------------------------------------------------------------------ Linq (T12)
+@router.post("/linq/ensure-webhook")
+async def admin_linq_ensure_webhook(request: Request) -> JSONResponse:
+    """Create or verify the subscription for `{PUBLIC_BASE_URL}/webhooks/linq?version=2026-02-03` (SPEC §6.3),
+    idempotently. 200 with `created` true/false (and `warning: missing_secret` when an existing subscription's secret
+    is known to neither `LINQ_WEBHOOK_SECRET` nor `app_kv`) · 409 without `PUBLIC_BASE_URL` (https) or `LINQ_API_KEY`
+    · 502 when Linq refuses. Subscriptions with other URLs are never touched; the secret is never in the response."""
+    settings = request.app.state.settings
+    base = (settings.public_base_url or "").strip()
+    if not base.startswith("https://"):
+        raise HTTPException(status_code=409, detail="PUBLIC_BASE_URL must be set to the public https:// address")
+    client = request.app.state.linq_client
+    if client is None:
+        raise HTTPException(status_code=409, detail="LINQ_API_KEY is not set")
+    status, body = await linq_webhooks.ensure_webhook(client, request.app.state.session_factory, settings,
+                                                      request.app.state.clock())
+    return JSONResponse(body, status_code=status)
