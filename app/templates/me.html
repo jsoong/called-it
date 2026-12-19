@@ -46,7 +46,7 @@
 <h2>Not scored</h2>
 <ul>
   {% for v in history.void %}
-  <li>{{ v.city }} · {{ v.target_date|day }}, {{ v.threshold_f|temp }} or more: you said {{ v.p|pct }}. No score for anyone ({{ v.reason }}).</li>
+  <li>{{ v.city }} · {% if v.kind == "hourly_temp" and v.target_time_utc %}temperature at {{ v.target_time_utc|when(v.tz) }}{% else %}{{ v.target_date|day }}{% endif %}, {{ v.threshold_f|temp }} or more: you said {{ v.p|pct }}. No score for anyone ({{ v.reason }}).</li>
   {% endfor %}
 </ul>
 {% endif %}

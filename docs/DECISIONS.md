@@ -776,3 +776,57 @@ city, so a player had no reason to come back for it. (D-032 is taken by the T08 
 **Consequence:** H1 (T15) isn't in `DAILY_SLATE`, so a missing H1 slot is never listed; if T15 wants "the 3 PM
 question opens at 1 PM" it can add its own line. When peer notes arrive, a later card (or a re-run of T14) adds their
 fixes to the v2/v3 changelog with `source: "peer note PN-n"`.
+
+## D-034 H1 details SPEC §5.1, §5.2, §5.7 and §5.9 leave open (T15)
+**Context:** SPEC fixes the H1 targets (09:00/15:00/21:00 ET at `KNYC`, lock −2 h, "the next target whose deadline
+is in the future"), the anchor (NBM at the target hour, members at that hour, `σ_floor` 1.5 °F, `c` = 0), the latest
+routine observation in the prompt and the model input hash, and settlement (routine T-group METAR closest to the
+target in `[target − 30 min, target + 5 min]`, poll every 5 min, wait before `target + 90 min`, void at/after it,
+AWC fallback; D-014 already reads AWC and NWS together). It leaves open where the observation lives and how fresh it
+must be, when a window counts as complete, what a void writes and who hears about it, and how parity is checked while
+the Nebius layer (T08) sits on an unmerged branch.
+**Decision:**
+- **Observation store.** `refresh_forecasts` (20 min) also reads both METAR feeds for `KNYC` (last 3 h; AWC text wins,
+  NWS fills gaps) and stores the newest routine report with a T-group (observed ≤ now) in `app_kv`
+  `latest_obs:KNYC` (`app/data/observations.py`: time, exact T-group tenths, source, text, raw payload id, fetch
+  time). An older report never replaces a newer one; a correction (`COR`, same time, new text) does. One feed down is
+  a warning; both down fails the job (`WeatherRefreshError`, OPS-3), and the stored record stays.
+- **H1 needs a usable observation to open or refresh** (fail closed): observed ≤ 3 h before `now` (two missed hourly
+  reports, the same 3 h as NBM) and fetched by `now`. Without one H1 is paused (`roll_slate` fails like any paused
+  code, so alerts fire); an open H1 keeps its last snapshot. The prompt facts SPEC lists for H1 are then always
+  complete, and the model prompt always has the observation line.
+- **Snapshot.** H1 snapshots carry `obs_time_utc`/`obs_temp_f` (decimal °F) and `raw_payload_ids["obs"]`; their
+  `input_hash` adds `{time_utc, temp_c_tenths}` (not the source, so the same report from the other feed is no new
+  version). Daily snapshots hash exactly as before (no `obs` key), so deploying T15 writes no spurious versions.
+  A new observation → a new version → `report.new_snapshots` → the `refresh_models` hook (T08 re-asks the models).
+- **Parity.** Players read `play.prompt(...)` and models read `models_llm.facts_for(question, snapshot)` (T08
+  branch) — both from `slate.latest_snapshot(question, at=now)`, so the facts are equal by construction. T15's
+  parity test compares the prompt with the exact snapshot fields T08's `facts_for` reads (threshold, kind, station,
+  target, NBM value/run, observation time/temperature) and checks the observation is in the hash that gates new
+  versions. Once T08 merges, the test should also build the real model prompt (BACKLOG).
+- **Targets.** `next_h1_target(now)` scans today's and tomorrow's local targets for the first deadline strictly after
+  `now` (a deadline equal to `now` has passed, as `close_due` closes at `now ≥ lock_deadline`): from 19:00 ET it is
+  tomorrow 09:00. `target_date` is the local date (the 9 PM target is 02:00Z the next UTC day). One question per
+  target hour in any status; if one exists but isn't open, H1 is paused rather than skipping ahead. Band slot =
+  2 + index (0/1/2). Times come from `zoneinfo`, so DST shifts the UTC hours.
+- **Settle timing.** An H1 is due from `target + 10 min`: the window closes at `target + 5 min`, and AWC receives a
+  report ~3 min after observation (`docs/api-notes/awc.md`), so the closest report is chosen from a complete window
+  rather than whatever is in at `target + 0`. The results ETA stays `target + 15 min` (T07).
+- **Void.** At/after `target + 90 min` with no valid routine report, and only when at least one feed answered in that
+  poll: a `settlements` row with `observed_f`/`outcome`/`source` NULL and a `void_reason`, status `void`, no scores, no
+  texts. If both feeds are down it keeps waiting (`late`), and the job fails until they answer: voiding during an
+  outage could discard a question that has an official reading. `settle_h1` also fails for 15 min after a void
+  (≥ 2 runs at 5 min), so OPS-3 posts one alert, like D-024's ACIS window.
+- **Stored reading.** `observed_f` = T-group °F (exact hundredths), `source` = the report's feed (`awc_metar`/
+  `nws_metar`), `product_id` = `METAR KNYC 181951Z` (+ ` COR`; short, fits the column), `product_ts_utc` = the
+  observation time, `raw_payload_id` = that feed's payload. Outcome `1[temp_f ≥ T]` (`core.scoring.hourly_temp_outcome`).
+- **Copy.** Text QUESTION (H1) keeps SPEC's wording with `{target_label}` = `3 PM EST today` / `9 AM EST tomorrow` /
+  `9 AM EST Sat Dec 19` and the place `NYC (Central Park)`; the SETTLEMENT first line for H1 is `Settled: NYC 3 PM EST
+  Fri Dec 18 = 42.08°F (NWS METAR) -> YES` (SPEC's line is about daily highs). `nws_metar` is labeled `NWS METAR` like
+  `awc_metar`. The web scorecard's "Source" badge now marks the ACIS fallback only (METAR is H1's primary source).
+- **Tests.** `FakeOpenMeteo.mock()` also answers both METAR feeds (empty by default), so daily-slate tests keep H1
+  paused for lack of an observation; four slate assertions that listed every code now name H1. No migration: every
+  column H1 needs existed since T05.
+**Consequence:** H1 opens on the first `refresh_forecasts` after deploy that stores a routine observation, is first in
+every round while open, and settles ~10–15 min after the hour. The prompt's observation can lag a new hourly report by
+up to ~20 min (labeled with its time). Voided H1s show on `/me` under "Not scored"; no text announces them (BACKLOG).

@@ -21,6 +21,7 @@ from app.jobs.scheduler import JobContext, JobRegistry, JobSpec, LeaderLease, bu
 from app.models import ForecastSnapshot, JobRun, Question
 from app.services import play, slate
 from tests.slate_fakes import (
+    seed_obs,
     DEC17,
     DEC18,
     DEC19,
@@ -113,7 +114,8 @@ def test_lock_deadline_is_local_noon_and_settlement_eta_is_0115_next_day() -> No
 def test_rollover_at_local_noon_for_both_time_zones(db) -> None:
     seed(db, utc(2026, 12, 18, 16))  # 11:00 ET / 10:00 CT
     report = roll(db, utc(2026, 12, 18, 16, 59, 59))
-    assert not report.paused and len(report.opened) == 2
+    # both daily questions open; H1 waits for a routine observation (none stored here, D-034)
+    assert set(report.paused) == {"H1"} and len(report.opened) == 2
     first = open_by_code(db)
     assert (first["D1"].station, first["D1"].target_date, first["D1"].lock_deadline) == \
         ("KNYC", DEC18, utc(2026, 12, 18, 17))
@@ -310,9 +312,10 @@ def test_snapshot_v1_records_the_reference_inputs(db) -> None:
 # =================================================================================================== fail closed
 def test_no_weather_data_opens_nothing_and_explains_why(db) -> None:
     report = roll(db, utc(2026, 12, 18, 16))
-    assert questions(db) == [] and set(report.paused) == {"D1", "D2"}
+    assert questions(db) == [] and set(report.paused) == {"D1", "D2", "H1"}
     assert "no usable NBM maximum for today" in report.paused_text()
     assert "NBM: no NBM forecast fetched yet" in report.paused_text()
+    assert "observation: no routine observation stored yet" in report.paused["H1"]
 
 
 def test_stale_nbm_opens_nothing(db) -> None:
@@ -428,7 +431,8 @@ def test_open_question_keeps_its_last_snapshot_while_inputs_are_unusable(db) -> 
     d1 = open_by_code(db)["D1"]
     assert d1.status == "open" and len(snapshots(db, d1.id)) == 1
     assert d1.id in report.kept and any("NBM: last fetched 4:00 ago" in r for r in report.kept[d1.id])
-    assert report.paused == {}  # questions stay open and playable on their last snapshot
+    # the daily questions stay open and playable on their last snapshot (H1 never had an observation here)
+    assert set(report.paused) == {"H1"}
 
 
 # =========================================================================================================== jobs
@@ -516,11 +520,13 @@ def test_roll_slate_fails_while_paused_and_recovers(db) -> None:
     clock = FakeClock(utc(2026, 12, 18, 16))
     assert _job("roll_slate", _ctx(db, clock)) == "failed"
     run = _last_run(db, "roll_slate")
-    assert "SlatePaused" in run.error and "D1:" in run.error and "D2:" in run.error
+    assert "SlatePaused" in run.error and "D1:" in run.error and "D2:" in run.error and "H1:" in run.error
     seed(db, clock.now)
+    with session_scope(db) as session:
+        seed_obs(session, clock.now)
     clock.advance(minutes=5)
     assert _job("roll_slate", _ctx(db, clock)) == "ok"
-    assert set(open_by_code(db)) == {"D1", "D2"}
+    assert set(open_by_code(db)) == {"D1", "D2", "H1"}
     assert _last_run(db, "roll_slate").consecutive_failures == 0
 
 

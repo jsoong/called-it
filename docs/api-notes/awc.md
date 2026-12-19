@@ -41,3 +41,12 @@ Plus `wdir`, `wspd`, `visib`, `altim`, `clouds`, `fltCat`, `lat`, `lon`, `elev`,
 
 `metar_KNYC_KMDW.json` = `{"_fixture": {...}, "response": [<the list, unchanged>]}`. The API returns a list, so the
 provenance block can't sit next to its items; read `["response"]`.
+
+## How the app uses it (T15, H1)
+
+- `GET /api/data/metar?ids=KNYC&format=json&hours=N`, `N` = the hours back to the start of the span we need plus one
+  (at least 3, at most 48; `app/data/observations.py:awc_hours`): 4 for the 20-min observation refresh, usually 3 for
+  settlement. Polls stay far under the 100 requests/min limit (≤ 2 per 5 min).
+- AWC text wins over NWS for the same observation (D-014); a settlement from AWC records `source = awc_metar`,
+  `product_id = METAR KNYC 171351Z` (+ ` COR`) and the AWC payload id. `receiptTime` (~3 min after `obsTime`) is why
+  H1 settles from target + 10 min: the window ends at target + 5 min, plus a 5-min arrival grace (D-034).

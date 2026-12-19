@@ -108,3 +108,13 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   ("Chicago opens once its data is fresh") so nobody assumes the round is one city. (T14)
 - Peer notes (`feedback/peer-notes.md`) hadn't arrived when T14 ran: when they do, ship one fix per note and add it to
   the next changelog entry with `source: "peer note PN-n"` (PROG-3 needs 2). (T14)
+- H1 parity test: once T08 merges, build the real model prompt in `tests/test_h1.py`
+  (`model_prompt.build_prompt(models_llm.facts_for(question, snapshot))`) and assert it contains the same observation
+  line and NBM value the player saw (today it checks the snapshot fields `facts_for` reads, D-034). (T15)
+- H1 observation cadence: the latest routine METAR refreshes with `refresh_forecasts` (20 min). A 5-min refresh (e.g.
+  inside `settle_h1`, plus an H1-only snapshot refresh) would show each new hourly report within minutes. (T15)
+- H1 void text: a voided H1 sends nothing (no SPEC copy); a one-line "No result for NYC 3 PM: no official reading
+  arrived, so nobody is scored" text would close the loop for text players. (T15)
+- H1 outage cap: if both METAR feeds stay down, an H1 waits (and alerts) forever; an admin void route, or a void after
+  ~24 h with a clear reason, would let it end. Same need as the daily "never-arriving high" item. (T15)
+- `/status`: show the stored H1 observation (time, age) next to the NWS/AWC rows. (T15)

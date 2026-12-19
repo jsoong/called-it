@@ -30,6 +30,7 @@ MAX_PER_INBOUND = 3
 TEXT_MAX_CHARS = 10_000  # Linq's limit per text part
 LINK_MAX_CHARS = 2_048
 SITE_TZ = "America/New_York"  # results ETA and other times not tied to one station
+SHORT_PLACE = {"KNYC": "NYC"}  # QUESTION (H1) copy says "NYC (Central Park)" (SPEC §6.2)
 KEY_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,255}$")
 _MARKDOWN = re.compile(r"\*\*|__|`|\]\(|^\s*#", re.MULTILINE)
 
@@ -166,6 +167,11 @@ def short_date(day: date) -> str:
     return f"{day:%a} {formatting.short_day(day)}"
 
 
+def place_label(station: str, city: str) -> str:
+    """The short place name in H1 copy: `NYC` for Central Park, else the city."""
+    return SHORT_PLACE.get(station, city)
+
+
 def _anchor_label(prompt: Prompt) -> str:
     return prompt.anchor_name  # "NBM", or "GFS" when the fallback gave the value (never call it NBM)
 
@@ -179,12 +185,12 @@ def question_lines(prompt: Prompt, now: datetime, *, first: bool) -> list[str]:
     ask = f"will it reach {threshold} or more?" if first else f"{threshold} or more?"
     reply = "Reply with a chance from 0 to 100." if first else "Reply 0-100."
     if prompt.kind == "hourly_temp" and prompt.target_time_utc is not None:
-        target = formatting.when_label(prompt.target_time_utc, prompt.tz)
+        target = formatting.target_hour_label(prompt.target_time_utc, now, prompt.tz)
         obs = ""
         if prompt.obs_temp_f is not None and prompt.obs_time_utc is not None:
             obs = (f" · Latest obs: {formatting.temp_f(prompt.obs_temp_f)} at "
                    f"{formatting.clock_label(prompt.obs_time_utc, prompt.tz)}")
-        return [f"{prompt.city} ({prompt.station_label}) at {target}: {ask}",
+        return [f"{place_label(prompt.station, prompt.city)} ({prompt.station_label}) at {target}: {ask}",
                 f"{_anchor_label(prompt)}: {nbm} for that hour ({run}){obs}",
                 f"{reply} Locks at {formatting.clock_label(prompt.lock_deadline, prompt.tz)}."]
     day = formatting.target_day_label(prompt.target_date, now, prompt.tz)
@@ -291,8 +297,12 @@ def settlement(card: Scorecard) -> Outgoing:
     your rank, and — after a player's first settlement only — the feedback prompt."""
     outcome = "YES" if card.outcome else "NO"
     observed = formatting.temp_f(card.observed_f)
-    lines = [f"Settled: {card.city} high {short_date(card.target_date)} = {observed} ({card.source_label}) -> "
-             f"{outcome}",
+    if card.kind == "hourly_temp" and card.target_time_utc is not None:  # H1: the reading at the target hour
+        what = (f"{place_label(card.station, card.city)} {formatting.hour_label(card.target_time_utc, card.tz)} "
+                f"{short_date(card.target_date)}")
+    else:
+        what = f"{card.city} high {short_date(card.target_date)}"
+    lines = [f"Settled: {what} = {observed} ({card.source_label}) -> {outcome}",
              f"You {formatting.percent(card.p)} · Brier {formatting.brier_text(card.brier)} · "
              f"Edge {ascii_signed(card.edge)}"]
     refs = [f"Baseline {formatting.percent(card.hidden.p_ref)}"]

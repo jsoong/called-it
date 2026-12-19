@@ -488,3 +488,42 @@ One entry per task, newest last (format: SPEC §11).
   byte for byte. Changelog renders v2 above v1 with the tag link and no banned words.
 - Not done / follow-ups (BACKLOG): peer-note fixes when the notes arrive; `run 11Z` → local run time (copy change, waits
   for feedback); the waiting-city note under the open question too. Nothing was sent anywhere (fake Linq client).
+
+## T15 H1 fixed-hour question (METAR T-group settlement) — 2026-12-19 13:26 ET
+- Built: H1 in the slate (`slate.py`): `next_h1_target` (09:00/15:00/21:00 ET, lock −2 h, first deadline after now,
+  so from 19:00 ET it is tomorrow 9 AM), `open_h1_question` (NBM at the target hour, each usable family's members at
+  that hour, `σ_floor` 1.5, `c` = 0, band slot 2 + index, fail closed), `_roll_h1` (one open H1, opened on the roll
+  that closes the previous one), H1 snapshots with the latest routine observation (`obs_time_utc`, `obs_temp_f`,
+  `raw_payload_ids["obs"]`) and the observation in their `input_hash` (daily hashes unchanged), H1 kept on its last
+  snapshot without a usable observation. `app/data/observations.py`: AWC + NWS read together (D-014), the latest
+  routine T-group report stored in `app_kv` by `refresh_forecasts`, usable ≤ 3 h. Settlement (`settlement.py`):
+  `hourly_temp_outcome` (`1[temp_f ≥ T]`, no correction), `h1_reading` (closest routine T-group report in
+  `[target − 30, target + 5]`, ties → earlier), `void_question`, `settle_h1` (from target + 10 min; waits before
+  target + 90 min; voids at/after it only when a feed answered; texts through the notifier) and the `settle_h1` job
+  (5 min; fails while both feeds are down or 15 min after a void). Copy: text QUESTION (H1) `NYC (Central Park) at 3
+  PM EST today: 41°F or more?` + `NBM: 40°F for that hour (run 12Z) · Latest obs: 38.5°F at 1:51 PM EST` + lock time,
+  H1 settlement line, web H1 card/scorecard/`/me` void line, `/status` METAR rows; H1 is first in every round (was
+  already in `ROUND_ORDER`). `/about` + README: why H1 has no continuity correction, how H1 opens, settles and voids,
+  METAR sources; api-notes (NWS, AWC) usage; `.env.example` note on `NWS_USER_AGENT`.
+- Decisions: D-034 (observation store and 3 h freshness, H1 needs an observation, hash covers time + T-group, parity
+  by one snapshot, strict next-deadline rule, settle from target + 10 min, void only when a feed answered and the
+  15-min alert window, stored reading fields, copy, test fakes, no migration).
+- Verified: `pytest -q -m "not live"` 1472 passed (42 new in `tests/test_h1.py`; four slate assertions that listed
+  every code now name H1; baseline 1430); `ruff check .` clean; `scripts/check_invariants.py` OK. Card items: target/
+  lock times across the day boundary (06:59:59/07:00 ET, 9 PM = 02:00Z next UTC day, 18:59:59/19:00 ET → tomorrow,
+  New Year's Eve) and DST; routine vs a closer SPECI (AWC prefix and NWS without SLP); T-group with and without dew
+  point, negative (−0.6 °C = 30.92 °F), a routine report without a T-group; closest report, ties → earlier, window
+  edges −30/−31/+5/+6; waiting at +10/+30/+89:59 vs void at exactly +90 (no scores, status void, not due again);
+  both feeds down at +120 never voids; parity (prompt facts == the snapshot facts T08's `facts_for` reads; a new
+  observation → v2 for the model hook); end to end on the recorded T01 METARs (`refresh_forecasts` at 06:30 ET opens
+  the 9 AM H1 with the 05:51 report, three locks, `settle_h1` at 09:10 ET settles on AWC's 08:51 report — NWS had
+  blanked that text — 35.96 °F, scores against the lock-time snapshot, one text with `Settled: NYC 9 AM EST Thu Dec 17
+  = 35.96°F (NWS METAR) -> …`); a blind scan of every GET route with an open H1; `/me` renders a settled H1 scorecard
+  and a void H1. Mutation check: 19 deliberate bugs (void at +89, SPECI accepted, `c` = 0.5, lock −1 h, obs not in the
+  hash, void with feeds down, settle at the target, ties to the later report, outcome with −0.5, `≥` deadline, 4 h
+  obs age, H1 not first, daily settlement copy, obs not required, `σ_floor` 2.5, window +6, no void alert, older obs
+  replacing newer, snapshot without obs) all failed `tests/test_h1.py`; files restored byte for byte.
+- Not done / follow-ups (BACKLOG): extend the parity test to T08's real model prompt once T08 merges (its
+  `facts_for` already reads the snapshot's observation, so no code change is needed there); a 5-min observation
+  refresh; a void text; an outage cap/admin void for H1; the stored observation on `/status`. Nothing live was called
+  (respx fakes only).

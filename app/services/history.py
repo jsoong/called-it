@@ -47,6 +47,8 @@ class VoidCall:
     threshold_f: int
     p: float
     reason: str
+    kind: str = "daily_high"  # hourly_temp → an H1 call (shown with its target hour, T15)
+    target_time_utc: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -85,7 +87,7 @@ def _void_call(forecast: Forecast, question: Question, settlement: Settlement | 
     reason = (settlement.void_reason if settlement is not None else None) or "no official reading"
     return VoidCall(forecast_id=forecast.id, code=question.code, city=station.city, station_label=station.label,
                     tz=station.tz, target_date=question.target_date, threshold_f=question.threshold_f, p=forecast.p,
-                    reason=reason)
+                    reason=reason, kind=question.kind, target_time_utc=question.target_time_utc)
 
 
 def player_history(session: Session, player: Player, models: ModelNames = ()) -> PlayerHistory:

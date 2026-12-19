@@ -56,3 +56,11 @@ What the data looks like (26 h window ending 14:38Z Dec 17):
 - `station_{KNYC,KMDW,KMIA,KLAX}.json` — full feature minus `@context`.
 - `observations_{KNYC,KMDW}.json` — 26 h window, trimmed properties (KNYC 28 reports: 21 routine, 3 special,
   4 without text; KMDW 123 rows, 15 routine with text).
+
+## How the app uses it (T15, H1)
+
+- Observation refresh (`refresh_forecasts`, every 20 min): `GET /stations/KNYC/observations?start=<now − 3 h>&end=<now>`.
+- Settlement (`settle_h1`, every 5 min from target + 10 min): `start=<target − 30 min>&end=<min(target + 5 min, now)>`.
+- Both read AWC in the same poll and merge per D-014; NWS only fills reports AWC lacks. Every response is stored in
+  `raw_payloads` (`nws_obs`); a settlement from NWS records `source = nws_metar` and that payload's id.
+- Every request sends `NWS_USER_AGENT` (set it to something with contact info on Railway; NWS asks for that).
