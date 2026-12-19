@@ -3,7 +3,7 @@
 `/` is the Blind Replay (T04, `app/services/replay.py`); `/live` + `POST /live/answer` are the web live round and
 `/me` + `POST /me/nickname` the returning visitor's calls (T10, WEB-3) on top of `services/play.py`,
 `services/history.py` and `services/players.py` (cookie identity); `/qr.svg` and the play-by-text panel are WEB-4;
-`/about`, `/changelog` and `/benchmark` (T20, behind the BENCH-5 gate in `services/benchmark.py`) are real pages. `/leaderboard` and `/proof` (T18) are still intentional placeholders.
+`/about`, `/changelog` and `/benchmark` (T20, behind the BENCH-5 gate in `services/benchmark.py`) are real pages. `/leaderboard` is still an intentional placeholder; `/proof` has the Linq craft list (T12) and the Nebius models (T08, also `/proof.json`); T18 adds the feed.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from typing import Any
 
 import segno
 from fastapi import APIRouter, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -117,6 +117,7 @@ def make_templates(settings: Settings, version_info: dict[str, str]) -> Jinja2Te
         when=formatting.when_label,
         targetday=formatting.target_day_label,
         ago=formatting.ago_label,
+        latency=formatting.latency_label,
     )
     return templates
 
@@ -399,10 +400,41 @@ def leaderboard(request: Request) -> HTMLResponse:
 
 @router.get("/proof", response_class=HTMLResponse)
 def proof_page(request: Request) -> HTMLResponse:
-    """Proof page: the Linq craft list with live counts (T12); the anonymized feed and Nebius calls come with T18."""
+    """Proof page: the Linq craft list with live counts (T12) and the Nebius models with their logged calls (T08);
+    the anonymized feed comes with T18."""
     with session_scope(request.app.state.session_factory) as session:
         craft = proof.linq_craft(session)
-    return render(request, "proof.html", craft=craft)
+        nebius = proof.nebius_proof(session, request.app.state.settings)
+    return render(request, "proof.html", craft=craft, nebius=nebius)
+
+
+def _iso(value: datetime | None) -> str | None:
+    return as_utc(value).isoformat() if value is not None else None
+
+
+@router.get("/proof.json")
+def proof_json(request: Request) -> JSONResponse:
+    """The Nebius proof as JSON (MOD-5; Nebius brief "server responses"): model ids, calls, median response time,
+    one sample request/response (answer masked until its question settles)."""
+    with session_scope(request.app.state.session_factory) as session:
+        nebius = proof.nebius_proof(session, request.app.state.settings)
+    models = [{"model_id": m.model_id, "name": m.name, "family": m.family, "developer": m.developer,
+               "release_date": m.release_date.isoformat() if m.release_date else None, "license": m.license,
+               "price_usd_per_million_tokens": ({"input": m.price_in_per_m, "output": m.price_out_per_m}
+                                                if m.price_in_per_m is not None else None),
+               "calls": m.calls, "answers": m.answers, "no_forecast": m.no_forecast,
+               "median_response_ms": m.p50_latency_ms, "avg_cost_usd_per_call": m.avg_cost_usd,
+               "last_answer_at": _iso(m.last_answer_at)} for m in nebius.models]
+    sample = None
+    if nebius.sample is not None:
+        s = nebius.sample
+        sample = {"model_id": s.model_id, "name": s.name, "at": _iso(s.at), "response_ms": s.latency_ms,
+                  "tokens_in": s.tokens_in, "tokens_out": s.tokens_out, "cost_usd": s.cost_usd,
+                  "request": s.request, "answer": s.answer, "answer_masked": s.masked, "prompt_hash": s.prompt_hash,
+                  "input_hash": s.input_hash}
+    return JSONResponse({"nebius": {"base_url": request.app.state.settings.nebius_base_url,
+                                    "configured": nebius.configured, "total_calls": nebius.total_calls,
+                                    "models": models, "sample": sample}})
 
 
 @router.get("/about", response_class=HTMLResponse)

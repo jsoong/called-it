@@ -240,8 +240,9 @@ def closed(lock_deadline: datetime, tz: str, step: NextStep, now: datetime, quie
 
 
 def ai_line(models: Sequence[ModelPick], tz: str) -> str:
-    """`AI: Llama 52% · Qwen 70% (6:20 AM EST)`; a model without a pick shows "no forecast"; one shared time at the
-    end, or each pick's own time when they differ."""
+    """`AI: Llama 52% in 420 ms · Qwen 70% in 1.8 s (6:20 AM EST)`; a model without a pick shows "no forecast";
+    each pick carries its model's response time when stored (Nebius brief); one shared time at the end, or each
+    pick's own time when they differ."""
     if not models:
         return "AI: not running yet"
     times = {m.model_ts for m in models if m.p is not None and m.model_ts is not None}
@@ -252,6 +253,8 @@ def ai_line(models: Sequence[ModelPick], tz: str) -> str:
             parts.append(f"{m.name} no forecast")
             continue
         part = f"{m.name} {formatting.percent(m.p)}"
+        if m.latency_ms is not None:
+            part += f" in {formatting.latency_label(m.latency_ms)}"
         if not shared and m.model_ts is not None:
             part += f" ({formatting.clock_label(m.model_ts, tz)})"
         parts.append(part)
