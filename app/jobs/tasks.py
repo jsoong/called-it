@@ -27,6 +27,14 @@ T12 job:
 - `process_webhooks` (60 s): Linq webhook events left `pending` after a restart (≥ 30 s old), `working` rows whose
   worker died (≥ 5 min), and `error` rows (up to 5 attempts), oldest first, through the bot (`channels/linq/bot.py`).
   New events are handled right after their 200 response; this is the safety net. Fails when an event ended `error`.
+
+T15 (H1):
+- `refresh_forecasts` also reads the KNYC METAR feeds (AWC + NWS) and stores the latest routine observation, which H1
+  snapshots carry (a new observation → a new snapshot version → the `refresh_models` hook). It fails when neither
+  feed answered.
+- `settle_h1` (5 min): settle due H1 questions from the routine METAR closest to the target hour (from target + 10
+  min), wait while there is none before target + 90 min, void at/after it, score, queue and send texts. Fails when no
+  feed answered, a question is past its void time unsettled, or an H1 was voided in the last 15 min (OPS-3).
 """
 
 from __future__ import annotations
@@ -37,6 +45,7 @@ from collections.abc import Sequence
 from datetime import timedelta
 
 from app.data.inputs import refresh_inputs
+from app.data.observations import refresh_observation
 from app.jobs.scheduler import HEARTBEAT_EVERY, JobContext, JobRegistry
 from app.ops import alerts
 from app.services import notify, settlement, slate
@@ -49,6 +58,7 @@ REFRESH_FORECASTS_EVERY = timedelta(minutes=20)
 REFRESH_FORECASTS_FIRST_RUN = timedelta(seconds=30)
 ROLL_SLATE_EVERY = timedelta(minutes=5)
 SETTLE_DAILY_EVERY = timedelta(minutes=15)
+SETTLE_H1_EVERY = timedelta(minutes=5)  # SPEC §8.1
 FLUSH_HELD_EVERY = timedelta(minutes=5)
 ALERTS_CHECK_EVERY = timedelta(minutes=5)
 
@@ -109,11 +119,15 @@ async def refresh_forecasts(ctx: JobContext) -> None:
     """Fetch new NBM runs / ensemble cycles, write new snapshots for open questions, roll the slate, and trigger the
     `refresh_models` hook for questions with a new snapshot (SPEC §8.1)."""
     weather = await refresh_inputs(ctx.http_client(), ctx.session_factory, clock=ctx.clock)
+    obs = await refresh_observation(ctx.http_client(), ctx.session_factory, slate.H1_STATION,
+                                    user_agent=ctx.settings.nws_user_agent, clock=ctx.clock)
     report = await asyncio.to_thread(_refresh_slate, ctx)
-    log.info("refresh_forecasts: %s; slate: %s", weather.summary(), report.summary())
+    log.info("refresh_forecasts: %s; H1 observation: %s; slate: %s", weather.summary(), obs.summary(),
+             report.summary())
     await trigger_refresh_models(ctx, report.new_snapshots)
-    if not weather.ok:
-        raise WeatherRefreshError(weather.summary())
+    if not weather.ok or not obs.ok:
+        raise WeatherRefreshError("; ".join(text for ok, text in ((weather.ok, weather.summary()),
+                                                                   (obs.ok, obs.summary())) if not ok))
 
 
 @REGISTRY.job("roll_slate", every=ROLL_SLATE_EVERY)
@@ -140,6 +154,24 @@ async def settle_daily(ctx: JobContext) -> None:
                                      ctx.settings.nebius_model_list)
     if sent.sent or sent.failed or sent.held_back:
         log.info("settle_daily texts: sent %s, failed %s, skipped %s, held %s", sent.sent, sent.failed, sent.skipped,
+                 sent.held_back)
+    if report.needs_attention:
+        raise SettlementNeedsAttention(report.attention_text())
+
+
+@REGISTRY.job("settle_h1", every=SETTLE_H1_EVERY)
+async def settle_h1(ctx: JobContext) -> None:
+    """Settle due H1 questions from the routine METAR closest to the target hour, or void them at target + 90 min,
+    then send or hold the settlement texts (SPEC §5.7, §8.1)."""
+    quiet = notify.quiet_hours_from(ctx.settings.sms_quiet_hours)
+    report = await settlement.settle_h1(ctx.http_client(), ctx.session_factory, ctx.now(),
+                                        user_agent=ctx.settings.nws_user_agent, quiet=quiet, clock=ctx.clock)
+    if report.due or report.needs_attention:
+        log.info("settle_h1: %s", report.summary())
+    sent = await notify.dispatch_due(ctx.session_factory, notify.notifier_from(ctx), ctx.now(), quiet,
+                                     ctx.settings.nebius_model_list)
+    if sent.sent or sent.failed or sent.held_back:
+        log.info("settle_h1 texts: sent %s, failed %s, skipped %s, held %s", sent.sent, sent.failed, sent.skipped,
                  sent.held_back)
     if report.needs_attention:
         raise SettlementNeedsAttention(report.attention_text())

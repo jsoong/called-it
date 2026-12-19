@@ -1,5 +1,7 @@
-"""Offline stand-ins for the weather APIs (T06 tests): a mutable clock, a database, the recorded T01 fixtures, and a
-fake Open-Meteo server that answers from those fixtures (routed through `respx`, so no request leaves the process)."""
+"""Offline stand-ins for the weather APIs (T06 tests): a mutable clock, a database, the recorded T01 fixtures, a fake
+Open-Meteo server that answers from those fixtures, and fake METAR feeds (AWC + NWS observations, T15) — all routed
+through `respx`, so no request leaves the process. `FakeOpenMeteo.mock()` also answers the METAR feeds (empty by
+default, so tests about the daily slate don't open H1; pass `metars=FakeMetarFeeds.recorded()` for real reports)."""
 
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 import httpx
 import respx
@@ -74,6 +77,96 @@ def run_async(fn: Callable[[httpx.AsyncClient], Coroutine[Any, Any, Any]]) -> An
 
 
 _LAT_TO_STATION = {str(s.lat): s.station_id for s in STATIONS.values()}
+AWC_HOST = "aviationweather.gov"
+NWS_HOST = "api.weather.gov"
+
+
+def _iso_z(moment: datetime) -> str:
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+@dataclass
+class FakeMetarFeeds:
+    """Answers AWC `/api/data/metar` and NWS `/stations/<ID>/observations` like the real feeds: AWC returns reports
+    observed in the last `hours` before the clock, NWS the reports in `[start, end]`, and neither ever returns a
+    report observed after `clock()` (when a clock is given). Tests add reports (`add`), make a feed fail
+    (`fail["awc"] = 503` or an exception) and read `calls` (`("awc", params)`, `("nws", params)`)."""
+
+    awc: list[dict[str, Any]] = field(default_factory=list)  # AWC JSON entries
+    nws: list[dict[str, Any]] = field(default_factory=list)  # NWS GeoJSON features
+    clock: Any = None  # a callable returning the current time, or None (no time filter)
+    fail: dict[str, Any] = field(default_factory=dict)
+    calls: list[tuple[str, dict[str, str]]] = field(default_factory=list)
+
+    @classmethod
+    def recorded(cls, clock: Any = None) -> FakeMetarFeeds:
+        """The T01 recordings: AWC KNYC + KMDW (Dec 16 08:51Z → Dec 17 13:51Z) and NWS KNYC (blank texts included)."""
+        return cls(awc=copy.deepcopy(load_fixture("awc/metar_KNYC_KMDW.json")),
+                   nws=copy.deepcopy(load_fixture("nws/observations_KNYC.json")["features"]), clock=clock)
+
+    def add(self, station: str, obs_time: datetime, body: str, *, kind: str = "METAR", feeds: str = "awc+nws",
+            received_at: datetime | None = None) -> None:
+        """One report on the chosen feeds: AWC text `"<kind> <station> <body>"`, NWS text `"<station> <body>"`."""
+        if "awc" in feeds:
+            self.awc.append({"icaoId": station, "obsTime": int(obs_time.timestamp()), "metarType": kind,
+                             "receiptTime": _iso_z(received_at or obs_time + timedelta(minutes=3)),
+                             "rawOb": f"{kind} {station} {body}"})
+        if "nws" in feeds:
+            self.nws.append({"properties": {"stationId": station, "timestamp": obs_time.astimezone(UTC).isoformat(),
+                                            "rawMessage": f"{station} {body}"}})
+
+    def count(self, feed: str) -> int:
+        return sum(1 for name, _ in self.calls if name == feed)
+
+    def _now(self) -> datetime | None:
+        return self.clock() if self.clock is not None else None
+
+    def _failure(self, feed: str) -> httpx.Response | None:
+        failure = self.fail.get(feed)
+        if failure is None:
+            return None
+        if isinstance(failure, Exception):
+            raise failure
+        return httpx.Response(int(failure), text="upstream trouble")
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        params = dict(request.url.params)
+        now = self._now()
+        if request.url.host == AWC_HOST:
+            self.calls.append(("awc", params))
+            failed = self._failure("awc")
+            if failed is not None:
+                return failed
+            ids = set(params["ids"].split(","))
+            oldest = now - timedelta(hours=int(params["hours"])) if now is not None else None
+            rows = [e for e in self.awc if e["icaoId"] in ids
+                    and (now is None or oldest.timestamp() <= e["obsTime"] <= now.timestamp())]
+            return httpx.Response(200, json=sorted(rows, key=lambda e: -e["obsTime"]))
+        station = unquote(request.url.path).split("/")[2]
+        self.calls.append(("nws", params))
+        failed = self._failure("nws")
+        if failed is not None:
+            return failed
+        start = datetime.fromisoformat(params["start"].replace("Z", "+00:00"))
+        end = datetime.fromisoformat(params["end"].replace("Z", "+00:00"))
+        features = []
+        for feature in self.nws:
+            props = feature["properties"]
+            stamp = datetime.fromisoformat(props["timestamp"])
+            if props["stationId"] == station and start <= stamp <= end and (now is None or stamp <= now):
+                features.append(feature)
+        features.sort(key=lambda f: f["properties"]["timestamp"], reverse=True)
+        return httpx.Response(200, json={"type": "FeatureCollection", "features": features})
+
+    def add_routes(self, router: respx.MockRouter) -> respx.MockRouter:
+        """Route both feeds on `router` to this fake."""
+        router.route(host=AWC_HOST, path="/api/data/metar").mock(side_effect=self)
+        router.route(host=NWS_HOST, path__regex=r"^/stations/[A-Z0-9]+/observations$").mock(side_effect=self)
+        return router
+
+    def mock(self) -> respx.MockRouter:
+        """`with feeds.mock():` routes both METAR feeds (and nothing else) to this fake."""
+        return self.add_routes(respx.mock(assert_all_called=False))
 
 
 @dataclass
@@ -90,6 +183,7 @@ class FakeOpenMeteo:
     fail: dict[str, Any] = field(default_factory=dict)
     ensemble_drop: dict[str, int] = field(default_factory=dict)
     calls: list[tuple[str, str]] = field(default_factory=list)
+    metars: FakeMetarFeeds = field(default_factory=FakeMetarFeeds)  # H1 feeds: empty unless a test fills them
 
     def count(self, kind: str, key: str | None = None) -> int:
         return sum(1 for k, v in self.calls if k == kind and (key is None or v == key))
@@ -139,7 +233,7 @@ class FakeOpenMeteo:
         return httpx.Response(404)
 
     def mock(self) -> respx.MockRouter:
-        """`with fake.mock():` routes every Open-Meteo request to this fake."""
+        """`with fake.mock():` routes every Open-Meteo request to this fake, and the METAR feeds to `self.metars`."""
         router = respx.mock(assert_all_called=False)
         router.route(host__regex=r"(api|ensemble-api)\.open-meteo\.com").mock(side_effect=self)
-        return router
+        return self.metars.add_routes(router)

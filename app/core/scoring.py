@@ -67,6 +67,20 @@ def daily_high_outcome(high_f: int, threshold_f: int) -> int:
     return 1 if high_f >= threshold_f else 0
 
 
+def hourly_temp_outcome(temp_f: float, threshold_f: int) -> int:
+    """Outcome of "temperature at the H1 hour ≥ T °F?" from the routine METAR T-group in decimal °F:
+    `y = 1[temp_f ≥ T]`, compared directly (SPEC §5.7: no continuity correction, the reading keeps its decimal).
+
+    `temp_f` is the exact quotient `(tenths × 18 + 3200) / 100`, so the compare with a whole `T` can't be flipped by
+    float rounding. Booleans, non-numbers, non-finite values and a non-integer `T` raise `ValueError`.
+    """
+    if isinstance(temp_f, bool) or not isinstance(temp_f, (int, float)) or not math.isfinite(temp_f):
+        raise ValueError(f"temp_f must be a finite °F reading, got {temp_f!r}")
+    if isinstance(threshold_f, bool) or not isinstance(threshold_f, int):
+        raise ValueError(f"threshold_f must be a whole °F integer, got {threshold_f!r}")
+    return 1 if temp_f >= threshold_f else 0
+
+
 def brier(p: float, outcome: int) -> float:
     """Brier score `(p − y)²` for probability `p` in [0, 1] and outcome `y` in {0, 1}. Lower is better."""
     _check_probability(p, "p")

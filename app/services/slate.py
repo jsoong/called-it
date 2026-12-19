@@ -1,5 +1,5 @@
-"""Live slate (SPEC §5.1–§5.4; CORE-1, CORE-2, NFR-2, OPS-4): rolling D1/D2 daily-high questions, their versioned
-forecast snapshots, and the S0 shadow question.
+"""Live slate (SPEC §5.1–§5.4; CORE-1, CORE-2, NFR-2, OPS-4): rolling D1/D2 daily-high questions, the H1 fixed-hour
+question, their versioned forecast snapshots, and the S0 shadow question.
 
 Rules (SPEC §5.1):
 - Each game station has exactly one open daily question at any moment: D1 = KNYC (band slot 0), D2 = KMDW (slot 1).
@@ -16,6 +16,13 @@ Rules (SPEC §5.1):
 - `T` is fixed when the question opens; each later snapshot recomputes `P_ref(T)` for that `T` (§5.4). A new snapshot
   version is written only when the inputs changed (`input_hash`), stamped `created_at = now` so locks can bind to the
   latest snapshot at their `lock_ts` (§5.6).
+
+H1 (T15, SPEC §5.1–§5.3, D-034): KNYC temperature at 09:00, 15:00 and 21:00 America/New_York, locking 2 h before. The
+open H1 is the next target whose deadline is still ahead (19:00 ET onwards that is tomorrow 09:00); it opens on the
+roll that closes the previous one. Anchor = the NBM value at the target hour, members = each usable family's value at
+that hour, `σ_floor` 1.5 °F, no continuity correction (`c = 0`). It also needs a usable routine observation
+(`app.data.observations`): the snapshot carries it (`obs_time_utc`, `obs_temp_f`) and its input hash includes it, so
+players and models see the same latest observation and a new one makes a new snapshot version.
 
 Every function takes `now` (aware UTC) from the caller; nothing here reads the clock. Mutating calls should run inside
 `slate_transaction(...)`, which serializes them in this process (the leader runs the jobs; admin calls share it).
@@ -49,6 +56,7 @@ from app.core.reference import (
 )
 from app.core.thresholds import band_for, pick_threshold, question_slot
 from app.data.inputs import Target, UsableInputs, usable_inputs
+from app.data.observations import ObservationRecord, usable_observation
 from app.data.openmeteo import NBM_MODEL
 from app.db import session_scope
 from app.models import ForecastSnapshot, Question
@@ -66,6 +74,11 @@ DAILY_SLATE: tuple[tuple[str, str], ...] = (("D1", "KNYC"), ("D2", "KMDW"))
 LOCK_TIME_LOCAL = time(12, 0)  # SPEC §5.1: lock at local noon on the target date
 SETTLEMENT_ETA_LOCAL = time(1, 15)  # SPEC §5.7: the final CLI usually lands ~01:15 local the next day
 HOURLY_SETTLEMENT_ETA = timedelta(minutes=15)  # H1 (T15): routine METAR + feed latency after the target hour
+
+H1_CODE = "H1"
+H1_STATION = "KNYC"
+H1_TARGET_HOURS: tuple[int, ...] = (9, 15, 21)  # local hours (station zone); index 0/1/2 → band slot 2/3/4 (§5.4)
+H1_LOCK_BEFORE = timedelta(hours=2)  # SPEC §5.1: lock_deadline = target − 2 h
 
 SHADOW_CODE = "S0"
 SHADOW_BAND = "shadow"  # S0 has no band (SPEC §5.1 picks its threshold from the NBM max)
@@ -137,6 +150,50 @@ def guard_trips(question: Question, argmax_utc: datetime | None, now: datetime) 
     return local_time(argmax_utc, get_station(question.station).tz).time() < LOCK_TIME_LOCAL
 
 
+@dataclass(frozen=True)
+class H1Target:
+    """One H1 target hour: the UTC instant, its lock deadline (target − 2 h), its local date and hour index."""
+
+    target_utc: datetime
+    lock_deadline: datetime
+    local_date: date
+    index: int  # 0 = 9 AM, 1 = 3 PM, 2 = 9 PM local
+
+    @property
+    def label(self) -> str:
+        """`H1 2026-12-17 15:00 local (20:00Z)` for logs."""
+        return f"H1 {self.local_date} {H1_TARGET_HOURS[self.index]:02d}:00 local ({self.target_utc:%H:%MZ})"
+
+
+def h1_targets_on(day: date, tz: str) -> list[H1Target]:
+    """The three H1 targets of local date `day` (09:00, 15:00, 21:00 in `tz`), earliest first."""
+    out = []
+    for index, hour in enumerate(H1_TARGET_HOURS):
+        target = datetime.combine(day, time(hour, 0), tzinfo=ZoneInfo(tz)).astimezone(UTC)
+        out.append(H1Target(target_utc=target, lock_deadline=target - H1_LOCK_BEFORE, local_date=day, index=index))
+    return out
+
+
+def next_h1_target(now: datetime, tz: str) -> H1Target:
+    """The next H1 target whose lock deadline is still ahead of `now` (SPEC §5.1): today's 9 AM / 3 PM / 9 PM local,
+    else tomorrow's 9 AM. A deadline equal to `now` has passed (questions close when `now ≥ lock_deadline`)."""
+    now = as_utc(now)
+    today = local_time(now, tz).date()
+    for day in (today, today + timedelta(days=1)):
+        for target in h1_targets_on(day, tz):
+            if target.lock_deadline > now:
+                return target
+    raise AssertionError("an H1 target within two days always exists")  # pragma: no cover
+
+
+def h1_index(question: Question) -> int:
+    """0/1/2 for an H1 question's 9 AM / 3 PM / 9 PM target (from its local target hour)."""
+    if question.target_time_utc is None:
+        raise ValueError(f"question {question.id} has no target time")
+    hour = local_time(question.target_time_utc, get_station(question.station).tz).hour
+    return H1_TARGET_HOURS.index(hour)
+
+
 # ==================================================================================================== snapshots
 def latest_snapshot(session: Session, question_id: int, at: datetime | None = None) -> ForecastSnapshot | None:
     """The newest snapshot of a question, or the newest with `created_at ≤ at` (point in time, SPEC §5.6)."""
@@ -151,9 +208,10 @@ def _iso(value: datetime | None) -> str | None:
     return as_utc(value).isoformat() if value is not None else None
 
 
-def snapshot_input_hash(question: Question, inputs: UsableInputs) -> str:
-    """sha256 of the canonical inputs behind a snapshot: question, threshold, NBM model/run/value/argmax and every
-    usable family's cycle and member values. Unchanged inputs → same hash → no new snapshot version."""
+def snapshot_input_hash(question: Question, inputs: UsableInputs, obs: ObservationRecord | None = None) -> str:
+    """sha256 of the canonical inputs behind a snapshot: question, threshold, NBM model/run/value/argmax, every usable
+    family's cycle and member values and, for H1, the observation shown (time + T-group temperature). Unchanged
+    inputs → same hash → no new snapshot version. Daily questions hash exactly as before (no `obs` key)."""
     nbm = inputs.nbm
     payload: dict[str, Any] = {
         "question_id": question.id,
@@ -166,6 +224,8 @@ def snapshot_input_hash(question: Question, inputs: UsableInputs) -> str:
         "families": {f.family: {"cycle_utc": _iso(f.cycle_utc), "values": [round(v, 2) for v in f.values_f]}
                      for f in inputs.usable_families},
     }
+    if obs is not None:
+        payload["obs"] = {"time_utc": _iso(obs.obs_time_utc), "temp_c_tenths": obs.temp_c_tenths}
     return _sha256(payload)
 
 
@@ -184,12 +244,19 @@ def reference_for(question: Question, inputs: UsableInputs) -> Reference:
                  continuity=question.continuity, members=inputs.ensemble_members())
 
 
-def build_snapshot(question: Question, inputs: UsableInputs, now: datetime, version: int) -> ForecastSnapshot:
-    """A `forecast_snapshots` row (not added to the session) for `question` from `inputs`, stamped `now`."""
+def build_snapshot(question: Question, inputs: UsableInputs, now: datetime, version: int,
+                   obs: ObservationRecord | None = None) -> ForecastSnapshot:
+    """A `forecast_snapshots` row (not added to the session) for `question` from `inputs`, stamped `now`. An H1
+    snapshot needs the routine observation shown with it (`ValueError` without one: fail closed, D-034)."""
     nbm = inputs.nbm
     if nbm is None:
         raise ValueError("no usable NBM anchor")
+    if question.kind == KIND_HOURLY and obs is None:
+        raise ValueError("an H1 snapshot needs a usable routine observation")
     ref = reference_for(question, inputs)
+    raw_ids = dict(inputs.raw_payload_ids)
+    if obs is not None:
+        raw_ids["obs"] = obs.raw_payload_id
     return ForecastSnapshot(
         created_at=as_utc(now),
         question_id=question.id,
@@ -211,20 +278,21 @@ def build_snapshot(question: Question, inputs: UsableInputs, now: datetime, vers
         sigma_a=ref.sigma_a,
         sigma_floor=ref.sigma_floor_f,
         inter_model_gap_f=ref.inter_model_gap_f,
-        obs_time_utc=None,
-        obs_temp_f=None,
-        input_hash=snapshot_input_hash(question, inputs),
-        raw_payload_ids=inputs.raw_payload_ids or None,
+        obs_time_utc=obs.obs_time_utc if obs is not None else None,
+        obs_temp_f=obs.temp_f if obs is not None else None,
+        input_hash=snapshot_input_hash(question, inputs, obs),
+        raw_payload_ids=raw_ids or None,
     )
 
 
-def write_snapshot_if_changed(session: Session, question: Question, inputs: UsableInputs,
-                              now: datetime) -> ForecastSnapshot | None:
-    """Add the next snapshot version when the inputs differ from the latest snapshot's; `None` when unchanged."""
+def write_snapshot_if_changed(session: Session, question: Question, inputs: UsableInputs, now: datetime,
+                              obs: ObservationRecord | None = None) -> ForecastSnapshot | None:
+    """Add the next snapshot version when the inputs (and, for H1, the observation) differ from the latest
+    snapshot's; `None` when unchanged."""
     latest = latest_snapshot(session, question.id)
-    if latest is not None and latest.input_hash == snapshot_input_hash(question, inputs):
+    if latest is not None and latest.input_hash == snapshot_input_hash(question, inputs, obs):
         return None
-    snapshot = build_snapshot(question, inputs, now, version=(latest.version + 1) if latest else 1)
+    snapshot = build_snapshot(question, inputs, now, version=(latest.version + 1) if latest else 1, obs=obs)
     session.add(snapshot)
     session.flush()
     if snapshot.members_used > 0 and snapshot.method == METHOD_NORMAL:
@@ -352,6 +420,64 @@ def open_daily_question(session: Session, code: str, station_id: str,
     return question, []
 
 
+def find_h1_question(session: Session, target_utc: datetime) -> Question | None:
+    """The (non-shadow) H1 question for one target hour, in any status: one question per target."""
+    query = select(Question).where(Question.code == H1_CODE, Question.target_time_utc == as_utc(target_utc),
+                                   Question.is_shadow.is_(False))
+    return session.scalars(query.order_by(Question.id)).first()
+
+
+def open_h1_question(session: Session, now: datetime) -> tuple[Question | None, list[str]]:
+    """Open H1 for the next target hour (SPEC §5.1, §5.4) with snapshot v1, or explain why not.
+
+    Fails closed: no usable NBM value for the hour or no usable ensemble family (members at the hour), no usable
+    routine observation (D-034), or no threshold with `P_ref` in [0.15, 0.85] → `(None, reasons)`. Never opens a
+    second question for the same target hour.
+    """
+    now = as_utc(now)
+    try:
+        station = get_station(H1_STATION)
+        sigma = sigma_floor_for(station.station_id, KIND_HOURLY)
+    except KeyError:
+        return None, [f"{H1_STATION}: not a verified station"]
+    sid = station.station_id
+    target = next_h1_target(now, station.tz)
+    existing = find_h1_question(session, target.target_utc)
+    if existing is not None:
+        return None, [f"{target.label} already exists ({existing.status})"]
+    inputs = usable_inputs(session, sid, target.target_utc, now)
+    obs, obs_reason = usable_observation(session, sid, now)
+    reasons: list[str] = []
+    if not inputs.usable or inputs.nbm is None:
+        reasons += [f"forecast inputs for {target.label} are not usable", *inputs.reasons]
+    if obs is None:
+        reasons.append(f"observation: {obs_reason}")
+    if reasons or inputs.nbm is None:
+        return None, reasons
+    band = band_for(target.local_date, question_slot(H1_CODE, target.index))
+    continuity = continuity_for(KIND_HOURLY)
+    anchor, members = inputs.nbm.value_f, inputs.ensemble_members()
+
+    def p_of(threshold: int) -> float:
+        return p_ref(anchor, threshold, sigma_floor_f=sigma, continuity=continuity, members=members).p_ref
+
+    pick = pick_threshold(anchor, band, p_of)
+    if pick is None:
+        return None, [f"no threshold with a baseline in [15%, 85%] around {anchor:g}°F for {target.label} "
+                      f"({band} band)"]
+    question = Question(created_at=now, code=H1_CODE, kind=KIND_HOURLY, station=sid, target_date=target.local_date,
+                        target_time_utc=target.target_utc, threshold_f=pick.threshold_f, band=band, opens_at=now,
+                        lock_deadline=target.lock_deadline, status=STATUS_OPEN, is_shadow=False,
+                        continuity=continuity)
+    session.add(question)
+    session.flush()
+    session.add(build_snapshot(question, inputs, now, version=1, obs=obs))
+    session.flush()
+    log.info("opened %s: T=%s°F, %s band, %s, obs %s°F at %s", target.label, pick.threshold_f, band,
+             inputs.ens_families, obs.temp_f, f"{obs.obs_time_utc:%H:%MZ}")
+    return question, []
+
+
 def refresh_open_snapshots(session: Session, now: datetime) -> tuple[list[int], dict[int, list[str]]]:
     """Write a new snapshot for every open question whose inputs changed. Returns the question ids that got one, and
     the ids kept on their last snapshot because inputs are unusable right now (with reasons; SPEC §5.2)."""
@@ -362,7 +488,13 @@ def refresh_open_snapshots(session: Session, now: datetime) -> tuple[list[int], 
         if not inputs.usable:
             kept[question.id] = inputs.reasons or ["forecast inputs are not usable"]
             continue
-        if write_snapshot_if_changed(session, question, inputs, now) is not None:
+        obs: ObservationRecord | None = None
+        if question.kind == KIND_HOURLY:
+            obs, why = usable_observation(session, question.station, now)
+            if obs is None:
+                kept[question.id] = [f"observation: {why}"]
+                continue
+        if write_snapshot_if_changed(session, question, inputs, now, obs=obs) is not None:
             written.append(question.id)
     return written, kept
 
@@ -411,7 +543,24 @@ def roll(session: Session, now: datetime) -> SlateReport:
         report.opened.append(question.id)
         report.new_snapshots.append(question.id)
         report.open_now[code] = question.id
+    _roll_h1(session, now, report)
     return report
+
+
+def _roll_h1(session: Session, now: datetime, report: SlateReport) -> None:
+    """Keep exactly one H1 open: the next target hour, opened on the roll that closed the previous one."""
+    current = _open_for_code(session, H1_CODE)
+    if current is not None:
+        report.open_now[H1_CODE] = current.id
+        return
+    question, reasons = open_h1_question(session, now)
+    if question is None:
+        report.paused[H1_CODE] = reasons
+        log.warning("%s (%s) not opened: %s", H1_CODE, H1_STATION, "; ".join(reasons))
+        return
+    report.opened.append(question.id)
+    report.new_snapshots.append(question.id)
+    report.open_now[H1_CODE] = question.id
 
 
 def refresh_slate(session: Session, now: datetime) -> SlateReport:
