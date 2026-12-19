@@ -55,9 +55,9 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   quicker than reading `/admin/shadow` + `/admin/jobs`. (T09)
 - T16: alert text for `SettlementNeedsAttention` could link the affected question; the job error already names it. (T09)
 
-- `/live` says "paused" only when no live question is open at all; when one city is paused and the other open, a
-  player sees the open one and then "Round done". A one-line "Chicago is paused while we wait for fresh data" would be
-  friendlier (needs the slate to expose which codes are paused without a job run). (T10)
+- ~~`/live` says "paused" only when no live question is open at all; when one city is paused and the other open, a
+  player sees the open one and then "Round done".~~ Done in T14 (D-033): round done names the waiting city on the web
+  and by text. (T10)
 - Share block after a live round (WEB-8) is T18's; `/live` and `/me` have room under the reveal for it. (T10)
 - A web player who clears cookies becomes a new player; an optional "move my calls to this device" link (one-time code
   shown on `/me`) would keep streaks across devices without a login. Not needed for the event. (T10)
@@ -101,3 +101,10 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   second replica would need them in the database. (T12)
 - Text bot: an admin view of recent webhook events (status, error, attempts; no payloads) would make text issues
   quicker to see than `/admin/jobs`. (T12)
+- Run labels read `run 11Z` on the web and by text (SPEC §6.2 copy, D-011). Players outside weather may not read `Z`
+  times; `run 6 AM ET` (station-local) would be plainer. A copy change across prompt, reveal and replay, so it waits
+  for a peer note or player feedback that asks for it. (T14)
+- The waiting-city note shows only once a player's round is done; `/live` could also show it under the open question
+  ("Chicago opens once its data is fresh") so nobody assumes the round is one city. (T14)
+- Peer notes (`feedback/peer-notes.md`) hadn't arrived when T14 ran: when they do, ship one fix per note and add it to
+  the next changelog entry with `source: "peer note PN-n"` (PROG-3 needs 2). (T14)

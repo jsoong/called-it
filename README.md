@@ -33,7 +33,8 @@ answers and an optional nickname (≤ 24 characters; no phone numbers or emails)
 how to quit (`STOP`) and the first question; it has no link. Reply with a chance from 0 to 100 (`65`, `65%`, `.65`,
 `coin flip`). Your first answer locks; the bot shows it's typing, adds a "like" tapback to your answer, then sends
 the reveal (you, the baseline, raw sims, each AI pick, the crowd once 3+ people locked, and the forecast facts) and
-the next question. A yes/no or several numbers get one "reply with one chance" nudge per question. Keywords (any
+the next question. A yes/no or several numbers get one "reply with one chance" nudge per question. Once you've called
+everything open, a new number gets "your first answer stands" and a "thanks" gets a reminder of when results come. Keywords (any
 case): `PLAY`/`START` [invite tag], `STOP`, `HELP`, `RULES`, `SCORE`, `WEB` (the web link, as its own message),
 `FEEDBACK <your idea>`. After the official reading you get one results text (held until 07:30 ET if it would arrive
 at night). Typing, tapbacks and effects show on iMessage (blue bubbles) only; on SMS and RCS the game works the same
@@ -55,7 +56,8 @@ tomorrow; it locks at local noon on that day, and the next one opens. The thresh
 between 15% and 85%, aiming low/mid/high in turn, and stays fixed; the baseline is refreshed whenever a new NBM run or
 ensemble cycle arrives. Your lock is scored against the snapshot that was current when your answer reached us, and
 the reveal says so when the NBM moved by 1 °F or more since you saw the question. If fresh forecast data is missing,
-no new question opens and the live round says it's paused; nothing is ever made up.
+no new question opens and the live round says it's paused; nothing is ever made up. If only one city is paused, you
+can call the other, and "Round done" names the city that isn't open yet (web and text) so you know to come back.
 
 Settlement (server side since T09): from 01:00 local the next morning the app checks the official NWS daily climate
 report (CLI, via the Iowa Environmental Mesonet) every 15 minutes and settles only from the **final** overnight report,

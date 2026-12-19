@@ -69,6 +69,7 @@ UNAVAILABLE_LINE = "That question can't take answers right now. Here's what's op
 STANDS_LINE = "Your first answer stands: you {p}."
 ROUND_DONE = "Round done. Results text after the official NWS reading ({eta_label}). Text SCORE anytime."
 ROUND_DONE_NO_ETA = "Round done. Text SCORE anytime."
+WAITING_LINE = "{waiting}: we open a question only once fresh forecast data is in. Text PLAY later."
 PAUSED = "The live round is paused while we wait for fresh forecast data. Text PLAY to check again."
 FEEDBACK_PROMPT = "What would make you play tomorrow? Reply FEEDBACK + your idea."
 WEB_UNSET = "The web version isn't set up yet. Reply with a number to keep playing here."
@@ -200,14 +201,19 @@ def _results_eta_label(eta: datetime, quiet: QuietHours | None) -> str:
 
 
 def next_lines(step: NextStep, now: datetime, quiet: QuietHours | None) -> list[str]:
-    """NEXT (≤ 4 lines): the next QUESTION, or round done with when results arrive, or the paused notice."""
+    """NEXT (≤ 4 lines): the next QUESTION, or round done with when results arrive (plus a line naming any city whose
+    question isn't open yet), or the paused notice."""
     if step.prompt is not None:
         return question_lines(step.prompt, now, first=False)
     if step.paused:
         return [PAUSED]
     if step.results_eta_utc is None:
-        return [ROUND_DONE_NO_ETA]
-    return [ROUND_DONE.format(eta_label=_results_eta_label(step.results_eta_utc, quiet))]
+        lines = [ROUND_DONE_NO_ETA]
+    else:
+        lines = [ROUND_DONE.format(eta_label=_results_eta_label(step.results_eta_utc, quiet))]
+    if step.waiting_cities:
+        lines.append(WAITING_LINE.format(waiting=formatting.waiting_label(step.waiting_cities)))
+    return lines
 
 
 # ================================================================================================ builders

@@ -463,3 +463,28 @@ One entry per task, newest last (format: SPEC §11).
   "mismatch"`, set `LINQ_PHONE_NUMBER` to the Linq line (T11 finding). T17: contact card + confetti on the same
   client/notifier. T18: feed + `/api/*` brief routes (BACKLOG). BACKLOG: burst note, delivery latency, payload
   pruning after the sandbox, in-memory limits for one replica, admin webhook view.
+
+## T14 v2: fixes from own testing + changelog — 2026-12-19 13:05 ET
+- Inputs: **peer notes were missing** (`feedback/peer-notes.md` didn't exist; H09 not ready) and no R1 review (T13) is
+  in this tree, so the card's fallback applies: the two most valuable fixes from my own testing, cited
+  `source: "own test"`. Jason will add peer notes later (BACKLOG has the hand-off; PROG-3 still needs 2 peer-note fixes).
+- Own test: a scripted walk on the test fakes (text: PLAY → 65 → "maybe 40?" → 40% → SCORE/HELP/RULES → 70 → "hi" →
+  WEB; web: `/live` before and after a lock; then the same with Chicago paused), reading every message and page.
+- Built: (1) text bot — after the active question is locked, the text is parsed first; `bot.tries_an_answer` (a
+  number, several numbers, or out of range) still gets "Your first answer stands" + next, while chatter ("thanks!",
+  "hi", yes/no) gets just the next step (one message, no typing/tapback). Before: "hi" got "Your first answer stands:
+  you 40%." (2) `play.NextStep.waiting_cities` (daily-slate cities with no open question when the player's round is
+  done) → SMS `WAITING_LINE` appended to the round-done line ("Chicago's question isn't open yet: we open a question
+  only once fresh forecast data is in. Text PLAY later.") and the same note on the `/live` round-done card ("Check back
+  later."), via `formatting.waiting_label`. Before: calling New York with Chicago paused ended on "You've called every
+  open question" with no word about Chicago. (3) The **v2** changelog entry: live round on the web (T10), play by text
+  (T12), and both fixes with before/after evidence; all `source: "own test"`.
+- Decisions: D-033 (chatter vs answer attempts; waiting cities derived from open questions, covering paused and
+  between-noon-and-roll; copy appended to SPEC §6.2's round-done line, which keeps its wording). D-032 is left to the
+  T08 branch that hasn't merged.
+- Verified: `pytest -q -m "not live"` 1430 passed (38 new in `test_v2_fixes.py`; baseline 1392); `ruff check .` clean;
+  `scripts/check_invariants.py` OK. Mutation check: 5 deliberate bugs (no chatter branch, ambiguous counted as chatter,
+  `waiting_cities` always empty, web note hidden, SMS line dropped) each failed 1–7 of the new tests; files restored
+  byte for byte. Changelog renders v2 above v1 with the tag link and no banned words.
+- Not done / follow-ups (BACKLOG): peer-note fixes when the notes arrive; `run 11Z` → local run time (copy change, waits
+  for feedback); the waiting-city note under the open question too. Nothing was sent anywhere (fake Linq client).
