@@ -6,7 +6,8 @@ T09: `tester_p` on seed-shadow (the `autopilot-tester` forecast), `POST /admin/s
 when S0 is already settled) and `POST /admin/settlements/{question_id}/resend` (`force=1`: testers only, fresh key).
 T16: `POST /admin/alerts/test` (one test post to `ALERT_WEBHOOK_URL`). T12: `POST /admin/linq/ensure-webhook` (create
 or verify our Linq webhook subscription; the creation-only signing secret goes straight to `app_kv` and is never
-returned). Later cards add the other §6.3 commands.
+returned). T19: `GET /admin/export/replay?date=` (the Blind Replay v2 document for that date's settled live rounds,
+read-only; `scripts/build_replay_v2.py` fetches it). Later cards add the other §6.3 commands.
 
 Admin JSON may show a shadow question's baseline: shadow questions never reach players (I15), and admin isn't a
 player surface. Player ids only — never phone numbers or chat ids.
@@ -32,7 +33,7 @@ from app.deps import db_session
 from app.jobs.scheduler import LEASE_NAME
 from app.models import Forecast, JobRun, MessageLog, Question, Score, Settlement
 from app.ops import alerts
-from app.services import notify, shadow, slate
+from app.services import notify, replay, replay_export, shadow, slate
 from app.timeutil import iso_utc
 
 UNAUTHORIZED = HTTPException(status_code=401, detail="unauthorized", headers={"WWW-Authenticate": "Bearer"})
@@ -269,3 +270,29 @@ async def admin_linq_ensure_webhook(request: Request) -> JSONResponse:
         body["line_warning"] = ("LINQ_PHONE_NUMBER is not the Linq line (GET /v3/phone_numbers); the play-by-text "
                                 "panel, sms: link and QR are hidden until it is set to the line's number.")
     return JSONResponse(body, status_code=status)
+
+
+# ----------------------------------------------------------------------------------------------- replay (T19)
+@router.get("/export/replay")
+def admin_export_replay(
+    request: Request,
+    day: date = Query(..., alias="date"),
+    session: Session = Depends(db_session),
+) -> dict[str, Any]:
+    """The Blind Replay v2 document for the settled D1/D2 live questions of `date` (SPEC §5.10 v3), read-only.
+
+    Each item: the snapshot at the lock (baseline, raw sims + family label), every configured model's last pick
+    before the lock with its time (`null` = "no forecast"), the official reading and public sources. No player data.
+    `ready` is true when the document has items and passes the same checks the site runs before serving it;
+    `skipped` says why a question was left out (e.g. not settled yet)."""
+    document = replay_export.export_replay(session, day, request.app.state.settings.nebius_model_list,
+                                           request.app.state.clock())
+    problem = None
+    if replay_export.is_export_ready(document):
+        try:
+            replay.parse_deck(document)
+        except replay.ReplayDataError as exc:
+            problem = str(exc)
+    else:
+        problem = "no settled live question for that date yet"
+    return {"ready": problem is None, "problem": problem, "document": document}
