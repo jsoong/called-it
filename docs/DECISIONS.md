@@ -873,3 +873,48 @@ The Linq brief (`docs/briefs/linq.md`) also asks for public health/turns routes 
   `/proof`'s Nebius card is a separate partial (`partials/proof_models.html`) so T08's section can replace it.
 **Consequence:** The board, feed and share block work today on real data. The model rows, release dates and cost per
 call appear once T08 lands and its catalog is wired into `proof_models.html` and the board's model badge.
+
+## D-036 Replay of live rounds: export path, deck order and v2 item rules (T19)
+**Context:** T19 rotates the frozen Friday (Dec 18) D1/D2 live rounds into the Blind Replay (WEB-2, SPEC §5.10 v3),
+pulling them from the production database "via the admin export or a read-only admin JSON endpoint you add". No
+deployed endpoint exports per-question snapshots (`/admin/export/evidence` is aggregates only, and doesn't exist
+yet either), this worktree's `DATABASE_URL` is a local SQLite file, and an endpoint added here isn't live until the
+autopilot deploys it. T08 (Nebius) and T17 (Linq craft) haven't merged.
+**Decision:**
+- **Fallback taken.** Friday's questions aren't reachable from here, so the replay keeps its v1 items and the export
+  path is complete and tested: `GET /admin/export/replay?date=YYYY-MM-DD` (read-only, bearer) and
+  `scripts/build_replay_v2.py` (that GET by default, or `--database-url` with SELECTs only, or `--from-json`). It
+  writes `data/replay/blind_replay_v2.json` only when the document passes the site's checks. No v2 file is committed
+  and nothing was invented.
+- **As issued = at the lock.** Each item's numbers come from `play.visible_numbers(session, question, None, models)`:
+  the latest snapshot with `created_at ≤ lock_deadline` and each model's latest snapshot with `model_ts ≤
+  lock_deadline` (the leaderboard's non-human rows use the same rule, SPEC §5.8). Using the gate means an unsettled
+  question can't be exported at all (I1). Every configured model is listed; one without a valid pick is `p: null`,
+  shown as "no forecast". With no model configured or picked (T08 not merged), the item still has an AI line,
+  "Open-weight AI: no forecast", so the reveal doesn't imply the AI was left out on purpose.
+- **What's exported.** Settled, non-shadow `daily_high` D1/D2 questions of the date (H1 asks about an hour, so the
+  replay's "official high" wording doesn't fit it). Settled from the CLI or the labeled ACIS fallback; a non-whole
+  official high is skipped. No player data: no forecasts, crowd, scores or ids. Left-out questions go to `skipped`.
+- **Deck order.** v2 items first, then v1 items, capped at 3 (`REPLAY_LENGTH`; SPEC §5.10 "After 3: summary" and the
+  45-second target). Friday has 2 daily questions, so the deck becomes Fri NYC, Fri Chicago, Dec 14 NYC. A missing v2
+  file is normal; an invalid one is logged and skipped (v1 alone); an invalid v1 with a valid v2 serves v2 alone;
+  neither → the paused notice. Each item keeps its own badge (I13).
+- **Blind before the answer.** Item ids are opaque (`v2-1`, `v2-2`); the badge is "Settled live rounds, numbers
+  frozen at lock" (7 words, no date, because every v2 item shares one date and a dated badge would give it away). The
+  hidden-field list grows by `raw_sims`, `models`, `lock_deadline`, `snapshot`, `settlement_source`, … so a document
+  that lists them as visible is refused. The prompt gains two labels: the badge and the anchor name ("NBM", or "GFS"
+  for the `gfs_seamless` fallback, D-019), so a fallback snapshot isn't called NBM.
+- **Checks on load.** v2 items need raw sims with p = k / M and a known family label, model picks with a timed
+  `model_ts ≤ lock_deadline`, no duplicate model, and the settlement source's links (CLI JSON + bulletin, or ACIS).
+  Source links come from the stored Open-Meteo request URLs only when they are on Open-Meteo's public hosts, else the
+  API endpoint.
+- **T04 tests pin v1.** The shared `client` fixture passes `replay_v2_path=None`, so the T04 walkthroughs keep testing
+  the v1 deck by id once a v2 file is committed; `test_default_app_serves_the_committed_files` covers the real
+  default.
+- **v3 changelog.** Lists what shipped since v2's entry: H1 (T15), `/status` + alerts (T16), leaderboard, proof feed and
+  share box (T18), the benchmark tab (T20, shipped before v2's tag but in no entry), and the replay export, worded
+  so it doesn't claim Friday's rounds are in the replay yet. Contact card and confetti (T17) are left out because they
+  didn't ship.
+**Consequence:** After deploy, one command (`python scripts/build_replay_v2.py`, with `ADMIN_TOKEN` and
+`PUBLIC_BASE_URL` in `.env`) plus a commit puts Friday's rounds in the replay. Until then the replay is v1, and the
+changelog, `/about` and README say so.

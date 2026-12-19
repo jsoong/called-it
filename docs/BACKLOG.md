@@ -129,3 +129,10 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   `message.delivered` events would show more of the round trip; both are stored already. (T18)
 - `/leaderboard` could show the player's own row highlighted (cookie) and a per-question breakdown on a settled day;
   not needed for WEB-6. (T18)
+- Rotate Friday into the replay: after T19 deploys, run `python scripts/build_replay_v2.py` (reads `ADMIN_TOKEN` and
+  `PUBLIC_BASE_URL` from `.env`; exit 2 = nothing settled), commit `data/replay/blind_replay_v2.json`, deploy. The
+  admin endpoint wasn't live while T19 ran, so the card's fallback kept v1 (D-036). (T19)
+- Replay of live rounds: the crowd line (n ≥ 3 at the lock) could join the v2 reveal; and H1 rounds would need
+  their own replay wording ("temperature at 3 PM") before they can be exported. (T19)
+- A runtime option to read the v2 items straight from the database (no commit step) would rotate rounds without a
+  deploy, at the cost of the "static, checked JSON" rule in SPEC §5.10. (T19)
