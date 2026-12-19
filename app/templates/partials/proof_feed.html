@@ -1,0 +1,31 @@
+{# Anonymized live text feed (WEB-7, T18): `feed` is services.proof.TextFeed. Metadata only: no phone number, chat id,
+   name, message text or probability, before or after settlement. #}
+<h2 style="margin-top:0">Live text feed, anonymized</h2>
+<p>The last {{ feed.rows|length if feed.rows else 10 }} texts the game answered, newest first, with names, numbers and message text removed. Answers stay private: no chance anyone gave appears here, before or after settlement.</p>
+<p class="small"><strong>{{ feed.outside_senders }}</strong> outside {{ "person has" if feed.outside_senders == 1 else "people have" }} texted the line{% if feed.capped_senders %}, and {{ feed.capped_senders }} more {{ "was" if feed.capped_senders == 1 else "were" }} offered the web round while it was full{% endif %} ({{ feed.tester_senders }} {{ "tester" if feed.tester_senders == 1 else "testers" }} excluded).</p>
+{% if feed.rows %}
+<div class="table-scroll">
+  <table class="replay-table feed-table">
+    <thead>
+      <tr><th scope="col">Time</th><th scope="col">Channel</th><th scope="col">What happened</th><th scope="col">Question</th><th scope="col">Typing</th><th scope="col">Tapback</th><th scope="col">Reply time</th><th scope="col">Question now</th></tr>
+    </thead>
+    <tbody>
+      {% for r in feed.rows %}
+      <tr>
+        <td class="nowrap">{{ r.at|when(site_tz) }}</td>
+        <td>{{ r.channel }}</td>
+        <td>{{ r.what }}</td>
+        <td>{{ r.question_code or "–" }}</td>
+        <td>{% if r.typing %}✓{% elif r.typing is sameas false %}failed{% else %}–{% endif %}</td>
+        <td>{% if r.tapback %}✓{% elif r.tapback is sameas false %}failed{% elif r.is_lock and r.channel == "SMS" %}not on SMS{% else %}–{% endif %}</td>
+        <td class="nowrap">{{ r.reply_ms|latency or "–" }}</td>
+        <td>{{ r.result or "–" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="small muted">Reply time runs from when a text reached us to when the first reply went out; for an answer, that first reply is the reveal. Typing and tapback apply to answers. Same data as JSON: <a href="/api/turns">/api/turns</a>.</p>
+{% else %}
+<p class="muted">No texts answered yet. The first round trip shows up here moments after someone texts PLAY to the game's number.</p>
+{% endif %}

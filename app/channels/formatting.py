@@ -37,6 +37,15 @@ def temp_f(value: float) -> str:
     return f"{_number(value)}°F"
 
 
+def latency_label(ms: int | None) -> str:
+    """A model's response time: `420` → `"420 ms"`, `1840` → `"1.8 s"`, unknown → `""`."""
+    if ms is None:
+        return ""
+    if ms < 1000:
+        return f"{int(ms)} ms"
+    return f"{ms / 1000:.1f} s"
+
+
 def nbm_run_label(run_utc: datetime | None, fetched_at: datetime | None) -> str:
     """How the NBM run is shown (SPEC §5.2, D-011): `"run 06Z"`, or `"latest (fetched 14:38Z)"` when the run is
     unknown (meta.json failed, stalled or unsettled, or the `gfs_seamless` fallback)."""

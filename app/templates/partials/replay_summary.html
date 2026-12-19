@@ -25,6 +25,8 @@
   <p class="summary-means">Mean Brier: <strong>you {{ s.mean_brier|brier }}</strong> · baseline {{ s.mean_brier_ref|brier }} · mean edge <strong>{{ s.mean_edge|signed }}</strong></p>
   <div class="actions">
     <a class="button" href="/">Play again</a>
-    <a class="button button-secondary" href="/live">Live round (opens in v2)</a>
+    <a class="button button-secondary" href="/live">Play the live round</a>
   </div>
 </section>
+{% set share = replay_share(s, share_base(request)) %}
+{% include "partials/share_block.html" %}

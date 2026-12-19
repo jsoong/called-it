@@ -14,12 +14,12 @@
     {% endfor %}
   </ul>
 </div>
-<div class="card">
-  <h2 style="margin-top:0">Live text feed, anonymized</h2>
-  <p>Recent game messages with names and numbers removed, so you can watch rounds being played and settled.</p>
+<div class="card" id="feed">
+  {% include "partials/proof_feed.html" %}
 </div>
 <div class="card">
   <h2 style="margin-top:0">Open-weight AI forecasters</h2>
   <p>The open-weight models we ask for a probability on every question: model IDs, how many calls, typical latency, and one full sample request and response.</p>
+  {% include "partials/proof_models.html" %}
 </div>
 {% endblock %}
