@@ -1,9 +1,10 @@
-{# Reveal for one answered item (SPEC §5.10): you vs baseline, official high, outcome, both Brier scores, edge. #}
+{# Reveal for one answered item (SPEC §5.10): you vs baseline, official high, outcome, both Brier scores, edge.
+   Live-round items (v2) add the raw-sims line and each AI model's pick as it stood at the lock ("no forecast"). #}
 {% set r = step.reveal %}
 <section class="card replay-card replay-reveal" aria-labelledby="r-{{ r.id }}">
   <div class="replay-meta">
     <span class="pill">Answer {{ r.number }} of {{ r.total }}</span>
-    <span class="label-precomputed">{{ step.badge }}</span>
+    <span class="label-precomputed">{{ r.badge or step.badge }}</span>
   </div>
   <p class="replay-place">{{ r.city }} · {{ r.station_name }} <span class="muted">({{ r.station }})</span> · {{ r.date|day }}</p>
   <h2 class="replay-outcome {% if r.outcome %}is-yes{% else %}is-no{% endif %}" id="r-{{ r.id }}">
@@ -17,10 +18,21 @@
     <tbody>
       <tr class="row-you"><th scope="row">You</th><td>{{ r.p|pct }}</td><td>{{ r.brier|brier }}</td></tr>
       <tr><th scope="row">Baseline <span class="muted">(NBM-centered)</span></th><td>{{ r.p_ref|pct }}</td><td>{{ r.brier_ref|brier }}</td></tr>
+      {% if r.raw_sims %}
+      <tr><th scope="row">Raw sims <span class="muted">({{ r.raw_sims.k }} of {{ r.raw_sims.m }}{% if r.raw_sims.family_note %}, {{ r.raw_sims.family_note }}{% endif %})</span></th><td>{{ r.raw_sims.p|pct }}</td><td>{{ r.brier_raw|brier }}</td></tr>
+      {% endif %}
+      {% if r.models is not none %}
+      {% for m in r.models %}
+      <tr><th scope="row">{{ m.name }} <span class="muted">(open AI{% if m.model_ts %}, {{ m.model_ts|clock(r.tz) }}{% endif %})</span></th>
+        {% if m.p is not none %}<td>{{ m.p|pct }}</td><td>{{ m.brier|brier }}</td>{% else %}<td><span class="muted">no forecast</span></td><td><span class="muted">–</span></td>{% endif %}</tr>
+      {% else %}
+      <tr><th scope="row">Open-weight AI</th><td><span class="muted">no forecast</span></td><td><span class="muted">–</span></td></tr>
+      {% endfor %}
+      {% endif %}
     </tbody>
   </table>
   <p class="replay-edge">Your edge: <strong>{{ r.edge|signed }}</strong> ·
     {% if r.beat_baseline %}you beat the baseline{% elif r.tied_baseline %}level with the baseline{% else %}the baseline was closer{% endif %}</p>
-  <p class="replay-facts muted">NBM {{ r.nbm_f|temp }}, {{ r.nbm_run_label }} · {{ r.station_name }} · lower Brier is better.
-    Sources: <a href="{{ r.sources.nbm_mos }}">NBM MOS run</a>, <a href="{{ r.sources.cli_text }}">NWS daily climate report</a>.</p>
+  <p class="replay-facts muted">{{ r.anchor_name }} {{ r.nbm_f|temp }}, {{ r.nbm_run_label }} · {{ r.station_name }} · lower Brier is better.
+    Sources: {% for label, url in r.sources.links %}<a href="{{ url }}">{{ label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
 </section>

@@ -29,18 +29,34 @@ from app.jobs.tasks import REGISTRY
 from app.ops import health, status
 from app.services.benchmark import AUDIT_PATH, BENCHMARK_PATH, load_benchmark
 from app.services.notify import Notifier, NullNotifier
-from app.services.replay import REPLAY_V1_PATH, ReplayDataError, ReplayDeck, load_deck
+from app.services.replay import REPLAY_V1_PATH, REPLAY_V2_PATH, ReplayDataError, ReplayDeck, combine_decks, load_deck
 from app.version import resolve_sha, resolve_version
 
 APP_DIR = Path(__file__).resolve().parent
 log = logging.getLogger(__name__)
 
 
-def load_replay_deck(path: Path) -> ReplayDeck | None:
-    """The Blind Replay deck, or `None` (logged) if the file is missing or invalid: `/` then shows a paused notice
+def load_replay_deck(path: Path, v2_path: Path | None = None) -> ReplayDeck | None:
+    """The Blind Replay deck the site serves (SPEC §5.10): the v2 live-round items first (when `v2_path` holds a valid
+    document), then the v1 items, up to 3. A missing v2 file is normal (logged as info: the replay is v1); an invalid
+    one is logged as an error and skipped. With no valid document at all, `None`: `/` then shows a paused notice
     instead of numbers, and the rest of the site keeps serving (fail closed, OPS-4)."""
+    first = None
+    if v2_path is not None:
+        if not v2_path.exists():
+            log.info("Blind Replay: no %s yet, serving the v1 items", v2_path.name)
+        else:
+            try:
+                first = load_deck(v2_path)
+            except ReplayDataError as exc:
+                log.error("Blind Replay v2 skipped, serving the v1 items: %s", exc)
     try:
-        return load_deck(path)
+        fallback = load_deck(path)
+    except ReplayDataError as exc:
+        log.error("Blind Replay v1 unavailable: %s", exc)
+        fallback = None
+    try:
+        return combine_decks(first, fallback)
     except ReplayDataError as exc:
         log.error("Blind Replay unavailable: %s", exc)
         return None
@@ -51,6 +67,7 @@ def create_app(
     now: datetime | None = None,
     changelog_path: Path = CHANGELOG_PATH,
     replay_path: Path = REPLAY_V1_PATH,
+    replay_v2_path: Path | None = REPLAY_V2_PATH,
     benchmark_path: Path = BENCHMARK_PATH,
     audit_path: Path = AUDIT_PATH,
     job_registry: JobRegistry | None = None,
@@ -59,9 +76,9 @@ def create_app(
     linq_client: Any = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own `settings`, a fixed `now` for `started_at`, another changelog or
-    replay document, benchmark results or audit file, their own job registry, a `clock` (`app.state.clock`: what
-    routes and jobs take as "now"), a settlement-text `notifier`, or a `linq_client` (a fake; default: the real
-    client when `LINQ_API_KEY` is set, else none). Settlement texts go through Linq when a client exists, else the
+    replay documents (`replay_v2_path=None`: the v1 items only), benchmark results or audit file, their own job
+    registry, a `clock` (`app.state.clock`: what routes and jobs take as "now"), a settlement-text `notifier`, or a
+    `linq_client` (a fake; default: the real client when `LINQ_API_KEY` is set, else none). Settlement texts go through Linq when a client exists, else the
     honest `NullNotifier`."""
     settings = settings or get_settings()
     clock = clock or utcnow
@@ -110,7 +127,7 @@ def create_app(
     app.state.job_registry = registry
     app.state.scheduler = None
     app.state.changelog_path = changelog_path
-    app.state.replay_deck = load_replay_deck(replay_path)
+    app.state.replay_deck = load_replay_deck(replay_path, replay_v2_path)
     app.state.benchmark = load_benchmark(benchmark_path, audit_path)  # BENCH-5 gate, read once at startup
     app.state.version_info = {
         "sha": resolve_sha(os.environ),

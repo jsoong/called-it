@@ -3,11 +3,11 @@
 <section class="card replay-card replay-question" aria-labelledby="q-{{ q.id }}">
   <div class="replay-meta">
     <span class="pill">Question {{ q.number }} of {{ q.total }}</span>
-    <span class="label-precomputed">{{ step.badge }}</span>
+    <span class="label-precomputed">{{ q.badge or step.badge }}</span>
   </div>
   <p class="replay-place">{{ q.city }} · {{ q.station_name }} <span class="muted">({{ q.station }})</span></p>
   <h2 class="replay-q" id="q-{{ q.id }}">Will the official high that day be {{ q.threshold_f|temp }} or higher?</h2>
-  <p class="replay-fact">Morning forecast: <strong>NBM high {{ q.nbm_f|temp }}</strong> <span class="muted">({{ q.nbm_run_label }})</span></p>
+  <p class="replay-fact">Morning forecast: <strong>{{ q.anchor_name }} high {{ q.nbm_f|temp }}</strong> <span class="muted">({{ q.nbm_run_label }})</span></p>
   <form class="replay-form" method="post" action="/replay/answer"
         hx-post="/replay/answer" hx-target="#replay" hx-swap="innerHTML show:#replay:top"
         hx-disabled-elt="find button[type='submit']">

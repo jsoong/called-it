@@ -269,7 +269,9 @@ def test_waiting_note_never_shows_while_a_question_waits_for_an_answer(client) -
 # ======================================================================================= v2 changelog (PROG-1/3)
 def test_changelog_shows_v2_first_with_every_change_sourced_and_evidenced(tmp_path, clean_env) -> None:
     entries = load_changelog()
-    v2 = entries[0]
+    versions = [e.version for e in entries]
+    assert versions.index("v2") < versions.index("v1")  # newest first; v3 (T19) and later sit above v2
+    v2 = entries[versions.index("v2")]
     assert v2.version == "v2" and v2.date.endswith(" ET") and v2.tag_url is None  # placeholder until the repo is set
     assert len(v2.changes) >= 2
     assert all(c.source == "own test" or c.source.startswith("peer note PN-") for c in v2.changes)

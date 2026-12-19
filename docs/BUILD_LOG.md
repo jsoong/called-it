@@ -22,3 +22,4 @@ Written by the autopilot at each merge (times ET; active = agent working time, e
 | Sat 12:49 ET | T14 | v2: fixes from peer notes + changelog | medium → xhigh | 1 | 12m | 0 | 0m |
 | Sat 13:34 ET | T15 | H1 fixed-hour question (METAR T-group settlement) | high → max | 1 | 41m | 0 | 0m |
 | Sat 14:00 ET | T18 | Leaderboard, /proof feed, share block | medium → xhigh | 1 | 21m | 0 | 0m |
+| Sat 14:37 ET | T19 | v3: rotate Friday rounds into Blind Replay | medium → xhigh | 1 | 32m | 0 | 0m |
