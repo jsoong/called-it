@@ -1,0 +1,16 @@
+{
+  "_fixture": {
+    "source": "https://docs.linqapp.com/channel/imessage/guides/messaging/sending-messages/index.md (Idempotency)",
+    "copied": "2026-12-19",
+    "notes": "Our body for POST /v3/chats/{chatId}/messages: one text part, idempotency_key INSIDE message (not a header), key in-{inbound message id}-{n} (SPEC §6.2). Sample REVEAL text with made-up numbers."
+  },
+  "message": {
+    "parts": [
+      {
+        "type": "text",
+        "value": "Locked: you 65%\nBaseline: 58%\nRaw sims: 49 of 82 (60%)\nAI: Model A 62% · Model B 55% (07:40 ET)\nNBM 47°F, 06Z run · NYC Central Park (KNYC)"
+      }
+    ],
+    "idempotency_key": "in-89e3566e-1d13-49e5-a8ee-48490d5bfeb7-2"
+  }
+}

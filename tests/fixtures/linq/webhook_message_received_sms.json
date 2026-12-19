@@ -1,0 +1,57 @@
+{
+  "_fixture": {
+    "source": "https://docs.linqapp.com/channel/imessage/guides/webhooks/events/index.md (message.received, tab 2026-02-03)",
+    "copied": "2026-12-19",
+    "notes": "Derived from the docs example: service SMS (no device_* fields, which are iMessage-only), text PLAY, new event/message ids; phone numbers replaced by <PHONE_SENDER>/<PHONE_LINE> (tests/linq_fakes.py fills them at load time). Live chats on 2026-12-19 were RCS and SMS, not iMessage."
+  },
+  "api_version": "v3",
+  "webhook_version": "2026-02-03",
+  "event_type": "message.received",
+  "event_id": "3a1c9e2f-6b7d-4e8a-9f01-2b3c4d5e6f70",
+  "created_at": "2026-02-05T19:31:13.736444093Z",
+  "trace_id": "0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a",
+  "partner_id": "your-partner-id",
+  "data": {
+    "chat": {
+      "id": "8f392755-6865-4b18-880a-227f9d8b458f",
+      "is_group": false,
+      "owner_handle": {
+        "handle": "<PHONE_LINE>",
+        "id": "6d6c617f-187a-4dcd-a0d5-988347a8c092",
+        "is_me": true,
+        "joined_at": "2026-01-04T05:48:51.321469Z",
+        "left_at": null,
+        "service": "iMessage",
+        "status": "active"
+      },
+      "health_status": {
+        "status": "HEALTHY",
+        "doc_url": "https://docs.linqapp.com/channel/imessage/guides/chats/chat-health#healthy",
+        "updated_at": "2026-02-05T19:31:12.000Z"
+      }
+    },
+    "id": "7c2e5a90-1b3d-4f6e-8a9c-0d1e2f3a4b5c",
+    "direction": "inbound",
+    "sender_handle": {
+      "handle": "<PHONE_SENDER>",
+      "id": "e604375a-5913-483a-8278-c631e8f0ffda",
+      "is_me": false,
+      "joined_at": "2026-01-04T05:48:51.321469Z",
+      "left_at": null,
+      "service": "SMS",
+      "status": "active"
+    },
+    "parts": [
+      {
+        "type": "text",
+        "value": "PLAY"
+      }
+    ],
+    "effect": null,
+    "reply_to": null,
+    "sent_at": "2026-02-05T19:31:13.074Z",
+    "delivered_at": null,
+    "read_at": null,
+    "service": "SMS"
+  }
+}

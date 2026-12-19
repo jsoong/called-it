@@ -17,3 +17,4 @@ Written by the autopilot at each merge (times ET; active = agent working time, e
 | Thu 12:32 ET | T10 | Web live round, scorecards, play-by-text panel | medium → xhigh | 1 | 21m | 0 | 0m |
 | Thu 12:56 ET | T16 | Ops: failure alerts + public /status | low → xhigh | 1 | 21m | 0 | 0m |
 | Fri 21:28 ET | T20 | Preliminary benchmark (G = 16, gated) | medium → xhigh | 1 | 26m | 0 | 0m |
+| Sat 11:17 ET | T11 | Spike: verify Linq V3 API, record fixtures | medium → xhigh | 1 | 24m | 0 | 0m |

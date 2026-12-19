@@ -1,0 +1,16 @@
+{
+  "_fixture": {
+    "source": "https://docs.linqapp.com/channel/imessage/guides/platform/rate-limits/index.md (Rate limit response)",
+    "copied": "2026-12-19",
+    "notes": "Per sender-recipient pair: 30 messages / 60 s. The response also has a Retry-After header (seconds) that mirrors error.retry_after."
+  },
+  "success": false,
+  "error": {
+    "status": 429,
+    "code": 1007,
+    "message": "Rate limited. Try again in 45 seconds.",
+    "doc_url": "https://docs.linqapp.com/channel/imessage/error/codes/1xxx/1007/",
+    "retry_after": 45
+  },
+  "trace_id": "2eff5df5c6f688733c007523c4d61cd9"
+}

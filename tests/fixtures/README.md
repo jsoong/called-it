@@ -4,6 +4,12 @@ Recorded API payloads live in `tests/fixtures/<source>/` (added by the spike tas
 Keep each file trimmed (< 300 KB), with no secrets and nothing phone-shaped: `scripts/check_invariants.py` scans
 this folder.
 
+- `linq/` (T11, copied from Linq's docs on 2026-12-19): webhook events (`message.received` 1:1 iMessage, plus SMS,
+  group and old-version variants; `message.failed`), our send bodies (reveal with `message.idempotency_key`,
+  confetti settlement, `WEB` link alone, STOP confirmation with `override_optout`), send/reaction responses, error
+  envelopes (401, 403/2024, 403/2008, 409, 429), subscription create/list and a chat. Each has a `_fixture` block
+  (doc source, date, what changed). Phone numbers are `<PHONE_SENDER>` / `<PHONE_LINE>`: load them with
+  `tests/linq_fakes.py: load_linq()`, which fills in fictional numbers at runtime. Notes: `docs/api-notes/linq.md`.
 - `iem/` (T03, fetched 2026-12-17): CLI JSON for KNYC/KMDW (Dec 10–16 rows), six Dec 14–16 CLI bulletins
   (header + temperature block) and NBS MOS runs 00/06/12Z for Dec 14–16 (both stations per file). Refresh with
   `python scripts/build_replay_v1.py --fetch`. Field notes: `docs/api-notes/iem.md`.

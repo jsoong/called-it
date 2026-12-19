@@ -1,0 +1,20 @@
+{
+  "_fixture": {
+    "source": "https://docs.linqapp.com/channel/imessage/guides/messaging/message-effects/index.md",
+    "copied": "2026-12-19",
+    "notes": "Settlement text with the confetti screen effect (T17): effect {type: screen, name: confetti} inside message. Key settle-{question}-{player} with made-up ids. Effects are iMessage-only, silently ignored on RCS/SMS."
+  },
+  "message": {
+    "parts": [
+      {
+        "type": "text",
+        "value": "Settled: NYC high Dec 19 = 47°F (NWS) -> YES\nYou 65% · Brier 0.123 · Edge +0.045"
+      }
+    ],
+    "effect": {
+      "type": "screen",
+      "name": "confetti"
+    },
+    "idempotency_key": "settle-17-42"
+  }
+}

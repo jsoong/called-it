@@ -390,3 +390,34 @@ One entry per task, newest last (format: SPEC §11).
 - Not done / follow-ups: Nebius arms (after T08: `--models`, see BACKLOG); σ-prior evidence and per-station extras in
   BACKLOG. Jason: nothing required; the tab is live once merged. If you'd rather audit the days yourself, edit
   `data/reconciliation_audit.md`; the gate re-reads it at startup.
+
+## T11 Spike: verify Linq V3 API, record fixtures — 2026-12-19 11:15 ET
+- Built: `docs/api-notes/linq.md` (base URL + bearer; send = `POST /v3/chats/{chatId}/messages` → 202, parts and
+  link-alone rules; `message.idempotency_key` placement, 255-char limit, repeated-key behaviour; typing start/stop;
+  tapbacks `love/like/dislike/laugh/emphasize/question`; effect `{screen, confetti}`; contact card share and setup;
+  subscriptions: `?version=2026-02-03` confirmed, `signing_secret` only in the 201, one subscription per target URL,
+  events to subscribe; Standard Webhooks signing and the 5-min window; every `message.received` field T12 reads;
+  chat health + Linq's own STOP block; errors and what T12 does; rate and sandbox limits; the live account; the
+  brief's proof checks). `scripts/spike_linq.py` (GET-only re-runnable checks, `--offline`; pure validators, signer,
+  redaction). 20 fixtures in `tests/fixtures/linq/` from the docs, phone numbers as placeholders;
+  `tests/linq_fakes.py` (load with fictional numbers, sign bodies). `.env.example` says which number goes in
+  `LINQ_PHONE_NUMBER`.
+- Decisions: D-030 (STOP confirmation needs `override_optout: true`; tapback only on iMessage/RCS since SMS turns it
+  into a text; dedupe on body `event_id`; ±5-min signature window; `is_group: null` → chat lookup or retry, never a
+  guess; refuse other payload versions; one send endpoint, 2xx accepted; keep our key charset; never touch other
+  subscriptions; never store `display_name`).
+- Verified: live read-only run 2026-12-19 ~16:00 UTC, 13 checks, 12 PASS: 401/2004 without bearer and 200 with it,
+  74 event types incl. ours, 1 line (iMessage, ACTIVE, HEALTHY), 1 Linq-owned `chat.created` subscription, list has no
+  secret, 2 direct chats (RCS, SMS; HEALTHY), contact card inactive; FAIL = `LINQ_PHONE_NUMBER` is a chat
+  participant's phone, not the line. Nothing sent, nothing created. `pytest -q -m "not live"` 1303 passed (43 new in
+  `tests/test_linq_fixtures.py`: fixture hygiene and validation, placeholder filling, webhook fields incl. group/SMS/
+  old-version and broken payloads, the published Standard Webhooks test vector (looked up, then reproduced), key
+  rule, send-body/tapback/effect/error/subscription validators, redaction, the spike can only GET, `live_checks` run
+  offline against `respx` with no non-GET call and no number in any detail); `ruff check .` clean;
+  `scripts/check_invariants.py` OK; branch diff scanned for phone shapes, the key and the env number (none).
+  Mutation check: 6 deliberate bugs (colon in keys, undecoded secret, link sharing a message, a POST on the client,
+  top-level key accepted, line check ignoring the env number) all failed the suite; file restored byte for byte.
+- Not done / follow-ups: **Jason: set `LINQ_PHONE_NUMBER` (in `.env` and on Railway) to the Linq line from the
+  dashboard; today it is the phone that texted the line, and the web panel/QR show it.** BACKLOG: the brief's proof
+  routes (`/api/health`, `/api/turns`, `/api/brain`, START button, counters), a fail-closed check of the text number,
+  the contact card PATCH for T17, line reputation on `/status`.

@@ -1,0 +1,15 @@
+{
+  "_fixture": {
+    "source": "https://cdn.linqapp.com/openapi/linq-api-v3.yaml (components.responses.Unauthorized)",
+    "copied": "2026-12-19",
+    "notes": "Seen live on 2026-12-19 without a bearer token: HTTP 401, code 2004."
+  },
+  "success": false,
+  "error": {
+    "status": 401,
+    "code": 2004,
+    "message": "Unauthorized - missing or invalid authentication token",
+    "doc_url": "https://docs.linqapp.com/channel/imessage/error/codes/2xxx/2004/"
+  },
+  "trace_id": "2eff5df5c6f688733c007523c4d61cd9"
+}
