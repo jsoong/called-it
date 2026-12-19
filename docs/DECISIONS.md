@@ -658,3 +658,39 @@ the climatology window, what happens without Nebius, and how the gate is checked
 baseline beats climatology by a wide margin (CI excludes zero). Bias correction vs raw is a draw on RPS but the
 bias-corrected Brier is lower (CI excludes zero, small). Once T08 lands, running `--models` fills the model cells
 without touching the design; a model released after Dec 1 shows a warning.
+
+## D-030 Linq V3 contract: what differs from SPEC §6.2, and the choices T12 inherits (T11)
+**Context:** T11 read the Linq V3 docs and OpenAPI file and made read-only calls (`docs/api-notes/linq.md`). Most of
+SPEC §6.2 holds (endpoints, bearer auth, `message.idempotency_key` in the body, `?version=2026-02-03`, creation-only
+`signing_secret`, Standard Webhooks signing, `data.chat.is_group`, `data.chat.health_status.status`). A few facts
+differ or leave choices open, and one setting is wrong.
+**Decision:**
+- **STOP confirmation:** Linq blocks every send after an exact opt-out keyword (403 / `2024`), including our one STOP
+  confirmation. That single message is sent with top-level `override_optout: true`; no other message ever sets it. A
+  `2024` on any other send marks the player stopped, without retry. Our STOP stays permanent until `PLAY`/`START`
+  (stricter than Linq, which lifts its block on any later message).
+- **Tapback only on iMessage and RCS:** on SMS Linq delivers a tapback as a separate text (`Liked "65"`), which reads
+  as clutter and counts toward ≤ 3 messages per inbound. T12 skips the tapback when the inbound `data.service` is
+  `SMS`; the typing call is made anyway (accepted, invisible off iMessage). This is LINQ-6's "fall back cleanly".
+- **Dedupe key:** the body's `event_id` (Linq: "deduplicate on `event_id`", identical on every retry) is the value
+  stored in `webhook_events.webhook_id`; the `webhook-id` header is still the signature input. Processing also
+  dedupes on the message id `data.id` (SPEC already asks for that).
+- **Signature window:** reject `webhook-timestamp` more than 5 minutes old (Linq) **or** more than 5 minutes in the
+  future (Standard Webhooks); verify against the raw body; any `v1,` entry in the space-separated header may match.
+- **`is_group: null`:** the schema allows it. T12 then reads `is_group` from `GET /v3/chats/{id}`; if that call fails,
+  the event is marked `error` and retried by the sweep. It never guesses 1:1 (blindness) or group (a lost player).
+- **Other payload versions:** a `webhook_version` other than `2026-02-03` is logged and answered 200 without a reply.
+- **Endpoint:** every send is `POST /v3/chats/{chatId}/messages` (chat id from the webhook), never `POST /v3/chats`
+  or `POST /v3/messages`. Send success is **202**; T12's client accepts any 2xx.
+- **Idempotency charset:** Linq only limits keys to 255 chars; our `/^[a-zA-Z0-9_-]+$/` rule (I16) stays as is.
+- **Subscription:** events `message.received`, `message.failed`, `message.delivered`. Each `target_url` can exist
+  once per account, so ensure-webhook reuses an exact URL match and never touches other subscriptions (the live
+  account already has a Linq-owned `chat.created` one).
+- **`display_name`** on chats defaults to the recipients' phone numbers, so it is never stored or shown.
+- **Not fixed here:** `LINQ_PHONE_NUMBER` in `.env` is a chat participant's phone, not the line. The spike reports it
+  (`phone_number_is_the_line` FAIL) without printing either number. `.env` and Railway are Jason's to change, and
+  `.env.example` now says which number belongs there.
+**Consequence:** T12 builds on `docs/api-notes/linq.md`, the fixtures and `tests/linq_fakes.py`; its tests can sign
+fixture bodies with the verified signer. Until Jason fixes `LINQ_PHONE_NUMBER`, the web text panel and QR point at
+the wrong phone. The brief's proof routes (`/api/health`, `/api/turns`, `/api/brain`, START button, counters) are in
+BACKLOG for T12/T18.
