@@ -220,6 +220,10 @@ class LinqClient:
         """`GET /v3/chats/{chatId}` (used when a webhook's `chat.is_group` is null)."""
         return await self._request("GET", f"/chats/{quote(chat_id, safe='')}", retries=1)
 
+    async def list_phone_numbers(self) -> LinqResult:
+        """`GET /v3/phone_numbers`: the lines this token can send from (`{"phone_numbers": [{phone_number, …}]}`)."""
+        return await self._request("GET", "/phone_numbers", retries=1)
+
     async def list_webhook_subscriptions(self) -> LinqResult:
         """`GET /v3/webhook-subscriptions` (never carries signing secrets)."""
         return await self._request("GET", "/webhook-subscriptions", retries=1)

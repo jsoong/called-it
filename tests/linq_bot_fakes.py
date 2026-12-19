@@ -49,6 +49,7 @@ class FakeLinq:
         self.subscriptions: list[dict[str, Any]] = []
         self.created_secret: str | None = "whsec_" + base64.b64encode(b"freshly-created-secret-32-bytes!").decode()
         self.list_result: LinqResult | None = None
+        self.lines: list[str] | None = [fake_phone(0)]  # what GET /v3/phone_numbers returns (None → Linq error)
         self._n = 0
 
     async def send_message(self, chat_id: str, body: dict[str, Any]) -> LinqResult:
@@ -69,6 +70,14 @@ class FakeLinq:
     async def get_chat(self, chat_id: str) -> LinqResult:
         self.calls.append(("get_chat", chat_id))
         return self.chats.get(chat_id, error_result(503, 3000, "unavailable"))
+
+    async def list_phone_numbers(self) -> LinqResult:
+        self.calls.append(("phone_numbers",))
+        if self.lines is None:
+            return error_result(503, 3000, "unavailable")
+        return LinqResult(ok=True, status=200, data={"phone_numbers": [
+            {"id": f"line-{i}", "phone_number": n, "line_type": "iMessage", "line_status": "ACTIVE"}
+            for i, n in enumerate(self.lines)]})
 
     async def list_webhook_subscriptions(self) -> LinqResult:
         self.calls.append(("list",))

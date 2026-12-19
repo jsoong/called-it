@@ -24,6 +24,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.channels import web
 from app.channels.linq import webhooks as linq_webhooks
 from app.data.http import make_client
 from app.db import lease_holder, session_scope, utcnow
@@ -251,7 +252,8 @@ async def admin_linq_ensure_webhook(request: Request) -> JSONResponse:
     """Create or verify the subscription for `{PUBLIC_BASE_URL}/webhooks/linq?version=2026-02-03` (SPEC §6.3),
     idempotently. 200 with `created` true/false (and `warning: missing_secret` when an existing subscription's secret
     is known to neither `LINQ_WEBHOOK_SECRET` nor `app_kv`) · 409 without `PUBLIC_BASE_URL` (https) or `LINQ_API_KEY`
-    · 502 when Linq refuses. Subscriptions with other URLs are never touched; the secret is never in the response."""
+    · 502 when Linq refuses. Subscriptions with other URLs are never touched; the secret is never in the response.
+    Also checks that `LINQ_PHONE_NUMBER` is our Linq line (`line_check`); if not, the public text panel is hidden."""
     settings = request.app.state.settings
     base = (settings.public_base_url or "").strip()
     if not base.startswith("https://"):
@@ -259,6 +261,11 @@ async def admin_linq_ensure_webhook(request: Request) -> JSONResponse:
     client = request.app.state.linq_client
     if client is None:
         raise HTTPException(status_code=409, detail="LINQ_API_KEY is not set")
-    status, body = await linq_webhooks.ensure_webhook(client, request.app.state.session_factory, settings,
-                                                      request.app.state.clock())
+    now = request.app.state.clock()
+    status, body = await linq_webhooks.ensure_webhook(client, request.app.state.session_factory, settings, now)
+    body["line_check"] = await linq_webhooks.check_line(client, request.app.state.session_factory, settings, now)
+    if body["line_check"] == "mismatch":
+        web.hide_text_panel(request.app)
+        body["line_warning"] = ("LINQ_PHONE_NUMBER is not the Linq line (GET /v3/phone_numbers); the play-by-text "
+                                "panel, sms: link and QR are hidden until it is set to the line's number.")
     return JSONResponse(body, status_code=status)

@@ -210,7 +210,7 @@ def test_ensure_webhook_creates_once_and_stores_the_secret_without_returning_it(
     again = client.post("/admin/linq/ensure-webhook", headers=AUTH).json()
     assert again["created"] is False and again["secret"] == "app_kv" and "warning" not in again
     assert [c[0] for c in fake.calls].count("create") == 1
-    assert all(c[0] in ("list", "create") for c in fake.calls)  # Linq's own subscription is never touched
+    assert all(c[0] in ("list", "create", "phone_numbers") for c in fake.calls)  # Linq's own one is never touched
     # The stored secret now verifies webhooks (alongside the env one).
     assert post_event(client, text_event("PLAY"), secret=fake.created_secret).status_code == 200
 
@@ -223,7 +223,8 @@ def test_existing_subscription_without_a_known_secret_warns(tmp_path, clean_env,
         body = client.post("/admin/linq/ensure-webhook", headers=AUTH).json()
     assert body["warning"] == "missing_secret" and body["created"] is False and body["secret"] is None
     assert body["missing_events"] == ["message.delivered", "message.failed"]
-    assert [c[0] for c in fake.calls] == ["list"]
+    assert [c[0] for c in fake.calls] == ["list"]  # LINQ_PHONE_NUMBER unset: no line check needed
+    assert body["line_check"] == "unset"
 
 
 def test_existing_subscription_with_the_env_secret_is_fine(client, fake) -> None:
@@ -249,3 +250,38 @@ def test_app_kv_secret_is_never_shown_on_public_or_admin_pages(client, fake) -> 
         assert fake.created_secret not in client.get(path, headers=AUTH).text
     with client.app.state.session_factory() as session:
         assert session.scalars(select(AppKV)).first() is not None
+
+
+# ================================================================================================ line check
+def test_a_text_number_that_is_not_our_line_is_hidden_and_stays_hidden_after_a_restart(tmp_path, clean_env,
+                                                                                      clock) -> None:
+    from tests.linq_fakes import fake_phone
+
+    personal = fake_phone(42)  # e.g. the phone that texted the line, put in the setting by mistake (T11 finding)
+    fake = FakeLinq()
+    with make_client(tmp_path, clock, fake, admin_token=ADMIN, linq_phone_number=personal) as client:
+        assert "Play by text" in client.get("/live").text and client.get("/qr.svg").status_code == 200
+        body = client.post("/admin/linq/ensure-webhook", headers=AUTH).json()
+        assert body["line_check"] == "mismatch" and "line_warning" in body
+        assert personal not in str(body)
+        page = client.get("/live").text
+        assert "Play by text" not in page and personal not in page and personal[2:] not in page
+        assert client.get("/qr.svg").status_code == 404
+        with client.app.state.session_factory() as session:
+            stored = session.get(AppKV, webhooks.KV_LINE_CHECK).value
+        assert stored["ok"] is False and personal not in str(stored) and len(stored["number_hash"]) == 64
+    with make_client(tmp_path, clock, FakeLinq(), admin_token=ADMIN, linq_phone_number=personal) as client:
+        assert "Play by text" not in client.get("/").text  # still hidden after a restart
+    with make_client(tmp_path, clock, FakeLinq(), admin_token=ADMIN, linq_phone_number=fake_phone(0)) as client:
+        assert "Play by text" in client.get("/").text  # fixed setting: shown again
+        assert client.post("/admin/linq/ensure-webhook", headers=AUTH).json()["line_check"] == "ok"
+
+
+def test_line_check_unknown_when_linq_does_not_answer_keeps_the_panel(tmp_path, clean_env, clock) -> None:
+    from tests.linq_fakes import fake_phone
+
+    fake = FakeLinq()
+    fake.lines = None
+    with make_client(tmp_path, clock, fake, admin_token=ADMIN, linq_phone_number=fake_phone(0)) as client:
+        assert client.post("/admin/linq/ensure-webhook", headers=AUTH).json()["line_check"] == "unknown"
+        assert "Play by text" in client.get("/live").text

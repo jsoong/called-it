@@ -87,6 +87,13 @@ def qr_svg(panel: TextPanel) -> bytes:
     return buffer.getvalue()
 
 
+def hide_text_panel(app: Any) -> None:
+    """Hide the play-by-text panel, the `sms:` link and `/qr.svg` (the configured number isn't our Linq line, so it
+    must never be shown publicly; T12 line check)."""
+    app.state.templates.env.globals["text_panel"] = None
+    app.state.qr_svg = None
+
+
 def make_templates(settings: Settings, version_info: dict[str, str]) -> Jinja2Templates:
     """Jinja environment with the site-wide values every page needs (nav, repo link, version, text panel)."""
     templates = Jinja2Templates(directory=TEMPLATES_DIR)

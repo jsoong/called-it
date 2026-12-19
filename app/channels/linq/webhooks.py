@@ -55,6 +55,7 @@ WEBHOOK_PATH = "/webhooks/linq"
 SUBSCRIBE_EVENTS = ("message.received", "message.failed", "message.delivered")
 SIGNATURE_TOLERANCE_S = 300  # Linq: reject timestamps more than 5 minutes old (Standard Webhooks: or ahead, D-030)
 KV_WEBHOOK = "linq_webhook"  # app_kv: {subscription_id, target_url, signing_secret, stored_at}
+KV_LINE_CHECK = "linq_line_check"  # app_kv: {ok, number_hash (salted), checked_at}
 STATUS_PENDING = "pending"
 
 _PHONE_SHAPED = re.compile(r"^\+?[\d\s().-]+$")  # a whole value that is a phone number (10-15 digits)
@@ -323,3 +324,64 @@ def pending_events(session: Session, limit: int = 100) -> list[WebhookEvent]:
     query = (select(WebhookEvent).where(WebhookEvent.status == STATUS_PENDING)
              .order_by(WebhookEvent.received_at, WebhookEvent.id).limit(limit))
     return list(session.scalars(query))
+
+
+# ================================================================================================== line check
+def _configured_number_hash(settings: Settings) -> str | None:
+    number = (settings.linq_phone_number or "").strip()
+    if not number:
+        return None
+    try:
+        return phone_hash_for(settings, number)
+    except ValueError:  # not a number, or no salt: nothing to remember
+        return None
+
+
+async def check_line(client: LinqClient, factory: sessionmaker[Session], settings: Settings, now: datetime) -> str:
+    """Is `LINQ_PHONE_NUMBER` (shown publicly with PLAY, the `sms:` link and the QR) really our Linq line?
+    `ok` / `mismatch` / `unknown` (Linq didn't answer) / `unset`. The verdict is stored in `app_kv` with a salted hash
+    of the configured number (never the number), so a restart keeps a wrong number hidden until it is changed."""
+    configured = (settings.linq_phone_number or "").strip()
+    if not configured:
+        return "unset"
+    try:
+        wanted = normalize_e164(configured)
+    except ValueError:
+        return "mismatch"
+    result = await client.list_phone_numbers()
+    lines = result.data.get("phone_numbers") if result.ok and isinstance(result.data, dict) else None
+    if not isinstance(lines, list):
+        return "unknown"
+    numbers = set()
+    for line in lines:
+        try:
+            numbers.add(normalize_e164(str(line.get("phone_number") or "")))
+        except (ValueError, AttributeError):
+            continue
+    ok = wanted in numbers
+    fingerprint = _configured_number_hash(settings)
+    if fingerprint is not None:
+        def store() -> None:
+            with session_scope(factory) as session:
+                value = {"ok": ok, "number_hash": fingerprint, "checked_at": iso_utc(now)}
+                row = session.get(AppKV, KV_LINE_CHECK)
+                if row is None:
+                    session.add(AppKV(key=KV_LINE_CHECK, value=value, updated_at=as_utc(now)))
+                else:
+                    row.value, row.updated_at = value, as_utc(now)
+
+        await asyncio.to_thread(store)
+    if not ok:
+        log.error("LINQ_PHONE_NUMBER is not the Linq line: the play-by-text panel, sms: link and QR are hidden")
+    return "ok" if ok else "mismatch"
+
+
+def line_check_failed(factory: sessionmaker[Session], settings: Settings) -> bool:
+    """True when the last line check found that the *currently configured* number is not our Linq line."""
+    fingerprint = _configured_number_hash(settings)
+    if fingerprint is None:
+        return False
+    with session_scope(factory) as session:
+        row = session.get(AppKV, KV_LINE_CHECK)
+        value = row.value if row is not None and isinstance(row.value, dict) else {}
+    return value.get("ok") is False and value.get("number_hash") == fingerprint

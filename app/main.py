@@ -78,6 +78,8 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Migrations + schema-drift check. Raising here refuses to boot, so Railway keeps the old container serving.
         app.state.schema_version = init_db(engine)
+        if linq_webhooks.line_check_failed(session_factory, settings):  # a number that isn't our line stays hidden
+            web.hide_text_panel(app)
         service: SchedulerService | None = None
         if settings.scheduler_enabled:
             service = SchedulerService(JobContext(engine, session_factory, settings, lease, clock=clock,
