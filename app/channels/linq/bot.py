@@ -41,7 +41,7 @@ from app.channels.linq import messages as copy
 from app.channels.linq.client import LinqClient, LinqResult
 from app.channels.linq.webhooks import WEBHOOK_VERSION, scrub_text
 from app.config import Settings
-from app.core.parser import parse_probability
+from app.core.parser import REASON_AMBIGUOUS, REASON_OUT_OF_RANGE, Parsed, parse_probability
 from app.db import session_scope, utcnow
 from app.models import AppKV, Feedback, Forecast, MessageLog, Player, Question, WebhookEvent
 from app.services import leaderboard, notify, play, players
@@ -110,6 +110,12 @@ def command_of(text: str) -> Command:
     word = match.group(0).upper() if match else ""
     rest = trimmed[match.end():].strip() if match else trimmed
     return Command(word=word, rest=rest, whole=trimmed.upper().rstrip(".!"))
+
+
+def tries_an_answer(parsed: Parsed) -> bool:
+    """True when a text reads as an attempt to give a chance: a usable number, several numbers, or one out of range.
+    Chatter ("thanks", "ok", a bare yes/no) is not, so it never earns a "your first answer stands" note."""
+    return parsed.ok or parsed.reason in (REASON_AMBIGUOUS, REASON_OUT_OF_RANGE)
 
 
 def reply_key(message_id: str, n: int) -> str:
@@ -496,10 +502,15 @@ class LinqBot:
             step = play.next_step(session, player, now)
             return Plan(player.id, [copy.next_message(step, now, self.quiet, copy.KIND_QUESTION)],
                         inbound_kind="answer")
+        parsed = parse_probability(inbound.text)
         existing = play.forecast_for(session, player.id, question.id)
         if existing is not None:
+            if not tries_an_answer(parsed):  # "thanks", "hi" after the last lock: just where the round stands
+                step = play.next_step(session, player, now)
+                kind = copy.KIND_QUESTION if step.prompt is not None else copy.KIND_NEXT
+                return Plan(player.id, [copy.next_message(step, now, self.quiet, kind)], inbound_kind="answer",
+                            question_id=question.id)
             return self._stands(session, player, existing, now, question.id)
-        parsed = parse_probability(inbound.text)
         if parsed.value is None:
             if self._asked_before(session, player.id, question.id, inbound.message_id):
                 return Plan(player.id, inbound_kind="answer", question_id=question.id)  # asked once: stay quiet

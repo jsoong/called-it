@@ -95,6 +95,13 @@ def target_day_label(day: date, now: datetime, tz: str) -> str:
     return plain
 
 
+def waiting_label(cities: tuple[str, ...] | list[str]) -> str:
+    """Which cities have no open question yet, as the start of a sentence: `"Chicago's question isn't open yet"`,
+    `"New York's and Chicago's questions aren't open yet"`."""
+    names = " and ".join(f"{city}'s" for city in cities)
+    return f"{names} question isn't open yet" if len(cities) == 1 else f"{names} questions aren't open yet"
+
+
 def game_number(number: str | None) -> str | None:
     """The game's text number (`LINQ_PHONE_NUMBER`) as E.164, or `None` when unset or not a phone number (the
     play-by-text panel then stays hidden)."""

@@ -14,7 +14,9 @@ Web and SMS call these functions and only render the dataclasses they return; th
   crowd come out of this function only, and only once the player locked the question or it settled.
 - `reveal(session, forecast)`: You / Baseline / Raw sims / AI / Crowd / facts, all from storage at `lock_ts`, plus
   the prompt-time NBM value when the NBM moved ≥ 1 °F between prompt and lock.
-- `next_step(session, player, now)`: the next question, or "round complete" with when results arrive, or paused.
+- `next_step(session, player, now)`: the next question, or "round complete" with when results arrive (and which
+  cities have no open question right now, so a player isn't told the round is done while Chicago waits for data), or
+  paused.
 
 No LLM anywhere on these paths (I3; `scripts/check_invariants.py` checks the imports).
 """
@@ -187,6 +189,7 @@ class NextStep:
     prompt: Prompt | None
     paused: bool  # no live question is open at all (OPS-4 paused notice)
     results_eta_utc: datetime | None = None  # earliest expected result among the player's unsettled locks
+    waiting_cities: tuple[str, ...] = ()  # round complete only: daily-slate cities with no open question right now
 
     @property
     def round_complete(self) -> bool:
@@ -473,5 +476,15 @@ def next_step(session: Session, player: Player | None, now: datetime) -> NextSte
         shown = prompt(session, question, player, now)
         if shown is not None:
             return NextStep(prompt=shown, paused=False)
-    paused = not slate.open_questions(session, now)
-    return NextStep(prompt=None, paused=paused, results_eta_utc=results_eta(session, player) if player else None)
+    open_now = slate.open_questions(session, now)
+    if not open_now:
+        return NextStep(prompt=None, paused=True, results_eta_utc=results_eta(session, player) if player else None)
+    return NextStep(prompt=None, paused=False, results_eta_utc=results_eta(session, player) if player else None,
+                    waiting_cities=waiting_cities(open_now))
+
+
+def waiting_cities(open_now: Sequence[Question]) -> tuple[str, ...]:
+    """Cities of the daily slate (D1 New York, D2 Chicago) with no open question in `open_now`: paused while their
+    forecast data is stale, or between a noon close and the next `roll_slate` pass. In slate order."""
+    open_codes = {question.code for question in open_now}
+    return tuple(get_station(station).city for code, station in slate.DAILY_SLATE if code not in open_codes)
