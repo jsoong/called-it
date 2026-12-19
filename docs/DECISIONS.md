@@ -748,3 +748,31 @@ text number off public pages.
 **Consequence:** T17 adds the contact card and confetti on top of `LinqClient`/`LinqNotifier` (keys `card-{player}`
 and `settle-…` already fit). T18 builds the feed from `message_log` (kinds, statuses, latencies; no bodies). The
 brief's `/api/*` routes stay in BACKLOG for T18.
+
+## D-033 v2 fixes without peer notes: chatter after the last lock, and naming a city that isn't open (T14)
+**Context:** T14 ships one fix per peer note, but `feedback/peer-notes.md` didn't exist by the deadline and no R1
+review (T13) is in the tree, so the card's fallback applies: the two most valuable fixes from own testing of the live
+round and the text bot, cited `source: "own test"`. A scripted walk on the test fakes (PLAY → answers → chatter →
+keywords, then `/live`) showed two problems. (1) After a player's last lock, *any* non-keyword text ("thanks!",
+"hi") got "Your first answer stands: you 40%." (D-031 sends that note whenever the active question is already
+locked, before parsing). (2) With one city paused (stale data) or between its noon close and the next `roll_slate`,
+calling the other city ended on "Round done" / "You've called every open question" with no word about the missing
+city, so a player had no reason to come back for it. (D-032 is taken by the T08 branch that hasn't merged yet.)
+**Decision:**
+- **Chatter vs a changed answer:** when the active question is already locked, the text is parsed first.
+  `bot.tries_an_answer` = a usable number, several numbers (`ambiguous`) or one out of range; only those get "Your
+  first answer stands" + the next step. Anything else (no number, bare yes/no, empty) gets just the next step (the
+  next question or the round-done line), one message, no typing or tapback. It still answers every such text
+  (inbound-first; one message per inbound), rather than going quiet like ASK_NUMBER: a "thanks" after the round is
+  a fair moment to say when results come.
+- **Waiting cities:** `play.NextStep.waiting_cities` (round complete only) lists the daily-slate cities (`D1` New
+  York, `D2` Chicago, from `slate.DAILY_SLATE`) with no open, pre-deadline, non-shadow question at `now`. It is
+  derived from the open questions, so no job run or stored pause reason is needed, and it covers both "paused for
+  data" and "between the noon close and the next roll". When nothing is open at all the step stays `paused` (the
+  OPS-4 notice) with no list. Copy (`formatting.waiting_label`): "Chicago's question isn't open yet: we open a
+  question only once fresh forecast data is in." + "Text PLAY later." (text, a line appended to SPEC §6.2's NEXT
+  round-done line, which keeps its wording) or "Check back later." (web, under the round-done paragraph). NEXT stays
+  ≤ 4 lines and, with a lead line, ≤ 6.
+**Consequence:** H1 (T15) isn't in `DAILY_SLATE`, so a missing H1 slot is never listed; if T15 wants "the 3 PM
+question opens at 1 PM" it can add its own line. When peer notes arrive, a later card (or a re-run of T14) adds their
+fixes to the v2/v3 changelog with `source: "peer note PN-n"`.
