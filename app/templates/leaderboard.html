@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard{% endblock %}
+{% block content %}
+{% set kind_labels = {"baseline": "the zero line", "raw": "unadjusted ensemble", "model": "open-weight AI", "crowd": "players' average"} %}
+{% set c = board.counts %}{% set j = board.joined %}
+<h1>Leaderboard</h1>
+<p class="lede">Players, the NBM-centered baseline, the raw physics simulations, open-weight AI and the crowd, ranked together by average edge over the baseline on settled questions. Positive edge means a lower (better) Brier score than the baseline.</p>
+
+<section class="card" aria-labelledby="counted-title">
+  <h2 id="counted-title" style="margin-top:0">Who is counted</h2>
+  <ul class="counter-list">
+    <li><strong>{{ c.outside_players }}</strong> outside {{ "player" if c.outside_players == 1 else "players" }} with a settled call ({{ c.outside_forecasts }} settled {{ "call" if c.outside_forecasts == 1 else "calls" }})</li>
+    <li><strong>{{ c.tester_players }}</strong> {{ "tester" if c.tester_players == 1 else "testers" }} excluded ({{ c.tester_forecasts }} settled {{ "call" if c.tester_forecasts == 1 else "calls" }})</li>
+    <li><strong>{{ c.settled_questions }}</strong> settled live {{ "question" if c.settled_questions == 1 else "questions" }}</li>
+  </ul>
+  <p class="small">Players so far: {{ j.outside }} outside ({{ j.outside_web }} on the web, {{ j.outside_text }} by text), plus {{ j.testers }} {{ "tester" if j.testers == 1 else "testers" }} excluded. Testers are the people who built, reviewed or judge the game; they never count in an outside total.</p>
+  <p class="small">Showing:
+    {% if board.cohort == "testers" %}<a href="/leaderboard">outside players</a> · <strong>testers</strong>{% else %}<strong>outside players</strong> · <a href="/leaderboard?cohort=testers">testers</a>{% endif %}
+  </p>
+</section>
+
+{% if board.rows %}
+<div class="table-scroll">
+  <table class="replay-table board-table">
+    <caption class="muted small" style="text-align:left">{% if board.cohort == "testers" %}Testers{% else %}Outside players{% endif %} and the forecasters to beat, by mean edge vs the baseline (ties: more settled calls first).</caption>
+    <thead>
+      <tr><th scope="col">#</th><th scope="col">Forecaster</th><th scope="col">Mean edge</th><th scope="col">Mean Brier</th><th scope="col">Settled</th></tr>
+    </thead>
+    <tbody>
+      {% for r in board.rows %}
+      <tr class="{% if r.kind != 'player' %}row-ref{% endif %}{% if r.kind == 'baseline' %} row-baseline{% endif %}">
+        <td>{{ r.rank }}</td>
+        <th scope="row">{{ r.label }}{% if r.kind != "player" %} <span class="badge badge-ref">{{ kind_labels.get(r.kind, r.kind) }}</span>{% endif %}{% if r.kind == "model" %} <span class="muted small">release date and cost per call: coming</span>{% endif %}{% if r.provisional %} <span class="badge badge-provisional">Provisional</span>{% endif %}</th>
+        <td>{{ r.mean_edge|signed }}</td>
+        <td>{{ r.mean_brier|brier }}</td>
+        <td>{{ r.n }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if not board.rows|selectattr("kind", "equalto", "player")|list %}
+<p class="muted">No {{ "tester" if board.cohort == "testers" else "outside player" }} has a settled call yet. Make yours on the <a href="/live">live round</a>; your row appears here once a question you called settles.</p>
+{% endif %}
+{% else %}
+<section class="card" role="status">
+  <h2 style="margin-top:0">Nothing has settled yet</h2>
+  <p>Daily highs settle from the official NWS climate report, around 1 to 2 AM ET the next day; the NYC fixed-hour question settles from the routine hourly report soon after its hour. Make your calls on the <a href="/live">live round</a> (or by text) and your row appears here, next to the baseline, the simulations, the AI and the crowd.</p>
+</section>
+{% endif %}
+
+<section class="card" aria-labelledby="ai-title">
+  <h2 id="ai-title" style="margin-top:0">Open-weight AI</h2>
+  {% if board.waiting_models %}
+  <p>{{ board.waiting_models|join(", ") }}: coming. Each model joins the board once one of its picks settles; its public release date and cost per call will sit beside its name, taken from the call log and the official model card.</p>
+  {% else %}
+  <p class="small">Each model's pick is the last one it made before the question locked.</p>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="how-title">
+  <h2 id="how-title" style="margin-top:0">How the board works</h2>
+  <ul>
+    <li>Every settled call gets a Brier score: (your chance − what happened)², where what happened is 1 or 0. Lower is better.</li>
+    <li>Edge = the baseline's Brier score minus yours. The baseline's own edge is 0.000 by definition; positive means you beat it.</li>
+    <li>Anyone with fewer than 10 settled calls is marked Provisional.</li>
+    <li>The baseline, simulations, AI and crowd rows use the numbers stored at each question's lock time. The crowd row averages outside players' calls on questions with at least 3 of them (testers never count). It covers every call on the question, so it can differ from the crowd number in your reveal, which counted only calls locked before yours.</li>
+    <li>Only official NWS readings settle a question. The tester-only check question never appears here.</li>
+  </ul>
+</section>
+{% endblock %}

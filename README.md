@@ -41,6 +41,17 @@ at night). Typing, tapbacks and effects show on iMessage (blue bubbles) only; on
 without them (SMS skips the tapback, which would arrive as an extra text). Group chats get one polite "text us
 1-on-1" reply and nothing else, so forecasts stay blind. `/proof` lists these features with live counts.
 
+**Leaderboard** (`/leaderboard`, T18): players, the NBM-centered baseline (the 0.000 line), the raw 82 sims, each
+open-weight AI and the crowd (questions with 3+ outside calls) ranked together by mean edge over the baseline, mean
+Brier in column 2, Provisional under 10 settled calls. Counters above it say who is counted: outside players and
+their settled calls, testers excluded (with their own view at `/leaderboard?cohort=testers`), settled questions,
+and how many people have played on the web and by text. **Proof feed** (`/proof`, T18): the last 10 text round
+trips, anonymized (time, iMessage/SMS/RCS, what happened, question code, typing and tapback, reply time, whether the
+question has settled), with no phone numbers, chat ids, names, message text or probabilities; the same data as JSON
+at `/api/turns`. **Share block** (T18): after the replay summary and when a live round is done, a one-tap Copy (and
+Share on phones) with a short text and the link; no personal data, and after a live round no numbers at all, since
+the reader can still play those questions.
+
 ## How it works (live rounds)
 
 1. See a question: will the official high at a US weather station (New York Central Park `KNYC`, Chicago Midway
@@ -112,8 +123,10 @@ never counted in outside totals). Settlement texts that come due between 23:00 a
 ## What's real, precomputed or mocked
 
 - **Today:** the Blind Replay is playable at `/` and the live round at `/live` (scorecards on `/me`) and by text
-  through Linq (T12; real iMessage/SMS replies once the webhook is subscribed). `/leaderboard` says what it will
-  show; `/proof` lists the texting features with live counts (the anonymized feed comes with T18). The replay data is built and hand-checked
+  through Linq (T12; real iMessage/SMS replies once the webhook is subscribed). `/leaderboard` ranks settled live
+  calls (T18); `/proof` lists the texting features with live counts and the anonymized text feed (T18; also
+  `/api/turns`, and `/api/health` = `/healthz`). The open-weight AI section of `/proof` and the model rows on the
+  board say "coming" until the Nebius models run (T08): no model number is shown before real calls are logged. The replay data is built and hand-checked
   (`data/replay/blind_replay_v1.json`, `docs/replay_v1_handcheck.md`) and loaded as is: the page never recomputes the
   baseline or the outcome, and if the file fails validation the replay shows a paused notice instead of numbers.
 - **Real (as features ship):** official NWS readings settle every live question; forecasts are stored as shown.
@@ -264,8 +277,10 @@ time-machine.
 
 ## Known limits
 
-- Work in progress: `/leaderboard` is a placeholder and `/proof` shows only the texting features until T18
-  (settlement, scores and the leaderboard data exist server side since T09; `/me` already shows each player's rank).
+- Work in progress: the Nebius models (T08) aren't running yet, so `/proof` lists the configured models as "coming"
+  with no call counts, response times, release dates or prices, and no AI row appears on `/leaderboard`.
+- The leaderboard's position mixes people with the baseline, sims, AI and crowd; the rank in the SMS `SCORE` and
+  results texts counts players only ("Rank 2 of 5").
 - Web identity is one cookie per browser: clearing cookies or switching devices starts a new player (no login, by
   design). The play-by-text panel appears as soon as `LINQ_PHONE_NUMBER` is set (and hides itself if the Linq line
   check says it isn't the line).

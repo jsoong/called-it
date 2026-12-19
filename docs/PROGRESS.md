@@ -527,3 +527,38 @@ One entry per task, newest last (format: SPEC §11).
   `facts_for` already reads the snapshot's observation, so no code change is needed there); a 5-min observation
   refresh; a void text; an outage cap/admin void for H1; the stored observation on `/status`. Nothing live was called
   (respx fakes only).
+
+## T18 Leaderboard, /proof feed, share block — 2026-12-19 18:56 ET
+- Inputs: **T08 (Nebius) had not merged** (its branch is blocked), so the card's fallback applies: `/proof` lists the
+  configured models as "coming" and `/leaderboard` names models without a scored pick as "coming", with no call
+  counts, response times, release dates or prices (MOD-6 waits for T08's catalog). No numbers were invented.
+- Built: `/leaderboard` (WEB-6, `leaderboard.board_page`): players and Baseline / Raw 82 sims / each model / Crowd
+  ranked together in one aggregation (mean edge, ties → more settled, shared ranks), mean Brier column, Provisional
+  badges, forecaster badges, counters (outside players and settled calls, testers excluded, settled questions, people
+  who played on the web / by text), `?cohort=testers`, empty and "no outside player yet" states, a "how the board
+  works" card (incl. why its crowd differs from the reveal's). `/proof` anonymized text feed (WEB-7,
+  `proof.text_feed`): last 10 round trips with time, iMessage/SMS/RCS (from the stored payload), what happened,
+  question code, typing ✓, tapback ✓ / "not on SMS", reply time (= reveal latency for a lock), question state; no
+  phone numbers, chat ids, names, text or probabilities (also after settlement); shadow questions and unanswered
+  texts left out; unique-sender counts with testers apart. `/api/turns` (same feed as JSON) and `/api/health` (alias
+  of `/healthz`) from the Linq brief. Share block (WEB-8, `channels/share.py`, `partials/share_block.html`,
+  `static/share.js`) after the replay summary and on live "Round done": read-only text box, Copy (clipboard API +
+  `execCommand` fallback), Share on phones; replay text gives the result, live text no numbers at all; link from
+  `PUBLIC_BASE_URL` (`/live?ref=share`). `/about` links the leaderboard and proof; stale "Live round (opens in v2)"
+  button fixed.
+- Decisions: D-035 (one combined board vs the player-only SMS rank, joined counts as one total per cohort, what a
+  round trip is, no probabilities in the feed even after settlement, `/api/*` routes, share placement and copy, MOD-6
+  fallback, merge notes for T08: identical `latency_label`, Nebius card in its own partial).
+- Verified: `pytest -m "not live"` 1506 passed (34 new: `test_leaderboard_page.py` 8, `test_proof_feed.py` 13,
+  `test_share_block.py` 11, `test_board_proof_blind.py` 2; baseline 1472); `ruff check .` clean;
+  `scripts/check_invariants.py` OK. Card items: blind scan of `/proof`, `/api/turns`, `/leaderboard` (both cohorts,
+  page + htmx, no cookie / viewer / locker / tester) with open questions, model picks, a crowd, web and text locks and
+  feed rows about the open questions present → no hidden number in any format, no locked answer, nothing phone-shaped,
+  while the settled question's rows do show; an injected open baseline is caught. Counters checked against
+  independent SQL. Feed through the real bot with the fake Linq client (nothing sent). Rendered pages read by hand
+  (badge wording changed after reading). Mutation check: 6 deliberate bugs (no "sent" filter, tapback on non-locks,
+  shadow rows kept, separate player/forecaster rankings, testers counted outside, share block mid-round) all failed
+  the new tests; files restored byte for byte.
+- Not done / follow-ups (BACKLOG): release date + cost per call once T08 merges; the Linq brief's `POST /api/brain`
+  browser tester, START button and web page-visit counter; feed worker-lag/delivery columns; own-row highlight.
+  Jason: nothing required for this card.

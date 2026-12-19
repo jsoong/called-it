@@ -20,4 +20,5 @@
   {% endif %}
   <p>Your scorecard appears on <a href="/me">My calls</a>. This browser remembers you for 30 days; no login.</p>
 </section>
+{% if step.next.round_complete %}{% set share = live_share(share_base(request)) %}{% include "partials/share_block.html" %}{% endif %}
 {% endif %}

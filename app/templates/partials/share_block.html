@@ -1,0 +1,13 @@
+{# 1-tap copy/share (WEB-8): `share` is a channels.share.ShareBlock. No personal data, no call to vote. Without
+   JavaScript the text box still works: select the text and copy it. share.js adds Copy and, where the browser
+   has a share sheet (phones), Share. #}
+<section class="card share-block" aria-labelledby="share-title" data-share>
+  <h3 id="share-title">{{ share.title }}</h3>
+  <label class="share-label" for="share-text">Copy this, or share it straight to a chat:</label>
+  <textarea id="share-text" class="share-text" rows="3" readonly data-share-text>{{ share.text }}</textarea>
+  <div class="actions">
+    <button type="button" class="button" data-share-copy>Copy</button>
+    <button type="button" class="button button-secondary" data-share-native hidden>Share</button>
+  </div>
+  <p class="share-status small muted" role="status" aria-live="polite" data-share-status></p>
+</section>

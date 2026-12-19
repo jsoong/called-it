@@ -1,0 +1,10 @@
+{# Nebius models on /proof (MOD-5, MOD-6). T08 isn't in yet, so this shows the configured names as "coming" and no
+   numbers at all (T18 fallback: never fake a count, a latency, a release date or a price). #}
+{% if models %}
+<ul>
+  {% for model_id, name in models %}
+  <li><strong>{{ name }}</strong> <code class="small">{{ model_id }}</code>: coming <span class="muted small">(release date and cost per call appear here with its first logged calls)</span></li>
+  {% endfor %}
+</ul>
+{% endif %}
+<p class="muted">Coming: the background job that asks the models starts once Nebius access is live. Until then this section shows no numbers. Then call counts, response times, each model's public release date and cost per call, and one real request and response appear here from the call log, never typed in by hand.</p>

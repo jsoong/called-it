@@ -10,6 +10,8 @@
   "no forecast" pick isn't scored), **Crowd** (mean `p` of the outside players' forecasts, questions with n ≥ 3).
 - **Shadow questions (S0) and `admin_shadow` forecasts appear nowhere here** (I15): only settled, non-shadow
   questions and `origin=player` forecasts count. Their scores still exist (`/admin/shadow` shows them).
+- `board_page(...)` (T18, WEB-6): players and the non-human rows ranked together for `/leaderboard`, the cohort
+  counters and the configured models still waiting for a scored pick.
 - `scorecard(...)`: one settled forecast as a channel-agnostic `Scorecard` (web `/me`, the SMS settlement text).
 
 Numbers come from stored scores, snapshots and settlements only (NFR-7). Channels render; they never recompute.
@@ -20,7 +22,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.scoring import ScoreEntry, aggregate_leaderboard, brier, edge
@@ -219,6 +221,101 @@ def leaderboard(session: Session, models: ModelNames = (), cohort: str = COHORT_
     """The full board for one cohort: ranked players, ranked non-human rows, and the cohort counts."""
     return Leaderboard(cohort=cohort, players=player_rows(session, cohort),
                        references=reference_rows(session, models), counts=cohort_counts(session))
+
+
+# ================================================================================================ public board
+KIND_PLAYER = "player"
+PLAYER_KEY_PREFIX = "player:"
+
+
+@dataclass(frozen=True)
+class BoardRow:
+    """One line of the public board (WEB-6): a player or a non-human forecaster, ranked together."""
+
+    rank: int
+    key: str  # player:<id> | baseline | raw | crowd | model:<id>
+    label: str
+    kind: str  # player | baseline | raw | model | crowd
+    n: int
+    mean_edge: float
+    mean_brier: float
+    provisional: bool
+
+
+@dataclass(frozen=True)
+class JoinedCounts:
+    """People with at least one locked live call, by cohort and channel (all questions, any status; one total per
+    cohort, never per question, so no open question's crowd size can be read off it)."""
+
+    outside_web: int
+    outside_text: int
+    testers: int
+
+    @property
+    def outside(self) -> int:
+        """Outside players on either channel."""
+        return self.outside_web + self.outside_text
+
+
+@dataclass(frozen=True)
+class BoardPage:
+    """Everything `/leaderboard` shows for one cohort."""
+
+    cohort: str
+    rows: tuple[BoardRow, ...]
+    counts: CohortCounts
+    joined: JoinedCounts
+    waiting_models: tuple[str, ...]  # configured models with no scored pick yet (shown as "coming")
+
+
+def _kind_of(key: str) -> str:
+    if key.startswith(PLAYER_KEY_PREFIX):
+        return KIND_PLAYER
+    if key.startswith(REF_MODEL_PREFIX):
+        return "model"
+    return key
+
+
+def board_rows(session: Session, models: ModelNames = (), cohort: str = COHORT_OUTSIDE) -> tuple[BoardRow, ...]:
+    """Players of one cohort and the non-human rows (Baseline, Raw sims, each model, Crowd) ranked together by mean
+    edge, ties → more settled (WEB-6, SCORE-2); one aggregation, so a model and a player sort by the same rule."""
+    if cohort not in (COHORT_OUTSIDE, COHORT_TESTERS):
+        raise ValueError(f"unknown cohort {cohort!r}")
+    pairs = _player_scores(session, testers=(cohort == COHORT_TESTERS))
+    labels = {f"{PLAYER_KEY_PREFIX}{player.id}": (player.nickname or f"Player {player.id}") for player, _ in pairs}
+    entries = [ScoreEntry(f"{PLAYER_KEY_PREFIX}{player.id}", score.brier, score.edge) for player, score in pairs]
+    references, reference_labels = reference_entries(session, models)
+    labels.update(reference_labels)
+    return tuple(BoardRow(rank=row.rank, key=row.participant, label=labels.get(row.participant, row.participant),
+                          kind=_kind_of(row.participant), n=row.n, mean_edge=row.mean_edge,
+                          mean_brier=row.mean_brier, provisional=row.provisional)
+                 for row in aggregate_leaderboard([*entries, *references]))
+
+
+def joined_counts(session: Session) -> JoinedCounts:
+    """Distinct players with ≥ 1 `origin=player` forecast on a live (non-shadow) question, per cohort and channel."""
+    query = (select(Player.channel, Player.is_tester, func.count(func.distinct(Player.id)))
+             .join(Forecast, Forecast.player_id == Player.id).join(Question, Question.id == Forecast.question_id)
+             .where(Question.is_shadow.is_(False), Forecast.origin == play.ORIGIN_PLAYER)
+             .group_by(Player.channel, Player.is_tester))
+    web = text = testers = 0
+    for channel, is_tester, n in session.execute(query):
+        if is_tester:
+            testers += int(n)
+        elif channel == "sms":
+            text += int(n)
+        else:
+            web += int(n)
+    return JoinedCounts(outside_web=web, outside_text=text, testers=testers)
+
+
+def board_page(session: Session, models: ModelNames = (), cohort: str = COHORT_OUTSIDE) -> BoardPage:
+    """The public board for one cohort, its counters, and which configured models have no scored pick yet."""
+    rows = board_rows(session, models, cohort)
+    scored = {row.key for row in rows if row.kind == "model"}
+    waiting = tuple(name for model_id, name in models if REF_MODEL_PREFIX + model_id not in scored)
+    return BoardPage(cohort=cohort, rows=rows, counts=cohort_counts(session), joined=joined_counts(session),
+                     waiting_models=waiting)
 
 
 def player_standing(session: Session, player: Player) -> tuple[PlayerRow | None, int]:

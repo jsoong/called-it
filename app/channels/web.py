@@ -3,7 +3,10 @@
 `/` is the Blind Replay (T04, `app/services/replay.py`); `/live` + `POST /live/answer` are the web live round and
 `/me` + `POST /me/nickname` the returning visitor's calls (T10, WEB-3) on top of `services/play.py`,
 `services/history.py` and `services/players.py` (cookie identity); `/qr.svg` and the play-by-text panel are WEB-4;
-`/about`, `/changelog` and `/benchmark` (T20, behind the BENCH-5 gate in `services/benchmark.py`) are real pages. `/leaderboard` and `/proof` (T18) are still intentional placeholders.
+`/about`, `/changelog` and `/benchmark` (T20, behind the BENCH-5 gate in `services/benchmark.py`) are real pages.
+T18: `/leaderboard` (WEB-6, `services/leaderboard.board_page`), the anonymized text feed on `/proof` and at
+`/api/turns` (WEB-7, `services/proof.text_feed`), and the share block after a replay and a live round (WEB-8,
+`channels/share.py`).
 """
 
 from __future__ import annotations
@@ -18,20 +21,20 @@ from typing import Any
 
 import segno
 from fastapi import APIRouter, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.changelog import load_changelog
-from app.channels import formatting
+from app.channels import formatting, share
 from app.config import Settings
 from app.core.nickname import MESSAGES as NICKNAME_MESSAGES
 from app.core.nickname import clean_nickname
 from app.core.parser import parse_probability
 from app.db import session_scope
 from app.models import Forecast, Player, Question
-from app.services import benchmark, history, play, players, proof, replay
+from app.services import benchmark, history, leaderboard as boards, play, players, proof, replay
 from app.stations import get_station
 from app.timeutil import as_utc
 
@@ -94,6 +97,15 @@ def hide_text_panel(app: Any) -> None:
     app.state.qr_svg = None
 
 
+def share_base_for(settings: Settings) -> Callable[[Request], str]:
+    """The site's public address for share links: `PUBLIC_BASE_URL`, else the address this request came in on."""
+
+    def share_base(request: Request) -> str:
+        return (settings.public_base_url or "").strip() or str(request.base_url)
+
+    return share_base
+
+
 def make_templates(settings: Settings, version_info: dict[str, str]) -> Jinja2Templates:
     """Jinja environment with the site-wide values every page needs (nav, repo link, version, text panel)."""
     templates = Jinja2Templates(directory=TEMPLATES_DIR)
@@ -105,6 +117,9 @@ def make_templates(settings: Settings, version_info: dict[str, str]) -> Jinja2Te
         quick_picks=replay.QUICK_PICKS,
         text_panel=text_panel_for(settings),
         site_tz=SITE_TZ,
+        share_base=share_base_for(settings),  # share block (WEB-8, T18)
+        replay_share=share.replay_share,
+        live_share=share.live_share,
     )
     templates.env.filters.update(
         pct=formatting.percent,
@@ -118,6 +133,7 @@ def make_templates(settings: Settings, version_info: dict[str, str]) -> Jinja2Te
         when=formatting.when_label,
         targetday=formatting.target_day_label,
         ago=formatting.ago_label,
+        latency=formatting.latency_label,
         waiting=formatting.waiting_label,
     )
     return templates
@@ -383,28 +399,36 @@ def qr_code(request: Request) -> Response:
 
 
 @router.get("/leaderboard", response_class=HTMLResponse)
-def leaderboard(request: Request) -> HTMLResponse:
-    """Leaderboard placeholder until T18."""
-    return render(
-        request,
-        "coming_soon.html",
-        title="Leaderboard",
-        lede="Who beat the weather models? Ranked by average edge over the baseline once forecasts settle.",
-        when="Appears after the first live questions settle.",
-        points=[
-            "Every settled forecast gets a Brier score (lower is better).",
-            "Edge = the baseline's Brier score minus yours. Positive means you beat it.",
-            "Players with fewer than 10 settled forecasts are marked Provisional.",
-        ],
-    )
+def leaderboard(request: Request, cohort: str = boards.COHORT_OUTSIDE) -> HTMLResponse:
+    """Leaderboard (WEB-6): players and the Baseline / Raw sims / AI / Crowd rows ranked together by mean edge, with
+    Provisional badges and the cohort counters. `?cohort=testers` shows the testers, who never count as outside."""
+    chosen = cohort if cohort in (boards.COHORT_OUTSIDE, boards.COHORT_TESTERS) else boards.COHORT_OUTSIDE
+    with session_scope(request.app.state.session_factory) as session:
+        page = boards.board_page(session, _models(request), chosen)
+    return render(request, "leaderboard.html", board=page)
+
+
+def _text_feed(request: Request) -> proof.TextFeed:
+    settings: Settings = request.app.state.settings
+    with session_scope(request.app.state.session_factory) as session:
+        return proof.text_feed(session, settings.public_player_cap)
 
 
 @router.get("/proof", response_class=HTMLResponse)
 def proof_page(request: Request) -> HTMLResponse:
-    """Proof page: the Linq craft list with live counts (T12); the anonymized feed and Nebius calls come with T18."""
+    """Proof page: the Linq craft list with live counts (T12), the anonymized live text feed (T18, WEB-7) and the
+    Nebius models (coming with T08; no numbers until real calls are logged)."""
     with session_scope(request.app.state.session_factory) as session:
         craft = proof.linq_craft(session)
-    return render(request, "proof.html", craft=craft)
+    return render(request, "proof.html", craft=craft, feed=_text_feed(request), models=_models(request),
+                  now=received_at(request))
+
+
+@router.get("/api/turns")
+def api_turns(request: Request) -> JSONResponse:
+    """The anonymized text feed as JSON (the Linq brief's redacted recent turns): no phone numbers, chat ids, names,
+    message text or probabilities."""
+    return JSONResponse(proof.feed_json(_text_feed(request)))
 
 
 @router.get("/about", response_class=HTMLResponse)

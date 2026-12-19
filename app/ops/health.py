@@ -1,4 +1,5 @@
-"""`/healthz` (internal DB only, never external APIs) and `/version` (what is deployed) — SPEC §2, §8.6."""
+"""`/healthz` (alias `/api/health`; internal DB only, never external APIs) and `/version` (what is deployed) —
+SPEC §2, §8.6."""
 
 from __future__ import annotations
 
@@ -11,8 +12,10 @@ router = APIRouter()
 
 
 @router.get("/healthz")
+@router.get("/api/health")
 def healthz(request: Request) -> JSONResponse:
-    """200 when the database answers `SELECT 1`, else 503. Railway's health check uses this."""
+    """200 when the database answers `SELECT 1`, else 503. Railway's health check uses this; `/api/health` is the
+    same check under the path the Linq challenge brief asks for (T18)."""
     try:
         ok = ping(request.app.state.engine)
     except Exception as exc:  # any driver/connection error means "not healthy"
