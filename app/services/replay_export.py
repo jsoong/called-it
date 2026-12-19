@@ -106,12 +106,13 @@ def export_replay(session: Session, day: date, models: Sequence[tuple[str, str]]
 
 def _item_for(session: Session, question: Question, models: Sequence[tuple[str, str]],
               item_id: str) -> tuple[dict[str, Any] | None, str]:
+    settlement = session.scalars(select(Settlement).where(Settlement.question_id == question.id)).first()
+    if question.status == slate.STATUS_VOID:
+        return None, f"void: {settlement.void_reason if settlement is not None and settlement.void_reason else '?'}"
     if question.status != slate.STATUS_SETTLED:
         return None, f"not settled yet (status {question.status})"
-    settlement = session.scalars(select(Settlement).where(Settlement.question_id == question.id)).first()
     if settlement is None or settlement.outcome is None or settlement.observed_f is None:
-        reason = settlement.void_reason if settlement is not None and settlement.void_reason else "no reading"
-        return None, f"no official outcome ({reason})"
+        return None, "settled without an official outcome"
     if settlement.source not in (SETTLED_BY_CLI, SETTLED_BY_ACIS):
         return None, f"settled from {settlement.source!r}, not a daily climate source"
     observed = float(settlement.observed_f)

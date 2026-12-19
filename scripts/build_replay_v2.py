@@ -154,8 +154,9 @@ def describe(deck: replay.ReplayDeck) -> list[str]:
 
 
 # ----------------------------------------------------------------------------------------------------- CLI
-def main(argv: Sequence[str] | None = None, client: httpx.Client | None = None) -> int:
-    """Run the CLI (see the module docstring). `client` lets tests pass a mocked HTTP client."""
+def main(argv: Sequence[str] | None = None, client: httpx.Client | None = None, settings: Any = None) -> int:
+    """Run the CLI (see the module docstring). Tests pass a mocked HTTP `client` and their own `settings` (default:
+    the app settings from the environment / `.env`)."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--check", action="store_true", help="validate the committed v2 file")
@@ -170,7 +171,7 @@ def main(argv: Sequence[str] | None = None, client: httpx.Client | None = None) 
         return _check_file(args.output)
 
     try:
-        document = _load(args, client)
+        document = _load(args, client, settings)
         if not replay_export.is_export_ready(document):
             for skipped in document.get("skipped") or []:
                 print(f"  skipped {skipped.get('code')} {skipped.get('station')}: {skipped.get('reason')}")
@@ -189,15 +190,16 @@ def main(argv: Sequence[str] | None = None, client: httpx.Client | None = None) 
     return OK
 
 
-def _load(args: argparse.Namespace, client: httpx.Client | None) -> dict[str, Any]:
+def _load(args: argparse.Namespace, client: httpx.Client | None, settings: Any) -> dict[str, Any]:
     if args.from_json is not None:
         try:
             return unwrap(json.loads(args.from_json.read_text(encoding="utf-8")))
         except (OSError, ValueError) as exc:
             raise ExportError(f"can't read {args.from_json}: {exc}") from exc
-    from app.config import get_settings
+    if settings is None:
+        from app.config import get_settings
 
-    settings = get_settings()
+        settings = get_settings()
     if args.database_url:
         return export_from_database(args.database_url, args.date, settings.nebius_model_list, datetime.now(UTC))
     base_url = args.base_url or settings.public_base_url or ""
