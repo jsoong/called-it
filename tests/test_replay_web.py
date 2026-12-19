@@ -237,7 +237,8 @@ def test_broken_replay_data_pauses_instead_of_inventing_numbers(
         path.write_text(json.dumps(doc), encoding="utf-8")
     elif contents is not None:
         path.write_text(contents, encoding="utf-8")
-    with TestClient(create_app(settings, changelog_path=empty_changelog, replay_path=path)) as client:
+    with TestClient(create_app(settings, changelog_path=empty_changelog, replay_path=path,
+                               replay_v2_path=None)) as client:
         landing = client.get("/")
         answered = post_answer(client, "v1-1", "30", "")
         health = client.get("/healthz")
