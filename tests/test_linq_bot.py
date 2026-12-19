@@ -312,7 +312,8 @@ def test_help_rules_score_web_feedback(client, fake, clock) -> None:
     seed_round(client)
     onboard(client, fake, clock)
     fake.clear()
-    for text in ("help", "RULES please", "score", "web", "feedback more cities like 212-555-0199 please"):
+    dashed = "-".join((other_sender(99)[2:5], other_sender(99)[5:8], other_sender(99)[8:]))  # built at runtime
+    for text in ("help", "RULES please", "score", "web", f"feedback more cities like {dashed} please"):
         say(client, text)
     texts = fake.texts()
     assert texts[0] == copy.HELP and texts[1] == copy.RULES

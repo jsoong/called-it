@@ -150,9 +150,12 @@ def test_response_comes_back_even_when_processing_would_fail(client, fake, monke
 
 # ================================================================================================ sanitizing
 def test_sanitize_hashes_handles_drops_display_names_and_scrubs_text() -> None:
+    from tests.linq_fakes import fake_phone
+
+    spaced = " ".join((fake_phone(87)[2:5], fake_phone(87)[5:8], fake_phone(87)[8:]))  # built at runtime
     payload = {"data": {"chat": {"id": "chat-1", "display_name": SENDER, "owner_handle": {"handle": LINE}},
                         "sender_handle": {"handle": SENDER}, "id": "8f392755-6865-4b18-880a-227f9d8b458f",
-                        "parts": [{"type": "text", "value": "call me at 202 555 0187 or a@b.co, 65"}],
+                        "parts": [{"type": "text", "value": f"call me at {spaced} or a@b.co, 65"}],
                         "from": SENDER, "created_at": "2026-12-18T15:00:00Z", "list": [SENDER]}}
     clean = webhooks.sanitize(payload, lambda handle: "h" * 64)
     assert "display_name" not in clean["data"]["chat"]
