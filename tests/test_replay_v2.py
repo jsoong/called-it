@@ -469,3 +469,27 @@ def test_committed_data_has_no_phone_shapes_or_trading_words() -> None:
             assert not banned.search(text)
             assert not re.search(r"\+1\d{10}", text)
     assert not banned.search(replay_export.BADGE + json.dumps(replay_export.METHOD))
+
+
+# --------------------------------------------------------------------------------------------- v3 changelog
+def test_changelog_v3_is_newest_sourced_and_claims_only_shipped_work(clean_env) -> None:
+    from app.changelog import load_changelog
+    from app.version import resolve_version
+
+    entries = load_changelog()
+    v3 = entries[0]
+    assert v3.version == "v3" and v3.date.endswith(" ET") and resolve_version() == "v3"
+    assert all(c.source == "own test" and c.evidence for c in v3.changes)  # every change names its source
+    text = " ".join(c.what for c in v3.changes)
+    for shipped in ("hourly question", "/status", "/leaderboard", "/proof", "share box", "/benchmark",
+                    "replay settled live rounds", "no forecast"):
+        assert shipped in text, shipped
+    assert "contact card" not in text.lower() and "confetti" not in text.lower()  # T17 didn't ship
+    assert "Friday Dec 18's rounds join the replay once they are exported" in text  # honest: not in the replay yet
+    banned = re.compile(r"\b(bet|bets|betting|odds|wager|wagers|wagering)\b", re.IGNORECASE)
+    settings = Settings(_env_file=None, database_url="sqlite://", github_repo_url="https://github.com/example/ci")
+    with TestClient(create_app(settings, replay_v2_path=None)) as web:
+        html = web.get("/changelog").text
+    assert html.index("Hourly question, leaderboard") < html.index("Live round on the web and by text")
+    assert 'href="https://github.com/example/ci/tree/v3"' in html
+    assert not banned.search(html)
