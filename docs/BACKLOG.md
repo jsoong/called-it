@@ -146,3 +146,16 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   scans; a session-scoped app fixture for read-only scans would cut it. (T22)
 - `secret-log` is strict: even `log.info("key set: %s", bool(settings.linq_api_key))` fails. Loosen to ignore
   boolean tests only if a real need appears. (T22)
+- **Jason / autopilot after T21 deploys:** `python scripts/usage_metrics.py --change-at <T21 deploy time, ISO with Z>`
+  (reads `ADMIN_TOKEN` + `PUBLIC_BASE_URL` from `.env`; exit 2 = no text answers logged yet). Then quote the measured
+  outside-player rates (v3 → v4 unread, asks before → after) in the v4 changelog evidence (T23 or by hand); until then
+  the line says no outside text answers had arrived. (T21)
+- Outside-user feedback (H12, `feedback/user-feedback.md`) didn't arrive before T21: PROG-3's "≥ 1 change tied to an
+  outside user" is still open. When a `UF-n` arrives, ship its fix with `source: "outside user UF-n"` (quote only if
+  consented). (T21)
+- Web answers: `/live` posts the number field, so a typed word can't reach the parser there; if a free-text field is
+  ever added, rule 6 already covers it. Web parse failures aren't logged (no player is created for a typo), so the
+  usage metric covers texts only. (T21)
+- Parser ideas not shipped (each could mis-lock a permanent answer or needs a product call): ranges like `60-70` (the
+  midpoint is a guess), words like "likely"/"no chance" (no number), and fractions with other `/` denominators
+  (dates). (T21)

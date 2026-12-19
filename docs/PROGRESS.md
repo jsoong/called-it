@@ -641,3 +641,36 @@ One entry per task, newest last (format: SPEC §11).
 - Not done / follow-ups (BACKLOG): **Jason / autopilot after deploy:** `python scripts/acceptance.py --base-url
   <live url>` (no secrets; exit 0 expected; 2 = unreachable). Evidence export (USR-4/6) for T23; `p_ref` refit in
   `replay_all`; suite time ~2 min 7 s (just over SPEC §10's 2 min).
+
+## T21 v4: answers in words and ratios, measured from the text log — 2026-12-19 20:31 ET
+- Inputs: **outside-user feedback was missing** (`feedback/user-feedback.md` didn't exist; H12 not ready), and the
+  card's fallback source, **real usage from the DB, wasn't reachable** either (local `DATABASE_URL` is SQLite with no
+  file, `PUBLIC_BASE_URL` empty, no deployed URL recorded). So no outside text was read, the fix comes from own
+  testing, and the v4 line cites `source: "own test"` (not "usage data", which would claim data I never saw). The
+  measure is built and runs on the live log after deploy. PROG-3's outside-user change stays open for Jason's notes.
+- Built: (1) **parser rule 6** (`app/core/parser.py`): where §5.5 ends in `ambiguous` or `no_number`, one ratio
+  (`7 out of 10`, `1 in 3`, `3/4`, `65/100` → `ratio`) or one number in words (`seventy`, `sixty-five percent`,
+  `a hundred`, `zero chance` → `words`) now locks; guards: N ≤ M, M 2–100, `/` only over 2/3/4/5/10/100 (so `12/19`
+  stays ambiguous), no other number, single-digit words only marked or alone ("no one knows" stays unread), two
+  number words → ambiguous, word temperatures skipped. `extended=False` = the v3 parser. Before: "seventy",
+  "7 out of 10", "3/4" each got ASK_NUMBER and nothing locked; after: they lock at 70%, 70%, 75% on the first text.
+  (2) **Usage metric** (PROG-4): `app/services/usage.py` (answer texts = inbound `answer` rows for a question not yet
+  locked, words from the sanitized payload; v3 vs v4 unread counts/rates on the same texts, newly read, reasons left;
+  with `change_at`, answer texts and ASK_NUMBER replies before vs after; outside players and testers apart;
+  aggregates only), `GET /admin/export/usage[?change_at=]` (bearer, read-only, 422 without a zone),
+  `scripts/usage_metrics.py` (GET from `PUBLIC_BASE_URL`, `--database-url` SELECTs only, `--from-json`, `--json`;
+  exit 0/1/2; never prints the token or a text). (3) The **v4** changelog entry (opens v4; T23 completes and tags).
+- Decisions: D-038 (fallback and why "own test", which fix and why, rule 6 only after v3 fails, the guards, metric
+  definitions, `/version` reports v4 from this deploy because it reads the newest changelog entry).
+- Verified: `pytest -m "not live"` 1651 passed (67 new in `tests/test_v4_fixes.py`; baseline 1584; T19's changelog
+  test now finds v3 by version instead of position, content checks unchanged); `ruff check .` clean;
+  `scripts/check_invariants.py` OK. Metric on a real bot round with the fake Linq client: outside answer texts
+  "yes", "seventy", "1 in 3" → v3 3/3 unread (100%) → v4 1/3 (33.3%, the bare yes); asks 1/1 before the change time,
+  0/2 after; tester cohort apart; no text, id or phone shape in the output. Randomized check: every text v3 reads
+  keeps its value. Mutation check: 8 deliberate bugs (`/` over 19, digit words in prose, N > M, words when v3 read
+  a number, no word-temperature skip, texts after a lock counted, testers in the outside cohort, `>` at the change
+  time) each failed the new tests; files restored byte for byte.
+- Not done / follow-ups (BACKLOG): **Jason / autopilot after deploy:** `python scripts/usage_metrics.py --change-at
+  <deploy time>Z` and quote the outside rates in the v4 evidence (T23 or by hand); paste `feedback/user-feedback.md`
+  for a `UF-n` fix (PROG-3). Web answers use a number field (texts only are measured). Ranges, "likely" and other
+  `/` denominators stay unread by design. Nothing was sent anywhere (fake Linq client).

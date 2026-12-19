@@ -57,3 +57,11 @@
     - what: "The Blind Replay can now replay settled live rounds frozen as issued: the baseline, the raw simulations (k of 82, or the one family that was used) and each open-weight AI model's last pick before the lock, or \"no forecast\". Friday Dec 18's rounds join the replay once they are exported from the live database; until then it plays the Dec 14–16 days."
       source: "own test"
       evidence: "tests on a seeded Friday: a forecast update and an AI pick that came after the lock are left out, a model without a pick shows \"no forecast\", every pre-answer card is scanned for the date, baseline, simulations and picks (none found), and the replay works with the old file, the new file or both"
+- version: v4
+  date: "2026-12-19 20:20 ET"
+  title: "Answers in words and ratios, and a measured parse-error rate"
+  tag_url: "<GITHUB_REPO_URL>/tree/v4"
+  changes:
+    - what: "By text, a chance written as a ratio or in words now locks: \"7 out of 10\", \"1 in 3\" and \"3/4\" lock at 70%, 33% and 75%, and \"seventy\" or \"sixty-five percent\" at 70% and 65%. A text that already worked keeps exactly the same value, and two different numbers or a date like 12/19 still get one request for a single number. Still deterministic rules only, no AI reads your answer."
+      source: "own test"
+      evidence: "before: \"seventy\", \"7 out of 10\" and \"3/4\" each got \"Reply with one chance from 0 to 100\" and nothing locked; after: all three lock on the first try. No outside-player feedback or outside text answers had arrived when this shipped, so the measure is built in: scripts/usage_metrics.py re-reads every logged text answer with the old and the new rules and reports the share that couldn't be read, outside players and testers apart, plus asks for a number before and after a given time"
