@@ -607,3 +607,37 @@ One entry per task, newest last (format: SPEC §11).
   `ADMIN_TOKEN` + `PUBLIC_BASE_URL` in `.env`; exit 2 = nothing settled), then commit
   `data/replay/blind_replay_v2.json` and deploy. Friday's rounds then play first. BACKLOG: crowd line in the v2 reveal,
   H1 replay wording, optional DB-backed rotation.
+
+## T22 Hardening: invariants, privacy, acceptance script — 2026-12-19 20:00 ET
+- Inputs: **`PUBLIC_BASE_URL` is empty in this worktree** and no deployed URL is recorded anywhere in the repo, so the
+  card's "else document" applies: `scripts/acceptance.py` was not run against a live site; it runs against the real
+  app in-process in `tests/test_acceptance_script.py`. **H03 (`docs/briefs/help-answers.md`) wasn't there**, so no
+  `/help` format was applied (USR-6); the evidence export is still unbuilt (BACKLOG, for T23).
+- Built: `scripts/check_invariants.py` gains checks only (T00's untouched): banned words in `app/**/*.py` string
+  literals; phone shapes in every other file; `secret-log`/`pii-log` (print/log calls passing secrets or
+  phone/handle/chat-id values); `pii-column` (models); `env-file` (no tracked/un-ignored `.env*` or database files);
+  `pages` (the app rendered in-process on a temp SQLite file with a canary text player; every public GET route must
+  load and carry no banned word, phone, secret, `.env` value or canary id/hash; REPLAY/LIVE banners; `/about` + README
+  attribution), `--no-pages` to skip. `scripts/acceptance.py --base-url` (read-only: pages 200 in ≤ 3 s, `/version`,
+  `/healthz`, banners, blind `/live` + public JSON, phones except the advertised `sms:` line, copy, attribution,
+  unsigned/badly signed webhook → 401, changelog v1–v3; exit 0/1/2). `scripts/smoke_concurrency.py` (25 concurrent
+  `GET /`, `POST /replay/answer`, signed webhooks + redeliveries, in-process with a fake Linq client).
+  `scripts/replay_all.py` (rebuild every reading from its raw payload, the outcome, the lock-time bindings and every
+  score; read-only). Finished scans in `tests/test_hardening_scans.py`: every visitor POST route (enumerated) is
+  blind-scanned; texts before a lock carry no hidden number; every GET route incl. admin (bearer) shows no texter's
+  number (5 formats), chat id or hash after real bot rounds. README: v3 status, architecture diagram, station map,
+  privacy, the 7-question Q&A cheat sheet (no internal strategy, no live judge keyword), the new check commands.
+- Decisions: D-037 (checker additions and why each is shaped so T00's tests still hold, `pages` in the gate and fail
+  closed, the advertised-line allowance and structural blind check for acceptance, in-process smoke run, rebuild
+  scope without a `p_ref` refit, fallbacks).
+- Verified: `pytest -m "not live"` 1584 passed (40 new: checker 10, acceptance 11, smoke 4, replay_all 11,
+  hardening scans 4; no existing test changed; baseline 1544); `ruff check .` clean; `scripts/check_invariants.py` OK (~5 s with
+  pages). `smoke_concurrency.py` at n = 25: 105 requests, 0 errors, webhook p95 1.8–2.1 s, 75 texts recorded by the
+  fake client, all checks pass. `replay_all.py` on an empty DB exits 2; on a settled fixture DB it rebuilds 3/3 scores.
+  Mutation checks: LIVE banner renamed → `pages` finding; CC BY 4.0 + link removed from about/footer → 2 attribution
+  findings; a `log.info(chat_id)` in the bot → `pii-log`; each tampering (edited score, model Brier, reading vs raw,
+  missing raw id, stale snapshot or model binding, score on a void question, missing score) fails `replay_all`; refused
+  webhooks fail the smoke run; files restored byte for byte.
+- Not done / follow-ups (BACKLOG): **Jason / autopilot after deploy:** `python scripts/acceptance.py --base-url
+  <live url>` (no secrets; exit 0 expected; 2 = unreachable). Evidence export (USR-4/6) for T23; `p_ref` refit in
+  `replay_all`; suite time ~2 min 7 s (just over SPEC §10's 2 min).
