@@ -158,6 +158,7 @@ def test_export_leaves_out_open_void_h1_shadow_and_player_data(app_db) -> None:
     app, _, ids = app_db
     doc = export(app)
     assert {i["question_id"] for i in doc["items"]} == {ids["d1"], ids["d2"]}
+    assert doc["skipped"] == []  # H1 and the shadow S0 aren't even considered (not "skipped")
     text = json.dumps(doc)
     assert "0.7777" not in text and "77.77" not in text  # H1 / S0 / Saturday's open question
     assert "0.8137" not in text and "81%" not in text and "friday-player" not in text  # no player data

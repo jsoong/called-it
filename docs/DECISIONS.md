@@ -877,8 +877,8 @@ call appear once T08 lands and its catalog is wired into `proof_models.html` and
 ## D-036 Replay of live rounds: export path, deck order and v2 item rules (T19)
 **Context:** T19 rotates the frozen Friday (Dec 18) D1/D2 live rounds into the Blind Replay (WEB-2, SPEC §5.10 v3),
 pulling them from the production database "via the admin export or a read-only admin JSON endpoint you add". No
-deployed endpoint exports per-question snapshots (`/admin/export/evidence` is aggregates only, and doesn't exist
-yet either), this worktree's `DATABASE_URL` is a local SQLite file, and an endpoint added here isn't live until the
+deployed endpoint exports per-question snapshots (SPEC's `/admin/export/evidence` is aggregates only and isn't
+built yet), this worktree's `DATABASE_URL` is a local SQLite file, and an endpoint added here isn't live until the
 autopilot deploys it. T08 (Nebius) and T17 (Linq craft) haven't merged.
 **Decision:**
 - **Fallback taken.** Friday's questions aren't reachable from here, so the replay keeps its v1 items and the export
