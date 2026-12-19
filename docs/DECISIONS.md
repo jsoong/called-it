@@ -616,3 +616,45 @@ counts, which day the usage counters use, and what a public page may say about S
 **Consequence:** Jason gets one alert per broken job per hour on the channel he configures and can prove the path with
 `/admin/alerts/test`. A database outage can't alert (the lease and `job_runs` need the database); `/healthz` turns 503
 instead (BACKLOG). T08 and T12 should reuse the spend and contact rules above so `/status` and the caps agree.
+
+## D-029 Preliminary benchmark: design details, missing Nebius arms and the publication gate (T20)
+**Context:** BENCH-1…BENCH-6 fix the sample (G = 16 dates, Dec 1–16, 2026; KNYC, KMDW, KMIA, KLAX), the 2 × 2
+(No-Info vs Info-Parity × Nebius models vs NOAA baselines), the point-in-time contract (00Z run, 13:00 UTC evaluation,
+`run_init + 6 h ≤ eval_ts`), RPS over 2 °F bins, binary Brier, date-clustered bootstrap CIs (10,000), the BENCH-5 gate
+and the citations. They leave open where the bins sit, what the binary question is, the exact statistical baseline,
+the climatology window, what happens without Nebius, and how the gate is checked. T08 (Nebius) hasn't run, and
+`NEBIUS_API_KEY` is empty.
+**Decision:** (all pre-registered in `docs/benchmark_preregistration.md`, committed before any score was computed)
+- **Bins and binary event:** K = 20 ordered whole-°F bins: `≤ c−19`, 18 bins of 2 °F from `c−18` to `c+17`, `≥ c+18`.
+  `c` is the median of the station's climatology sample for the date, rounded half up. The binary event is
+  `high ≥ c` ("at or above the usual high"). Both are fixed before outcomes and blind to the NBM, so No-Info prompts
+  leak nothing and every arm answers the same question.
+- **Run:** the NBS 00Z run of the target date only. BENCH-2 also mentions 12Z, but 12Z + 6 h = 18Z > 13Z, so a same-day
+  12Z run breaks BENCH-3. The build also refuses any stored run that isn't exactly 00Z on the target date (so an 06Z
+  run, which would pass the 6 h rule, can't slip in).
+- **Climatology:** ACIS `maxt` for 1996–2025 (the 30 Decembers before the cutoff), ± 7 calendar days around the
+  month-day, missing days skipped; bin shares. Code checks every date is before 2026-12-01.
+- **Statistical baseline:** anchor = NBS 00Z max; errors `obs − NBS` over D−30…D−1 (ACIS integers, NBS 00Z of each
+  day; ≥ 20 pairs or the arm is missing for that row). Bias-corrected (primary): Normal(x̂ + mean e, sd e, ddof 1).
+  Raw (b = 0): Normal(x̂, rmse e). σ ≥ 1 °F. Half-degree continuity correction on bin edges. The D−1 high is in the
+  window: its final CLI is issued 06:00–09:30 UTC on D, before the 13:00 UTC evaluation.
+- **Outcome:** the final IEM CLI high (SPEC §5.7 product rule); ACIS must agree or the build stops for a human (none
+  disagreed on the 64 city-days). A city-day without a final CLI would be dropped from every arm and listed.
+- **Nebius arms:** explicitly **missing** ("Not run yet") in the JSON and on the page, which BENCH-2's acceptance allows.
+  This session's web access is read-only GETs (no paid POSTs), T08 hasn't picked the models, and there's no key. The
+  runner is ready and tested offline (`--models --model 'id|Name|YYYY-MM-DD'`): 20 bin probabilities as JSON,
+  temperature 0, one retry, strict parse (sum 1 ± 0.02, renormalized), raw text kept and re-parsed at build. Each
+  model's release date is printed, and one on/after 2026-12-01 is flagged. Bins are elicited jointly, so the sum-to-1
+  coherence error isn't reported (BENCH-4 asks for it only under per-bin elicitation).
+- **Gate (BENCH-5):** `app/services/benchmark.py` publishes only when the results parse, every NBS row passed point in
+  time, and ≥ 3 audit sections (`### <station> <date>` with `- Verdict: PASS` and `- Official CLI high: N`) match the
+  JSON's observed high. The Sat 11 AM ET deadline is a process rule; code doesn't check the clock. The audit was done
+  by this task from the raw sources (bulletin text, raw NBS JSON, ACIS), like T03's hand-check: 4 city-days, one per
+  station.
+- **Copy:** the Crosier note on the page says "about 10% lower RMSE across all city-days" (not "after the first hour
+  of trading") to keep trading language off the site (NFR-5). The four arXiv links were opened and their titles,
+  authors and dates checked on 2026-12-18. "Benchmark" joins the nav.
+**Consequence:** `/benchmark` is published with the three baseline arms and two cells marked Missing. The NBM-based
+baseline beats climatology by a wide margin (CI excludes zero). Bias correction vs raw is a draw on RPS but the
+bias-corrected Brier is lower (CI excludes zero, small). Once T08 lands, running `--models` fills the model cells
+without touching the design; a model released after Dec 1 shows a warning.

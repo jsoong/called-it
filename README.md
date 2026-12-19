@@ -95,7 +95,32 @@ never counted in outside totals). Settlement texts that come due between 23:00 a
   settled Dec 14–16, 2026 daily highs (New York Central Park, Chicago Midway): the morning NBM MOS forecast (IEM
   `NBS` 06Z run, daytime max), the official NWS high from the final daily climate report, and a Normal baseline
   around the forecast (no "N of 82 sims" line in v1). Items are chosen by a fixed rule that never looks at outcomes.
+- **Precomputed (benchmark):** `/benchmark` shows a preliminary benchmark built offline from stored NOAA data (see
+  below). It's labeled "Precomputed offline from stored NOAA data". The Nebius model cells say "Missing" until the
+  models are run on it.
 - **Mocked:** only inside automated tests (recorded payloads); never on a player-facing path.
+
+## Preliminary benchmark (`/benchmark`, T20)
+
+*Preliminary benchmark (G = 16 dates, Dec 1–16, 2026).* How do open-weight models compare with simple NOAA baselines
+at forecasting the official daily high at Central Park, Chicago Midway, Miami and Los Angeles (64 city-days)?
+
+- **Design, written down before any score:** `docs/benchmark_preregistration.md`. 2 × 2: No-Info (station, date and
+  20 ranges of 2 °F) vs Info-Parity (plus the NBM 00Z daily-high forecast) × Nebius models vs NOAA baselines. The
+  baselines are ACIS station climatology (Dec 1996–2025) and a statistical NWP baseline: the NBS 00Z max plus its
+  30-day trailing error, bias-corrected (primary) and raw.
+- **Point in time, enforced in code:** each forecast uses the 00Z run of its date and counts as made at 13:00 UTC;
+  the build stops unless `run start + 6 h ≤ 13:00 UTC` (64 of 64 rows pass).
+- **Scores:** RPS over the 20 ranges and Brier for "high ≥ the usual high", with 95% intervals from 10,000 resamples
+  of whole dates. With only 16 dates those intervals are optimistic (the page says so first), and an edge is claimed
+  only when an interval excludes zero.
+- **Published only after a hand audit** (BENCH-5): `data/reconciliation_audit.md` checks 4 city-days against the raw
+  NWS climate bulletins, NBM runs and ACIS. Without ≥ 3 matching audited days, the page says "In progress".
+- **Today:** the baseline arms are filled in. The NBM-based baseline beats climatology clearly. The Nebius arms are
+  "Missing" because the models (T08) aren't set up yet. To fill them:
+  `python scripts/build_benchmark.py --models --model "<id>|<Name>|<release YYYY-MM-DD>"` (needs `NEBIUS_API_KEY`).
+- **Rebuild:** `python scripts/build_benchmark.py` reads only `data/benchmark/inputs_g16.json` (trimmed inputs);
+  `--fetch` refreshes them with read-only GETs; `--check` verifies the committed JSON.
 
 ## Data sources and attribution
 
@@ -133,6 +158,7 @@ python -m pytest -q -m "not live"      # offline tests (network tests are marked
 python -m ruff check .                 # syntax + pyflakes
 python scripts/check_invariants.py     # banned words, secrets, phone numbers, pure core, no LLM on scoring paths
 python scripts/build_replay_v1.py --check   # Blind Replay data vs the recorded IEM payloads (offline)
+python scripts/build_benchmark.py --check    # benchmark JSON rebuilds exactly from stored inputs; point in time on every row
 python scripts/spike_weather.py --no-write  # network, read-only: re-verify every weather API (T01)
 python -m pytest -m live tests/test_weather_live.py  # network, read-only: one call per source through the production adapters
 TEST_POSTGRES_URL=postgresql://user:pw@localhost:5432/scratch python -m pytest -m live tests/test_db_postgres.py
@@ -193,5 +219,7 @@ time-machine.
   nothing is texted.
 - Failure alerts need the database: if it goes down, jobs (and so alerts) stop, and `/healthz` and `/status` answer
   503 instead. Alerts cover jobs that fail; a job that silently stops running isn't detected yet.
+- The benchmark is preliminary: 16 dates, one month, four stations, and no Nebius answers yet. Its bootstrap
+  intervals under-cover with so few dates.
 - The Blind Replay has three items and no "N of 82 sims" or AI lines (v1 uses the Normal baseline only); frozen Friday
   live rounds with those lines rotate in with v3.

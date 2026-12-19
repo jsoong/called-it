@@ -115,3 +115,17 @@ replaced by the final the next night. So "row exists" never means "settled"; onl
 - T01 (refresh with `python scripts/spike_weather.py --only iem`; names avoid the replay build's `cli_K*`/`cli_text_*`
   globs): `cli_prelim_202612162156-KOKX-CDUS41-CLINYC.txt`, `cli_prelim_202612162234-KLOT-CDUS43-CLIMDW.txt`
   (preliminary bulletins, same trim) and `afos_list_{CLINYC,CLIMDW}_2026-12-16.json` (product lists).
+
+## Benchmark use (T20, verified 2026-12-18 ~21:10 ET)
+
+- **NBS 00Z runs back to Nov 1:** `mos.json?station=KNYC&station=KMDW&station=KMIA&station=KLAX&model=NBS&runtime=<D>T00:00Z`
+  answered 200 (~86 KB, 92 rows = 23 per station) for every day Nov 1 – Dec 16, 2026, **except Nov 4 00Z**
+  (no rows for any station). The 00Z run of day D carries the daytime max for D as `txn` on the `ftime_utc` = D+1
+  00Z row (as in D-007), plus D+1 and D+2. So the 00:00/06:00 UTC runs are still kept six weeks back; whether IEM
+  prunes them later is unknown, and `data/benchmark/inputs_g16.json` is the record.
+- **CLI JSON for KMIA and KLAX** works like KNYC/KMDW (`json/cli.py?station=KMIA&year=2026`). Final products seen:
+  `…-KMFL-CDUS42-CLIMIA` (Miami, issued ~4:25 AM EST, 09:25 UTC) and `…-KLOX-CDUS46-CLILAX` (Los Angeles, ~12:24 AM
+  PST, 08:24 UTC). Both come after the local midnight, so the SPEC §5.7 final rule holds for them too. All 64
+  Dec 1–16 rows were final and equal to ACIS `maxt`.
+- Raw bulletins (`/api/1/nwstext/<product>`) for CLIMIA/CLILAX have the same layout (`TEMPERATURE (F)` →
+  `YESTERDAY` → `MAXIMUM`); the LAX bulletin can put a second record year on its own line under `MAXIMUM`.
