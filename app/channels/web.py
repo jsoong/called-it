@@ -3,7 +3,7 @@
 `/` is the Blind Replay (T04, `app/services/replay.py`); `/live` + `POST /live/answer` are the web live round and
 `/me` + `POST /me/nickname` the returning visitor's calls (T10, WEB-3) on top of `services/play.py`,
 `services/history.py` and `services/players.py` (cookie identity); `/qr.svg` and the play-by-text panel are WEB-4;
-`/about` and `/changelog` are real pages. `/leaderboard` and `/proof` (T18) are still intentional placeholders.
+`/about`, `/changelog` and `/benchmark` (T20, behind the BENCH-5 gate in `services/benchmark.py`) are real pages. `/leaderboard` and `/proof` (T18) are still intentional placeholders.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from app.core.nickname import clean_nickname
 from app.core.parser import parse_probability
 from app.db import session_scope
 from app.models import Forecast, Player, Question
-from app.services import history, play, players, replay
+from app.services import benchmark, history, play, players, replay
 from app.stations import get_station
 from app.timeutil import as_utc
 
@@ -45,6 +45,7 @@ NAV: tuple[tuple[str, str], ...] = (
     ("/me", "My calls"),
     ("/leaderboard", "Leaderboard"),
     ("/proof", "Proof"),
+    ("/benchmark", "Benchmark"),
     ("/about", "About"),
     ("/changelog", "Changelog"),
 )
@@ -399,6 +400,14 @@ def proof(request: Request) -> HTMLResponse:
 def about(request: Request) -> HTMLResponse:
     """What's real vs precomputed vs mocked, data sources and attribution, AI tools."""
     return render(request, "about.html")
+
+
+@router.get("/benchmark", response_class=HTMLResponse)
+def benchmark_page(request: Request) -> HTMLResponse:
+    """Preliminary benchmark tab (WEB-9): precomputed results when the BENCH-5 gate passed, else "In progress"."""
+    page: benchmark.BenchmarkPage = request.app.state.benchmark
+    grid = benchmark.arm_grid(page.doc) if page.published and page.doc is not None else {}
+    return render(request, "benchmark.html", page=page, grid=grid)
 
 
 @router.get("/changelog", response_class=HTMLResponse)

@@ -120,7 +120,8 @@
    "column": "models",
    "label": "Nebius open models",
    "status": "missing",
-   "reason": "Not run yet: the Nebius models are picked in task T08 and need NEBIUS_API_KEY. Run `python scripts/build_benchmark.py --models --model \"<id>|<Name>|<release date>\"`.",
+   "reason": "Not run yet: no Nebius model has answered these city-days.",
+   "how_to_run": "Needs the Nebius models (task T08) and NEBIUS_API_KEY: python scripts/build_benchmark.py --models --model '<id>|<Name>|<release date YYYY-MM-DD>'",
    "rps": null,
    "brier": null
   },
@@ -130,7 +131,8 @@
    "column": "models",
    "label": "Nebius open models",
    "status": "missing",
-   "reason": "Not run yet: the Nebius models are picked in task T08 and need NEBIUS_API_KEY. Run `python scripts/build_benchmark.py --models --model \"<id>|<Name>|<release date>\"`.",
+   "reason": "Not run yet: no Nebius model has answered these city-days.",
+   "how_to_run": "Needs the Nebius models (task T08) and NEBIUS_API_KEY: python scripts/build_benchmark.py --models --model '<id>|<Name>|<release date YYYY-MM-DD>'",
    "rps": null,
    "brier": null
   }
@@ -229,7 +231,7 @@
    "arxiv": "2609.23969",
    "url": "https://arxiv.org/abs/2609.23969",
    "title": "Prediction Markets Beat the Weather Forecast on Tomorrow's High Temperature",
-   "note": "Next-day highs in seven US cities: a market-implied forecast beat the NBM in six of seven, about 10% lower RMSE after the first hour of trading."
+   "note": "Next-day highs in seven US cities: a market-implied forecast beat the NBM in six of seven, with about 10% lower RMSE across all city-days."
   }
  ],
  "citations_verified_on": "2026-12-18",

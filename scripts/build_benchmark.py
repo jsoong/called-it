@@ -76,8 +76,8 @@ CITATIONS = [
      "note": "How agentic forecasters' accuracy changes over a question's life."},
     {"key": "Crosier", "arxiv": "2609.23969", "url": "https://arxiv.org/abs/2609.23969",
      "title": "Prediction Markets Beat the Weather Forecast on Tomorrow's High Temperature",
-     "note": "Next-day highs in seven US cities: a market-implied forecast beat the NBM in six of seven, about "
-             "10% lower RMSE after the first hour of trading."},
+     "note": "Next-day highs in seven US cities: a market-implied forecast beat the NBM in six of seven, with "
+             "about 10% lower RMSE across all city-days."},
 ]
 CITATIONS_VERIFIED_ON = "2026-12-18"
 
@@ -344,12 +344,13 @@ def build_document(inputs: Inputs, answers: ModelAnswers) -> dict[str, Any]:
         status = "ok" if rps_iv is not None else "missing"
         arms.append({**spec, "status": status, "rps": _interval(rps_iv), "brier": _interval(brier_iv)})
     if not answers.models:
-        reason = ("Not run yet: the Nebius models are picked in task T08 and need NEBIUS_API_KEY. Run "
-                  "`python scripts/build_benchmark.py --models --model \"<id>|<Name>|<release date>\"`.")
+        reason = "Not run yet: no Nebius model has answered these city-days."
+        how_to_run = ("Needs the Nebius models (task T08) and NEBIUS_API_KEY: python scripts/build_benchmark.py "
+                      "--models --model '<id>|<Name>|<release date YYYY-MM-DD>'")
         for row_name in ("no_info", "info"):
             arms.append({"id": f"{'noinfo' if row_name == 'no_info' else 'info'}_models", "row": row_name,
                          "column": "models", "label": "Nebius open models", "status": "missing", "reason": reason,
-                         "rps": None, "brier": None})
+                         "how_to_run": how_to_run, "rps": None, "brier": None})
 
     labels = {a["id"]: a["label"] for a in arms}
     pairs = [(ARM_STAT_BC, ARM_CLIM, "What the NBM forecast adds over climatology"),

@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Benchmark{% endblock %}
+{% macro score(iv) -%}
+{%- if iv -%}{{ "%.3f"|format(iv.mean) }} <span class="muted nowrap">[{{ "%.3f"|format(iv.ci_low) }}, {{ "%.3f"|format(iv.ci_high) }}]</span>{%- else -%}<span class="muted">n/a</span>{%- endif -%}
+{%- endmacro %}
+{% macro diff(d) -%}
+{%- if d and d.mean is defined -%}{{ "%+.3f"|format(d.mean) }} <span class="muted nowrap">[{{ "%+.3f"|format(d.ci_low) }}, {{ "%+.3f"|format(d.ci_high) }}]</span>{%- else -%}<span class="muted">n/a</span>{%- endif -%}
+{%- endmacro %}
+{% block content %}
+<p><span class="label-precomputed">Precomputed offline from stored NOAA data</span></p>
+<h1>{{ page.title }}</h1>
+<p class="lede">Can open-weight AI models forecast the official daily high as well as simple NOAA baselines, with and
+without the morning NBM forecast? Four stations (New York, Chicago, Miami, Los Angeles), 16 days, scored after the
+fact.</p>
+
+{% if not page.published %}
+<div class="card caveat" role="status">
+  <h2>In progress</h2>
+  <p>We publish numbers here only after the results pass their checks, including a hand audit of at least three
+  city-days against the official NWS climate reports. Still to do:</p>
+  <ul>
+    {% for reason in page.reasons %}<li>{{ reason }}</li>{% endfor %}
+  </ul>
+</div>
+<h2>What it will compare</h2>
+<ul>
+  <li><strong>No-Info:</strong> open models given only the city, station, date and 20 temperature ranges, against
+  the station's own December history (NOAA ACIS, 1996–2025).</li>
+  <li><strong>Info-Parity:</strong> the same models also given the morning NBM forecast (00Z run), against a
+  statistical baseline built on that forecast and its last 30 days of errors.</li>
+  <li>Scores: ranked probability score over 2 °F ranges and the Brier score, with 95% intervals from resampling
+  whole dates.</li>
+</ul>
+{% else %}
+{% set doc = page.doc %}
+<div class="card caveat" role="note">
+  <h2>Read this first</h2>
+  <ul>
+    {% for caveat in doc.caveats %}<li>{{ caveat }}</li>{% endfor %}
+  </ul>
+</div>
+
+<h2>Results</h2>
+<p>Lower is better for both scores. <strong>RPS</strong>: ranked probability score over 20 ranges of 2 °F.
+<strong>Brier</strong>: for "the high is at or above the usual high for that date". Brackets: 95% interval from
+10,000 resamples of whole dates. {{ doc.point_in_time.rows_scored }} city-days.</p>
+<div class="table-scroll">
+<table class="status-table bench-table">
+  <thead><tr><th scope="col"></th><th scope="col">Nebius open models</th><th scope="col">NOAA baselines</th></tr></thead>
+  <tbody>
+  {% for row_key, row_label, row_note in [("no_info", "No-Info", "city, station, date, ranges"), ("info", "Info-Parity", "+ NBM 00Z daily-high forecast")] %}
+    <tr>
+      <th scope="row">{{ row_label }}<br><span class="muted small">{{ row_note }}</span></th>
+      {% for col_key in ["models", "baselines"] %}
+      <td>
+        {% for arm in grid.get((row_key, col_key), []) %}
+        <div class="bench-arm">
+          <strong>{{ arm.label }}</strong>{% if arm.primary %} <span class="state state-wait">primary</span>{% endif %}
+          {% if arm.status == "ok" %}
+          <br>RPS {{ score(arm.rps) }}
+          <br>Brier {{ score(arm.brier) }}
+          <br><span class="muted small">n = {{ arm.rps.n }} city-days, {{ arm.rps.g }} dates</span>
+          {% else %}
+          <br><span class="state state-bad">Missing</span> <span class="small">{{ arm.reason or "No answers stored." }}</span>
+          {% endif %}
+        </div>
+        {% else %}
+        <span class="muted">Missing</span>
+        {% endfor %}
+      </td>
+      {% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Comparisons</h2>
+<p>Differences are A − B on the city-days both have; below zero means A scored better. We call a difference only
+when its whole 95% interval is on one side of zero.</p>
+<div class="table-scroll">
+<table class="status-table bench-table">
+  <thead><tr><th scope="col">Question</th><th scope="col">RPS difference</th><th scope="col">Brier difference</th></tr></thead>
+  <tbody>
+  {% for c in doc.comparisons %}
+    <tr>
+      <th scope="row">{{ c.question }}{% if c.a_label %}<br><span class="muted small">A: {{ c.a_label }} · B: {{ c.b_label }}</span>{% endif %}</th>
+      {% if c.status == "missing" %}
+      <td colspan="2"><span class="state state-bad">Missing</span> <span class="small">models not run yet</span></td>
+      {% else %}
+      <td>{{ diff(c.rps) }}<br><span class="small">{{ c.rps.verdict }}</span></td>
+      <td>{{ diff(c.brier) }}<br><span class="small">{{ c.brier.verdict }}</span></td>
+      {% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Point in time</h2>
+<p>Every NBM input is the 00Z run of the target date, and every forecast counts as made at 13:00 UTC (8 AM in New
+York, 5 AM in Los Angeles), before the day's high. The build checks <code>run start + 6 h ≤ 13:00 UTC</code> on
+every row and stops on any failure: {{ doc.point_in_time.rows_checked }} of {{ doc.point_in_time.rows_scored }}
+rows pass. History uses only dates before Dec 1, 2026; the 30-day error window ends the day before.</p>
+
+<h2>Models</h2>
+{% if doc.models %}
+<ul>
+  {% for m in doc.models %}
+  <li><strong>{{ m.name }}</strong> (<code>{{ m.id }}</code>): released {{ m.release_date or "date unknown" }}{% if m.released_after_cutoff %} <span class="state state-bad">released after Dec 1, 2026: could have seen these days</span>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>No Nebius model has answered this benchmark yet, so both model cells say Missing. When they run, each model's
+public release date appears here, and any model released on or after Dec 1, 2026 is flagged.</p>
+{% endif %}
+
+<h2>Hand audit</h2>
+<p>{{ page.audited_ok|length }} city-days were checked by hand against the official NWS climate reports, the raw
+NBM run and NOAA ACIS:
+{% for entry in page.audited_ok %}{{ entry.station }} {{ entry.date }} ({{ entry.cli_high_f }}°F){% if not loop.last %}, {% endif %}{% endfor %}.
+{% if github_repo_url %}Notes: <a href="{{ github_repo_url }}/blob/main/data/reconciliation_audit.md">data/reconciliation_audit.md</a>.{% else %}Notes: <code>data/reconciliation_audit.md</code> in the repository.{% endif %}</p>
+
+<h2>How it works</h2>
+<ul>
+  <li><strong>Ranges:</strong> 20 ranges of 2 °F centered on the station's usual high for the date (the median of
+  1996–2025, ± 7 days), with open-ended ends. Fixed before any outcome was known and never based on the NBM.</li>
+  <li><strong>Climatology:</strong> the share of past highs in each range.</li>
+  <li><strong>Statistical baseline:</strong> the NBM 00Z daily max, shifted by its average error over the last 30
+  days, with a bell curve as wide as those errors. The raw version (b = 0) skips the shift.</li>
+  <li><strong>Models:</strong> temperature 0, JSON with 20 probabilities; a bad answer gets one retry, then counts
+  as "no forecast" (never filled in).</li>
+  <li><strong>Scored against</strong> the official NWS daily high (final climate report), cross-checked with NOAA
+  ACIS.</li>
+</ul>
+{% if github_repo_url %}<p>Design written down before any score was computed:
+<a href="{{ github_repo_url }}/blob/main/docs/benchmark_preregistration.md">docs/benchmark_preregistration.md</a>.
+Rebuild: <code>python scripts/build_benchmark.py --check</code>.</p>{% else %}<p>Design written down before any score
+was computed: <code>docs/benchmark_preregistration.md</code>. Rebuild: <code>python scripts/build_benchmark.py --check</code>.</p>{% endif %}
+
+<h2>Related work</h2>
+<p class="small muted">Links checked on {{ doc.citations_verified_on }}.</p>
+<ul>
+  {% for c in doc.citations %}
+  <li><a href="{{ c.url }}">{{ c.key }}, arXiv:{{ c.arxiv }}</a>: <em>{{ c.title }}</em>. {{ c.note }}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}
