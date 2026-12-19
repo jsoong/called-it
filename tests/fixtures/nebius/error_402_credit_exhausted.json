@@ -1,0 +1,15 @@
+{
+  "error": {
+    "type": "insufficient_quota",
+    "message": "Payment Required: You have exhausted your budget. Please add funds to continue using the API.",
+    "param": null,
+    "code": "credit_balance_exhausted"
+  },
+  "detail": "Invalid request. Please check the parameters and try again. Details: Payment Required: You have exhausted your budget. Please add funds to continue using the API.",
+  "_fixture": {
+    "source": "POST https://api.tokenfactory.nebius.com/v1/chat/completions (live, T08)",
+    "recorded": "2026-12-19 ~19:00 UTC",
+    "http_status": 402,
+    "note": "unchanged body; the account had no credits left, so every completion returned this"
+  }
+}

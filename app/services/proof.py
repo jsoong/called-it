@@ -21,11 +21,11 @@ from app.config import Settings
 from app.core import model_prompt as mp
 from app.data.nebius import read_completion
 from app.models import AppKV, MessageLog, ModelSnapshot, Question, WebhookEvent
+from app.services.models_llm import is_final, is_no_forecast
 from app.services.slate import STATUS_SETTLED
 from app.timeutil import as_utc
 
 SENT = "sent"
-INVALID_PREFIX = "invalid answer"  # same marker as services/models_llm.INVALID_PREFIX (kept import-free of it)
 MASK = "hidden until this question settles"
 
 
@@ -122,15 +122,11 @@ class NebiusProof:
     sample: SampleCall | None
 
 
-def _answered(row: ModelSnapshot) -> bool:
-    return row.p is not None or (row.error or "").startswith(INVALID_PREFIX)
-
-
 def model_proof(session: Session, model_id: str, name: str) -> ModelProof:
     """Catalog facts plus counts over every logged call of one model (latency = median over answered calls)."""
     card = mp.card_for(model_id)
     rows = list(session.scalars(select(ModelSnapshot).where(ModelSnapshot.model_id == model_id)))
-    answered = [r for r in rows if _answered(r)]
+    answered = [r for r in rows if is_final(r)]  # the model replied (valid, or malformed): its response time counts
     latencies = [r.latency_ms for r in answered if r.latency_ms is not None]
     costs = [r.cost_usd for r in rows if r.cost_usd is not None]
     valid = [r for r in rows if r.p is not None]
@@ -138,7 +134,7 @@ def model_proof(session: Session, model_id: str, name: str) -> ModelProof:
         model_id=model_id, name=name, family=card.family, developer=card.developer, release_date=card.release_date,
         license=card.license, price_in_per_m=card.price_in_per_m if card.known else None,
         price_out_per_m=card.price_out_per_m if card.known else None, card_url=card.card_url, calls=len(rows),
-        answers=len(valid), no_forecast=len(answered) - len(valid),
+        answers=len(valid), no_forecast=sum(1 for r in rows if is_no_forecast(r)),
         p50_latency_ms=round(statistics.median(latencies)) if latencies else None,
         avg_cost_usd=statistics.fmean(costs) if costs else None,
         last_answer_at=as_utc(max(r.model_ts for r in valid)) if valid else None)

@@ -44,7 +44,8 @@ from app.timeutil import as_utc
 
 log = logging.getLogger(__name__)
 
-INVALID_PREFIX = "invalid answer"  # `error` of a final "no forecast" (the model answered, but not validly)
+INVALID_PREFIX = "invalid answer"  # `error` of a "no forecast" because the model answered, but not validly
+RETRY_SUFFIX = " (retrying)"  # ends the `error` of a malformed first answer that got a retry
 MAX_ATTEMPTS = 2  # first ask + one retry on malformed output (MOD-3)
 MAX_CONCURRENT_CALLS = 4
 MAX_RAW_CHARS = 50_000
@@ -114,6 +115,12 @@ def latest_call(session: Session, question_id: int, model_id: str) -> ModelSnaps
 def is_final(row: ModelSnapshot) -> bool:
     """True when a row is the model's answer for its facts: a valid `p`, or a malformed answer after the retry."""
     return row.p is not None or (row.error or "").startswith(INVALID_PREFIX)
+
+
+def is_no_forecast(row: ModelSnapshot) -> bool:
+    """True for a final "no forecast" (malformed answer after the retry), not for a retried first attempt."""
+    error = row.error or ""
+    return row.p is None and error.startswith(INVALID_PREFIX) and not error.endswith(RETRY_SUFFIX)
 
 
 def answered(session: Session, question_id: int, model_id: str, input_hash: str) -> bool:
@@ -252,7 +259,7 @@ async def ask_model(client: httpx.AsyncClient, factory: sessionmaker[Session], s
         parsed = mp.parse_answer(result.content) if result.error is None else mp.ParsedAnswer(None, result.error)
         error = None if parsed.p is not None else f"{INVALID_PREFIX}: {parsed.reason}"
         if parsed.p is None and attempt < MAX_ATTEMPTS:
-            error += " (retrying)"
+            error += RETRY_SUFFIX
         await asyncio.to_thread(_store, factory, snapshot_row(call, body, result, parsed.p, error))
         report.calls += 1
         if parsed.p is not None:

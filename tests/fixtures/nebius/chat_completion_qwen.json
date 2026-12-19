@@ -1,0 +1,25 @@
+{
+  "id": "chatcmpl-fixture-qwen",
+  "object": "chat.completion",
+  "created": 1797710000,
+  "model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"probability\": 0.35}"
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 118,
+    "completion_tokens": 9,
+    "total_tokens": 127
+  },
+  "_fixture": {
+    "source": "constructed from the OpenAI-compatible /chat/completions response schema (Token Factory is OpenAI-compatible); NOT recorded live: the account returned 402 on 2026-12-19",
+    "replace_with": "a recorded response once credits are added (tests/test_nebius_live.py)"
+  }
+}
