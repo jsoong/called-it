@@ -72,7 +72,10 @@ Kept current by every task. Target layout and rules: SPEC §2.1 and §3. This fi
 | `data/replay/blind_replay_v2.json` | T19, not committed yet (fallback, D-036): the frozen Friday live rounds, written by `scripts/build_replay_v2.py` after deploy. When present and valid, its items play before the v1 items. |
 | `data/replay/blind_replay_v1.json` | 3 Blind Replay items (KNYC Dec 14, KMDW Dec 14, KMDW Dec 15) with `visible_before_answer` (the only fields a page may show before the answer). Loaded once at startup by `app/services/replay.py`. |
 | `data/changelog.yaml` | Public changelog (PROG-1), rendered at `/changelog`; its newest entry is `/version`'s `version` (D-001). v1 added in T04. |
-| `scripts/check_invariants.py` | SPEC §9 scans (frozen after T00; T22 may only add checks). See D-003. |
+| `scripts/check_invariants.py` | SPEC §9 scans (frozen after T00; T22 may only add checks). See D-003. T22 added: banned words in `app/**/*.py` string literals (not the two filter-list modules), phone shapes in every other file (string literals for Python; not SPEC/CLAUDE/REQUIREMENTS/itself/test code), `secret-log`/`pii-log` (AST: `print`/`log.*` calls passing secret settings, `.get_secret_value()`, or phone/handle/chat-id variables), `pii-column` (`app/models.py`), `env-file` (no tracked or un-ignored `.env*`/database files), and `pages`: the app built in-process on a temp SQLite file (scheduler off, no Linq/Nebius/alert clients, a canary text player) with every public GET route rendered and scanned (200 for public pages, banned words, phones, secret shapes, `.env` values, the canary's chat id/hash, REPLAY/LIVE banners, `/about` + README attribution); `--no-pages` skips it. D-037. |
+| `scripts/acceptance.py` | T22: read-only check of a running site (`--base-url`, default `PUBLIC_BASE_URL`): public pages 200 within 3 s, `/version` + `/healthz`, REPLAY/LIVE banners, blind (no reveal on cookie-less `/live`; no probability-like keys in `/api/turns`, `/status.json`), no phone shapes except the line advertised in the page's `sms:` link, no banned words, `/about` attribution, unsigned and badly signed `POST /webhooks/linq` → 401, `/changelog` headings v1–v3. Exit 0/1/2 (unreachable). `run_checks(client)` takes any `httpx.Client` (tests pass a `TestClient`). D-037. |
+| `scripts/smoke_concurrency.py` | T22 (NFR-9): in-process (`httpx.ASGITransport` + the app's lifespan), temp SQLite, fixed clock, one open D1, fake Linq client, a run-time signing secret. Wave 1: `n` new texters send PLAY at once; wave 2: `n` × `GET /`, `n` × `POST /replay/answer`, `n` answers and `n // 5` redeliveries together. Checks: no 5xx, statuses, dedupe, every event `done`, one forecast per player, unique idempotency keys (sent = logged), ≤ 3 texts per inbound, link-free first texts, typing + tapback before each reveal, webhook p95 ≤ 5 s. |
+| `scripts/replay_all.py` | T22 (NFR-7): read-only rebuild of every settled question: the reading from its stored raw payload (IEM CLI / ACIS / AWC or NWS METAR, with settlement's own parsers), the outcome, each forecast's lock-time snapshot and model-snapshot bindings, and BS/BS_ref/BS_raw/model BS/edge vs the stored `scores` row (1e-12); void questions have no scores; no orphan scores. Ids only in its output; exit 0/1/2. |
 
 ## Request flow
 
@@ -302,6 +305,13 @@ replay and live share text, never mid-round or when paused, no nickname/vote/pho
 `PUBLIC_BASE_URL` and request fallback, `share.js` served; `test_board_proof_blind.py` — `/proof`, `/api/turns`,
 `/leaderboard` (both cohorts, htmx, four cookies) scanned with open questions, locks and feed rows present, plus a
 deliberately injected baseline that the scan must catch).
+
+Hardening (T22: `test_hardening_scans.py` — every visitor POST route enumerated and blind-scanned with bad answers,
+wrong ids, nicknames and replay answers; texts before a lock (PLAY, HELP, RULES, SCORE, WEB, chatter) carry no hidden
+number and the reveal shows only the locked question's; every GET route incl. admin with the bearer scanned for the
+texters' numbers in five formats, chat ids and hashes after real bot rounds; `test_check_invariants.py` — the new
+checks; `test_acceptance_script.py`, `test_smoke_concurrency.py`, `test_replay_all.py` — the scripts pass on the real
+app and fail on each injected fault).
 
 ## Weather inputs (T06 adapters; sources verified in T01)
 
