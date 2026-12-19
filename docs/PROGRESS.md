@@ -642,7 +642,7 @@ One entry per task, newest last (format: SPEC §11).
   <live url>` (no secrets; exit 0 expected; 2 = unreachable). Evidence export (USR-4/6) for T23; `p_ref` refit in
   `replay_all`; suite time ~2 min 7 s (just over SPEC §10's 2 min).
 
-## T21 v4: answers in words and ratios, measured from the text log — 2026-12-19 20:45 ET
+## T21 v4: answers in words and ratios, measured from the text log — 2026-12-19 20:31 ET
 - Inputs: **outside-user feedback was missing** (`feedback/user-feedback.md` didn't exist; H12 not ready), and the
   card's fallback source, **real usage from the DB, wasn't reachable** either (local `DATABASE_URL` is SQLite with no
   file, `PUBLIC_BASE_URL` empty, no deployed URL recorded). So no outside text was read, the fix comes from own
