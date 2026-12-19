@@ -7,7 +7,12 @@
 
 <div class="card">
   <h2 style="margin-top:0">Texting craft</h2>
-  <p>The iMessage and SMS features the text game uses (typing indicator, reactions, contact card), each with a note on where you'll see it. Arrives with text play in v2.</p>
+  <p>What the text game does beyond sending text, counted live from the message log. Typing and reactions show on iMessage (blue bubbles); plain SMS gets the same game without them.</p>
+  <ul class="craft-list">
+    {% for item in craft %}
+    <li><strong>{{ item.name }}</strong>: {{ item.what }} <span class="muted">({{ item.where }}{% if item.count is not none %} · {{ item.count }} {{ item.count_label }} so far{% endif %})</span></li>
+    {% endfor %}
+  </ul>
 </div>
 <div class="card">
   <h2 style="margin-top:0">Live text feed, anonymized</h2>

@@ -421,3 +421,45 @@ One entry per task, newest last (format: SPEC §11).
   dashboard; today it is the phone that texted the line, and the web panel/QR show it.** BACKLOG: the brief's proof
   routes (`/api/health`, `/api/turns`, `/api/brain`, START button, counters), a fail-closed check of the text number,
   the contact card PATCH for T17, line reputation on `/status`.
+
+## T12 Linq bot: webhook, keywords, lock/reveal by text — 2026-12-19 16:57 ET
+- Built: `app/channels/linq/` — `client.py` (`LinqClient`: sends to `POST /v3/chats/{id}/messages` with the key in the
+  body, byte-identical retries on 5xx/timeouts, 429 after `Retry-After` ≤ 60 s, 409/2009 once; typing, `like` tapback,
+  chat lookup, phone numbers, subscriptions; 29 sends per chat per minute; `opted_out`/`chat_blocked`), `webhooks.py`
+  (`POST /webhooks/linq`: Standard Webhooks signature over the raw body with the env or `app_kv` secret, ±5 min, any
+  `v1,` entry; dedupe on body `event_id` and (type, message id); sanitized payload (salted handle hashes, no display
+  names, scrubbed text) stored `pending` with `received_at` = request arrival; 200 at once, processing in
+  `BackgroundTasks`; `ensure_webhook`; `check_line`), `bot.py` (`LinqBot`: per-chat lock, atomic claim, `sweep`;
+  keyword router (PLAY/START [tag | judge keyword], STOP family once + silence, HELP, RULES, SCORE, WEB as a link
+  message, FEEDBACK), onboarding CONSENT+Q in one link-free message, `PUBLIC_PLAYER_CAP` → CAPPED, judge keyword →
+  tester + bypass, group guard once per chat, `is_group: null` lookup, health gate (`CRITICAL`/`BLOCKED`), answer flow
+  `play.lock(lock_ts=received_at)` → typing → tapback (iMessage/RCS) → REVEAL → NEXT, ASK_NUMBER once per question,
+  CLOSED/first-answer-stands notes, safe re-runs; `LinqNotifier` for settlement texts), `messages.py` (SPEC §6.2 copy,
+  ≤ 6 lines, plain text, ≤ 3 per inbound, no link first, key charset, override only on STOP). `process_webhooks` job
+  (60 s). `POST /admin/linq/ensure-webhook` (create/reuse, secret to `app_kv` and never returned, `missing_secret`
+  warning, other subscriptions untouched, plus the line check that hides the text panel when `LINQ_PHONE_NUMBER` isn't
+  the line, kept across restarts). `/proof` craft list with live counts (`services/proof.py`). Migration 4
+  (`webhook_events.message_id`, `attempts`, unique (type, message id)). `notify.eligible` skips unhealthy chats.
+  `create_app(linq_client=)`; the Linq notifier replaces `NullNotifier` whenever `LINQ_API_KEY` is set.
+- Decisions: D-031 (background processing + claim/sweep, re-run safety, which question a number answers, keyword
+  details incl. Linq's whole-message opt-out words, onboarding extras, cap re-checks, health gate, group claim in
+  `app_kv`, typing/tapback rows, sanitizing without a salt, the line check, banned words via `core/wording.py`).
+- Verified: `pytest -q -m "not live"` 1392 passed (89 new: `test_linq_bot.py`, `test_linq_webhook.py`,
+  `test_linq_client.py`, `test_linq_migration.py`); `ruff check .` clean; `scripts/check_invariants.py` OK. Card items:
+  valid/bad/stale/future/tampered/missing/duplicate signatures; STOP once (with `override_optout`) then silence until
+  START; PLAY with a tag; judge keyword from `JUDGE_KEYWORD` bypasses the cap and sets `is_tester` (never stored as a
+  tag); #71 capped without a link, WEB as its own link message; group → exactly one reply; first outbound link-free;
+  every message ≤ 6 lines and ≤ 3 per inbound; typing + tapback before the reveal (no tapback on SMS); ambiguous/
+  yes-no → one ASK_NUMBER; a queued pre-deadline answer swept after a newer snapshot locks at `received_at` and its
+  reveal shows the stored lock-time numbers; settlement text sent once per player per question, held at 02:00 ET and
+  07:29 ET, sent at 07:30 ET; client retries (5xx, timeout, 429) reuse the hyphenated key in the body; a crashed
+  worker's re-run reuses `in-{id}-{n}`. Mutation check: 14 deliberate bugs (lock_ts = processing time, tapback on SMS,
+  50-min signature window, no STOP override, group answered every time, link first, STOP confirmed twice, stopped
+  player answered, ASK_NUMBER every time, judge capped, key changed by the client, no 5xx retry, re-run not
+  recognized, unhealthy chats texted) all failed the suite; files restored byte for byte.
+- Not done / follow-ups: nothing real was sent (fake client only); the first real round trip happens after deploy.
+  **Jason / autopilot after deploy:** `POST /admin/linq/ensure-webhook` (bearer `ADMIN_TOKEN`) with `PUBLIC_BASE_URL`,
+  `LINQ_API_KEY`, `PHONE_HASH_SALT` and a private `JUDGE_KEYWORD` set on Railway; if it reports `line_check:
+  "mismatch"`, set `LINQ_PHONE_NUMBER` to the Linq line (T11 finding). T17: contact card + confetti on the same
+  client/notifier. T18: feed + `/api/*` brief routes (BACKLOG). BACKLOG: burst note, delivery latency, payload
+  pruning after the sandbox, in-memory limits for one replica, admin webhook view.

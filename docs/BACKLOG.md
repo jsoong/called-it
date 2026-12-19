@@ -84,11 +84,20 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   numbers, raw chat ids or open-question hidden numbers) and 5 redacted messages on the public page, `POST /api/brain`
   wired to a public browser tester (through `services/play.py`, so blind until lock), a visible START button
   (`sms:<LINQ_PHONE_NUMBER>&body=START`), and persisted counts of unique Linq senders and web page visits. Full list
-  in `docs/api-notes/linq.md`. (T11 → T12/T18)
-- Fail closed on a wrong text number: at startup or in `/admin/linq/ensure-webhook`, compare `LINQ_PHONE_NUMBER` with
-  `GET /v3/phone_numbers` and hide the play-by-text panel, `sms:` link and QR when it isn't the line, so a personal
-  phone can't be shown publicly (T11 found exactly that in `.env`). (T11 → T12)
+  in `docs/api-notes/linq.md`. (T11 → T12/T18; T12 did the craft list on `/proof` and keeps accepting `START`;
+  the `/api/*` routes, the START button, the 5 redacted messages and the counters are left for T18, which builds the
+  feed from `message_log`.)
 - Contact card: the line's card exists but is inactive with no name or image; T17 must `PATCH /v3/contact_card` (a
   `POST` returns 409 / 2014) and confirm `is_active: true` before sharing. (T11 → T17)
 - Line health on `/status`: show the line's `reputation.state` (`GET /v3/phone_numbers`) and alert on the
   `phone_number.status_updated` webhook; respect chat `AT_RISK`/`CRITICAL` in the LINQ-7 nudge. (T11)
+- Text bot: a player who texts several numbers in one burst gets each handled in order; a "you sent two numbers, the
+  first one locked" note could replace today's re-shown question. Only if real players do it. (T12)
+- Text bot: `message.delivered` events are stored and marked done but not used; `/proof` (T18) could show delivery
+  latency for iMessage from them. (T12)
+- Text bot: `webhook_events` keeps every sanitized payload (text bodies with digit runs scrubbed). Prune rows older
+  than 30 days after the sandbox ends, with the other phone-linked records (NFR-4 sunset). (T12)
+- Text bot: the per-chat send limit and the chat locks live in process memory; with one replica that is enough. A
+  second replica would need them in the database. (T12)
+- Text bot: an admin view of recent webhook events (status, error, attempts; no payloads) would make text issues
+  quicker to see than `/admin/jobs`. (T12)

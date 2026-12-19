@@ -31,7 +31,7 @@ from app.core.nickname import clean_nickname
 from app.core.parser import parse_probability
 from app.db import session_scope
 from app.models import Forecast, Player, Question
-from app.services import benchmark, history, play, players, replay
+from app.services import benchmark, history, play, players, proof, replay
 from app.stations import get_station
 from app.timeutil import as_utc
 
@@ -85,6 +85,13 @@ def qr_svg(panel: TextPanel) -> bytes:
     segno.make(panel.sms_href, error="m").save(buffer, kind="svg", scale=8, border=2, xmldecl=False,
                                                title=f"Text {panel.keyword} to {panel.number_display}")
     return buffer.getvalue()
+
+
+def hide_text_panel(app: Any) -> None:
+    """Hide the play-by-text panel, the `sms:` link and `/qr.svg` (the configured number isn't our Linq line, so it
+    must never be shown publicly; T12 line check)."""
+    app.state.templates.env.globals["text_panel"] = None
+    app.state.qr_svg = None
 
 
 def make_templates(settings: Settings, version_info: dict[str, str]) -> Jinja2Templates:
@@ -391,9 +398,11 @@ def leaderboard(request: Request) -> HTMLResponse:
 
 
 @router.get("/proof", response_class=HTMLResponse)
-def proof(request: Request) -> HTMLResponse:
-    """Proof page placeholder (Linq craft, anonymized SMS feed, Nebius calls) until T18."""
-    return render(request, "proof.html")
+def proof_page(request: Request) -> HTMLResponse:
+    """Proof page: the Linq craft list with live counts (T12); the anonymized feed and Nebius calls come with T18."""
+    with session_scope(request.app.state.session_factory) as session:
+        craft = proof.linq_craft(session)
+    return render(request, "proof.html", craft=craft)
 
 
 @router.get("/about", response_class=HTMLResponse)

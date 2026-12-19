@@ -302,3 +302,21 @@ events, subscriptions}; guides/platform/{rate-limits, debugging}; guides/resourc
 api/resources/… for messages (create, add_reaction), chats (list, retrieve, share_contact_card, messages send,
 typing start/stop), webhook_subscriptions (create, list), webhook_events (list), phone_numbers (list),
 contact_card (retrieve).
+
+## How the app uses it (T12, D-031)
+
+- `app/channels/linq/client.py` sends only `POST /v3/chats/{chatId}/messages` with `message.idempotency_key`
+  (`in-{inbound message id}-{n}`, `settle-{question}-{player}`); retries resend the identical body (5xx/timeouts with
+  1 s/2 s backoff, 429 after `Retry-After` up to 60 s, 409/2009 once after 3 s); 403/2024 → player stopped, other
+  403 and 409/2013 → chat marked `BLOCKED`. Typing (`POST /chats/{id}/typing`) and the `like` tapback
+  (`POST /messages/{id}/reactions`, iMessage/RCS only) are retried once on 5xx only. At most 29 sends per chat per
+  rolling minute, locally.
+- `POST /webhooks/linq` verifies the Standard Webhooks signature over the raw body (env and `app_kv` secrets, ±5 min),
+  dedupes on the body's `event_id` and on (`event_type`, message id), stores the payload with handles hashed, answers
+  200, then processes in the background; `process_webhooks` sweeps leftovers every minute.
+- `POST /admin/linq/ensure-webhook` lists subscriptions, reuses the exact target URL or creates one for
+  `message.received`, `message.failed`, `message.delivered`, storing the creation-only secret in `app_kv`
+  (`linq_webhook`) before answering; it also compares `LINQ_PHONE_NUMBER` with `GET /v3/phone_numbers`
+  (`phone_numbers[].phone_number`) and hides the public text panel on a mismatch.
+- Not used yet: effects (confetti) and the contact card (T17), threaded replies, `message.delivered` latencies (T18
+  may read them), `GET /v3/chats/{id}` except when `chat.is_group` is null.
