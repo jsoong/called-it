@@ -33,7 +33,8 @@ answers and an optional nickname (≤ 24 characters; no phone numbers or emails)
 
 **By text** (T12): text `PLAY` (or anything) to the game number. The first reply is one message with what we store,
 how to quit (`STOP`) and the first question; it has no link. Reply with a chance from 0 to 100 (`65`, `65%`, `.65`,
-`coin flip`). Your first answer locks; the bot shows it's typing, adds a "like" tapback to your answer, then sends
+`coin flip`, and since v4 `7 out of 10`, `1 in 3`, `3/4` or `seventy`). Your first answer locks; the bot shows it's
+typing, adds a "like" tapback to your answer, then sends
 the reveal (you, the baseline, raw sims, each AI pick, the crowd once 3+ people locked, and the forecast facts) and
 the next question. A yes/no or several numbers get one "reply with one chance" nudge per question. Once you've called
 everything open, a new number gets "your first answer stands" and a "thanks" gets a reminder of when results come. Keywords (any
@@ -147,7 +148,10 @@ never counted in outside totals). Settlement texts that come due between 23:00 a
 - **Thresholds:** whole degrees from `⌊x̂⌋ − 2` to `⌈x̂⌉ + 3` whose baseline sits between 15% and 85%; each question
   aims at 30%, 50% or 70% in a rotating order, so a flat "50%" can't keep pace with the baseline.
 - **Reading your answer:** plain rules, no AI. `65`, `65%`, `.65`, `65 percent`, `coin flip` all work; a quoted
-  temperature like `45F` is ignored; two different numbers get one friendly re-ask instead of a guess.
+  temperature like `45F` is ignored; two different numbers get one friendly re-ask instead of a guess. Since v4 a
+  single ratio (`7 out of 10`, `1 in 3`, `3/4`) or a number in words (`seventy`, `sixty-five percent`) works too,
+  tried only when the rules above find no usable number, so nothing they read changes; a date like `12/19` and
+  "no one knows" still don't lock.
 - **Scoring:** Brier score `(p − outcome)²` (lower is better); your **edge** is the baseline's Brier minus yours
   (positive means you beat it). The leaderboard ranks by mean edge and marks anyone with fewer than 10 settled
   forecasts as provisional.
@@ -249,6 +253,10 @@ python scripts/acceptance.py --base-url https://<site>   # read-only check of a 
                                        # banners, blind, no phone numbers, unsigned webhook → 401, changelog v1–v3)
 python scripts/build_replay_v1.py --check   # Blind Replay data vs the recorded IEM payloads (offline)
 python scripts/build_replay_v2.py --check   # live-round replay file, if present (absent = the replay serves v1)
+python scripts/usage_metrics.py             # PROG-4: share of text answers that couldn't be read, re-read by the v3 and
+                                       # v4 parsers, outside players and testers apart; --change-at 2026-12-20T02:00:00Z
+                                       # adds asks-for-a-number before/after; GET /admin/export/usage (bearer ADMIN_TOKEN)
+                                       # or --database-url (SELECTs only); aggregates only
 python scripts/build_benchmark.py --check    # benchmark JSON rebuilds exactly from stored inputs; point in time on every row
 python scripts/spike_weather.py --no-write  # network, read-only: re-verify every weather API (T01)
 python scripts/spike_linq.py               # network, GET only: Linq auth, line, subscriptions, chats (T11); --offline
@@ -397,3 +405,6 @@ after texters have played. Web players are a random cookie id plus their answers
   intervals under-cover with so few dates.
 - The Blind Replay has three items. The v1 days have no "N of 82 sims" or AI lines (Normal baseline only); the frozen
   Friday live rounds that carry them join only once `blind_replay_v2.json` is exported and committed (T19 fallback).
+- No outside-player feedback had arrived when v4's answer fix shipped, so it comes from own testing; its measure
+  (`scripts/usage_metrics.py`, the share of text answers that couldn't be read) needs the live database and is run
+  after deploy.

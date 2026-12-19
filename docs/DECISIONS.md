@@ -960,3 +960,41 @@ every score" means. `PUBLIC_BASE_URL` was empty in this worktree and H03 (`docs/
 **Consequence:** The gate now renders the site on every merge and catches copy, privacy and secret slips in code and
 pages, not just in templates. Running `python scripts/acceptance.py --base-url <live url>` after deploy is the one
 remaining live check (needs no secrets).
+
+## D-038 v4 fix without outside feedback or usage data: ratios and number words in text answers, measured from the log (T21)
+**Context:** T21 asks for the most valuable fix from outside-user feedback, a test, a before/after metric from the
+event log (PROG-4) and a v4 changelog line. `feedback/user-feedback.md` didn't exist (H12 not ready), and the card's
+fallback (real usage from the DB) wasn't reachable either: the worktree's `DATABASE_URL` is a local SQLite path with
+no file, `PUBLIC_BASE_URL` is empty, and nothing in the repo records the deployed URL. So no outside text, parse
+failure or drop-off could be read.
+**Decision:**
+- **Which fix.** By text, the one place a player can type anything is the answer, and a text that doesn't parse costs
+  the player a round trip (ASK_NUMBER) and then silence (asked once per question, SPEC §6.2), right at their first
+  question. Own testing of chance phrasings the v3 rules refuse found two clear, unambiguous families: a ratio
+  (`7 out of 10`, `1 in 3`, `3/4`) and one number in words (`seventy`, `sixty-five percent`, `a hundred`,
+  `zero chance`). The parser now reads them (rule 6 in `app/core/parser.py`, reasons `ratio` / `words`), still
+  regex + `Decimal`, no LLM (CORE-3).
+- **No v3 reading changes.** Rule 6 runs only when the §5.5 rules end in `ambiguous` (ratios have two numbers) or
+  `no_number` (words have none). Every text v3 reads keeps exactly its value (randomized test), and the 30-case table,
+  extras and property test are untouched. `parse_probability(text, extended=False)` is the v3 parser, kept so the
+  metric re-reads the same texts both ways.
+- **Guards, because answers lock for good.** A ratio needs N ≤ M, M from 2 to 100, and no other number in the text;
+  with `/` only M in {2, 3, 4, 5, 10, 100}, so a date like `12/19` stays `ambiguous`. A tens/teens/hundred word counts
+  anywhere (like a digit token does today: `"65 feels warmer"`); a single-digit word only with `%`/`percent`/`chance`
+  after it or as the whole text, so prose such as "no one knows" or "five more minutes" stays `no_number`. Two number
+  words → `ambiguous` (one ASK_NUMBER). A word temperature (`forty F`, `ten degrees`) is skipped. `1 in 3` stores
+  0.333… unrounded (§2: unclipped floats; shown as 33%).
+- **The metric.** `services/usage.py` defines an *answer text* as an inbound text the bot logged as `answer` for a
+  question its sender hadn't locked before it arrived (the locking text counts; chatter after a lock doesn't), with
+  its words from the stored, sanitized webhook payload. It reports, for outside players and testers apart (USR-2):
+  the share that couldn't be read by the v3 parser and by today's (same texts), what rule 6 newly reads, the reasons
+  still unread, and with `change_at` the answer texts and ASK_NUMBER replies before vs at/after that time. Aggregates
+  only. Exposed as `GET /admin/export/usage[?change_at=]` (bearer, read-only; a time without a zone → 422) and
+  `scripts/usage_metrics.py` (GET from `PUBLIC_BASE_URL`, `--database-url` SELECTs only, `--from-json`; exit 0/1/2).
+- **Changelog honesty.** The v4 line cites `source: "own test"`, not "usage data" or an outside user: neither existed
+  when this shipped, and the evidence says so and points to the built-in measure. The changelog entry opens `v4`
+  (T23 completes it and tags), so from this deploy `/version` reports `v4` (it reads the newest changelog entry,
+  D-001); T19's test that pinned v3 as newest now finds v3 by version.
+**Consequence:** PROG-3's outside-user change is still open until Jason pastes `feedback/user-feedback.md`; PROG-4's
+number comes from running `python scripts/usage_metrics.py` against the live app after deploy (BACKLOG), and the v4
+evidence line can then quote the measured rates.
