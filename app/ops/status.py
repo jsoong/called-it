@@ -29,6 +29,7 @@ from app.jobs.scheduler import JobRegistry
 from app.models import Forecast, JobRun, ModelSnapshot, Question, Score, Settlement, WebhookEvent
 from app.ops import alerts
 from app.services import players
+from app.services.models_llm import nebius_usage  # one spend rule for /status and the cap (D-028)
 from app.services.slate import expected_settlement_utc
 from app.timeutil import as_utc, iso_utc
 
@@ -260,15 +261,6 @@ class Usage:
     nebius_calls: int
     nebius_spend_usd: float
     nebius_limit_usd: float
-
-
-def nebius_usage(session: Session, day: date) -> tuple[int, float]:
-    """`(calls, spend in USD)` of Nebius calls whose `model_ts` falls on UTC day `day` (unknown costs count as 0)."""
-    start = datetime.combine(day, time(0, 0), tzinfo=UTC)
-    window = (ModelSnapshot.model_ts >= start, ModelSnapshot.model_ts < start + timedelta(days=1))
-    calls = session.scalar(select(func.count(ModelSnapshot.id)).where(*window)) or 0
-    spend = session.scalar(select(func.coalesce(func.sum(ModelSnapshot.cost_usd), 0.0)).where(*window)) or 0.0
-    return int(calls), float(spend)
 
 
 def usage_today(session: Session, settings: Settings, now: datetime) -> Usage:
