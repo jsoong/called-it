@@ -12,6 +12,7 @@
     <li><strong>Precomputed:</strong> the Blind Replay days. Three settled daily highs from Dec 14–16, 2026 were prepared in advance from recorded data and hand-checked; each card carries the label "Dec 14–16 settled NWS highs; NBM MOS". Your Brier score and edge are computed when you answer.</li>
     <li><strong>Not in v1:</strong> the 82 physics simulations, the open-weight AI picks and the crowd. They need live forecasts and arrive with live rounds, so the replay compares you with the baseline only.</li>
     <li><strong>Live round:</strong> the question, threshold and morning NBM forecast come from the latest stored forecast snapshot; your answer locks against the snapshot current when it arrived, and the reveal shows the numbers from that same moment. We store a random browser ID (a cookie, no login) and your answers to score you. If the forecast data isn't fresh, the live round pauses instead of guessing.</li>
+    <li><strong>Benchmark:</strong> the <a href="/benchmark">preliminary benchmark</a> is precomputed offline from stored NOAA data for Dec 1–16, 2026, with its design written down before any score and four city-days checked by hand. The open-model cells stay empty until the models are run on it.</li>
     <li><strong>Mocked:</strong> nothing a player sees. Automated tests use recorded data and never touch the live game.</li>
   </ul>
 </div>

@@ -354,3 +354,39 @@ One entry per task, newest last (format: SPEC §11).
   `players.contact_counts(...).public` and mark webhook events `done` (the Linq row reads those). Jason: set
   `ALERT_WEBHOOK_URL` and `LINQ_SANDBOX_EXPIRES_AT` on Railway, then `POST /admin/alerts/test`. BACKLOG: database-down
   alert, stale-job alert, "recovered" post, per-source stale marks, degraded-source alerts.
+
+## T20 Preliminary benchmark (G = 16, gated) — 2026-12-18 21:25 ET
+- Built: `docs/benchmark_preregistration.md` (design, committed before any score); `app/core/benchmark.py` (pure:
+  point-in-time contract `assert_point_in_time` → `PointInTimeError` unless 00Z run + 6 h ≤ 13:00 UTC, climatology
+  dates < 2026-12-01, observations before the target; K = 20 bins of 2 °F around the climatology median `c`; ACIS
+  climatology shares; statistical NWP baseline bias-corrected / raw b = 0 with continuity correction; RPS, Brier;
+  Nebius prompt + strict 20-bin parser; date-clustered percentile bootstrap, 10,000 resamples, seeded);
+  `scripts/build_benchmark.py` (`--fetch` read-only GETs → trimmed `data/benchmark/inputs_g16.json`; build →
+  `data/benchmark/prelim_g16.json`; `--check`; `--models` Nebius runner, unused); `data/reconciliation_audit.md`
+  (4 city-days hand-verified, one per station, from the raw bulletins, raw NBS JSON and ACIS);
+  `app/services/benchmark.py` (the BENCH-5 gate: results parse + point in time on every row + ≥ 3 matching
+  `Verdict: PASS` days, else "In progress" with no numbers); `GET /benchmark` (caveat card first, 2 × 2 grid with
+  CIs and Missing cells, comparisons with "edge only if the CI excludes zero" verdicts, point-in-time line, models and
+  release dates, audit list, design, verified arXiv links, label "Precomputed offline from stored NOAA data"); nav
+  "Benchmark"; `/about` line; README section.
+- Results (64 city-days, 64 of 64 rows pass point in time): RPS climatology 0.130 [0.114, 0.146], statistical
+  baseline bias-corrected 0.025 [0.018, 0.034], raw 0.025 [0.018, 0.034]; NBM baseline − climatology RPS −0.105
+  [−0.122, −0.088] (clear); bias-corrected − raw: RPS +0.000 [−0.002, +0.002] (no clear difference), Brier −0.008
+  [−0.016, −0.002]. Nebius arms: Missing (not run).
+- Decisions: D-029 (bins and binary event blind to the NBM, 00Z only, climatology window, baseline definition,
+  outcome = final CLI with ACIS agreement, Nebius arms missing + runner, gate format, audit by this task, copy).
+- Verified: `pytest -q -m "not live"` 1260 passed (105 new: `test_core_benchmark.py`, `test_benchmark_build.py`,
+  `test_benchmark_web.py`, `/benchmark` in the page checks; the blind route scanner walks it too); `ruff check .`
+  clean; `scripts/check_invariants.py` OK; `build_benchmark.py --check` OK. Point in time: boundary 07:00Z passes,
+  07:01Z/12Z/next-day fail, tz-aware instants, naive refused; the build stops on a 12Z/06Z/older target run and on a
+  late window run. RPS by hand (3-bin cases, uniform 2470/7600, K = 2 = Brier, perfect 0, worst 1). The four citations
+  were opened on arXiv (title, authors, dates). The audit's KMIA Dec 12 baseline was recomputed independently
+  (P = 0.0964, Brier 0.0093, RPS 0.0099, same as the JSON). Rendered page read by hand. Mutation check: 10 deliberate
+  bugs (07:00 boundary, no 6 h lag, RPS / K, inclusive cutoff, no continuity correction, ddof 0, row-level bootstrap,
+  gate at 2, gate ignoring point in time, build skipping the 00Z check) all fail the suite now; the last one survived
+  at first (the 12Z test was also caught by the 6 h rule) and got its own test; files restored byte for byte.
+- Data notes: IEM has no Nov 4 00Z NBS run (Dec 1–4 use 29 error pairs); ACIS lacks 30 KMDW climatology days (435
+  values); every CLI high equals ACIS.
+- Not done / follow-ups: Nebius arms (after T08: `--models`, see BACKLOG); σ-prior evidence and per-station extras in
+  BACKLOG. Jason: nothing required; the tab is live once merged. If you'd rather audit the days yourself, edit
+  `data/reconciliation_audit.md`; the gate re-reads it at startup.

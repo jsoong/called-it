@@ -26,3 +26,13 @@ Verified with live GETs on **2026-12-17 14:38 UTC** (T01, `scripts/spike_weather
 ## Fixtures
 
 `stndata_{KNYC,KMDW}_2026-12.json` — Dec 1–17 response unchanged, plus `_fixture`.
+
+## Long ranges (T20 benchmark, verified 2026-12-18)
+
+- One `StnData` call covers 30 years: `sid=KLAX&sdate=1996-01-01&edate=2026-12-17&elems=maxt` → 200, ~240 KB,
+  one row per day. Same for KNYC, KMDW, KMIA. KMIA: `MIAMI INTERNATIONAL AP` (uid 4451); KLAX: `LOS ANGELES INTL AP`
+  (uid 1978). Here, `meta=name,sids` was enough.
+- Missing values in the Nov 24 – Dec 23 windows, 1996–2025: KNYC 0, KMIA 0, KLAX 0, **KMDW 30** (`"M"`), so KMDW's
+  climatology samples hold 435 instead of 450 values.
+- KLAX had its Dec 17 value by the evening of Dec 18 (~21:10 ET), so ACIS fills
+  within a day; the benchmark only needs dates ≤ Dec 16.

@@ -171,3 +171,10 @@ li { margin: 0.3rem 0; }
 .state-wait { background: #e2e8f0; color: #1e293b; }
 .facts { list-style: none; padding-left: 0; }
 .facts li { margin: 0.45rem 0; }
+
+/* ---- /benchmark (T20): the caveat stays prominent; arms stacked inside the 2 × 2 cells ---- */
+.caveat { border: 2px solid var(--note); background: var(--note-bg); }
+.caveat h2 { margin-top: 0; color: var(--note); }
+.bench-table th[scope="row"] { min-width: 9rem; }
+.bench-arm { margin: 0 0 0.8rem; }
+.bench-arm:last-child { margin-bottom: 0; }

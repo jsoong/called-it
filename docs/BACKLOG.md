@@ -71,3 +71,11 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
 - A one-line "recovered" post when a job that alerted turns green again, so the channel shows the episode closed. (T16)
 - `/status` shows a "stale" mark per source once real cadences are known (e.g. NBM older than 3 h, an ensemble family
   older than 9 h); today only job states carry red/green (D-028). (T16)
+- Run the benchmark's Nebius arms once T08 has picked the models and the key is set:
+  `python scripts/build_benchmark.py --models --model "<id>|<Name>|<release date>"` (≈ 128 calls per model), then
+  commit `model_answers_g16.json` + the rebuilt `prelim_g16.json`. The design and gate don't change. (T20)
+- Refit the σ priors with the benchmark's error windows: the 30-day NBS 00Z error SDs ran ~2.2 °F (KNYC), ~1.9
+  (KMDW), ~1.3 (KMIA), ~1.5 (KLAX) in early December, vs priors 2.5 / 2.5 / 1.6 / 2.0. Use it as evidence only after
+  the event, as SPEC §5.1 says. (T20)
+- Benchmark extras not in BENCH-4: per-station tables, a reliability diagram for `high ≥ c`, and a second evaluation
+  time (06Z run → 13Z) as a labeled sensitivity check. (T20)
