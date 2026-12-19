@@ -132,6 +132,14 @@ def test_build_stops_when_the_target_run_is_not_the_00z_run(inputs) -> None:
         bb.build_row(inputs, bb.ModelAnswers(), "KNYC", D1)
 
 
+@pytest.mark.parametrize("run", [datetime(2026, 12, 1, 6, 0, tzinfo=UTC),  # passes the 6 h rule, not pre-registered
+                                 datetime(2026, 11, 30, 18, 0, tzinfo=UTC)])  # an older run
+def test_build_uses_only_the_preregistered_00z_run(inputs, run: datetime) -> None:
+    inputs.nbs["KNYC"][D1] = bb.NbsMax(run, inputs.nbs["KNYC"][D1].txn_f)
+    with pytest.raises(bm.PointInTimeError, match="not the 00Z run"):
+        bb.build_row(inputs, bb.ModelAnswers(), "KNYC", D1)
+
+
 def test_build_stops_when_a_window_run_is_too_late(inputs) -> None:
     past = date(2026, 11, 20)
     nbs = inputs.nbs["KMDW"][past]

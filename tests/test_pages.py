@@ -12,7 +12,7 @@ from app.channels.web import NAV
 from app.config import Settings
 from app.main import create_app
 
-PAGES = ["/", "/live", "/me", "/leaderboard", "/proof", "/about", "/changelog"]
+PAGES = ["/", "/live", "/me", "/leaderboard", "/proof", "/benchmark", "/about", "/changelog"]
 BANNED = re.compile(r"\b(bet|bets|betting|odds|wager|wagers|wagering)\b", re.IGNORECASE)
 TWO_ENTRIES = """
 - version: v1
