@@ -21,6 +21,7 @@ from typing import Any
 
 from app.channels import formatting
 from app.core.quiet_hours import QuietHours
+from app.core.wording import has_banned_word
 from app.services.leaderboard import PlayerRow, Scorecard
 from app.services.play import ModelPick, NextStep, Prompt, Reveal
 
@@ -30,7 +31,6 @@ TEXT_MAX_CHARS = 10_000  # Linq's limit per text part
 LINK_MAX_CHARS = 2_048
 SITE_TZ = "America/New_York"  # results ETA and other times not tied to one station
 KEY_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,255}$")
-_BANNED = re.compile(r"\b(bet|bets|betting|odds|wager|wagers|wagering)\b", re.IGNORECASE)
 _MARKDOWN = re.compile(r"\*\*|__|`|\]\(|^\s*#", re.MULTILINE)
 
 # message_log.kind values (String(16))
@@ -111,7 +111,7 @@ def check(message: Outgoing) -> list[str]:
             problems.append("text too long")
         if _MARKDOWN.search(text):
             problems.append("markdown in a plain-text message")
-        if _BANNED.search(text):
+        if has_banned_word(text):
             problems.append("banned word")
     else:
         link = message.link or ""

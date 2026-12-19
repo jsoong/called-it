@@ -31,7 +31,7 @@ from app.core.nickname import clean_nickname
 from app.core.parser import parse_probability
 from app.db import session_scope
 from app.models import Forecast, Player, Question
-from app.services import benchmark, history, play, players, replay
+from app.services import benchmark, history, play, players, proof, replay
 from app.stations import get_station
 from app.timeutil import as_utc
 
@@ -391,9 +391,11 @@ def leaderboard(request: Request) -> HTMLResponse:
 
 
 @router.get("/proof", response_class=HTMLResponse)
-def proof(request: Request) -> HTMLResponse:
-    """Proof page placeholder (Linq craft, anonymized SMS feed, Nebius calls) until T18."""
-    return render(request, "proof.html")
+def proof_page(request: Request) -> HTMLResponse:
+    """Proof page: the Linq craft list with live counts (T12); the anonymized feed and Nebius calls come with T18."""
+    with session_scope(request.app.state.session_factory) as session:
+        craft = proof.linq_craft(session)
+    return render(request, "proof.html", craft=craft)
 
 
 @router.get("/about", response_class=HTMLResponse)

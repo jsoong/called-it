@@ -653,3 +653,22 @@ def test_unused_message_log_columns_stay_phone_free(client, fake, clock) -> None
             assert value is None or "+1" not in value
     assert timedelta(0) <= clock() - NOW
     assert all(isinstance(r, MessageLog) for r in log_rows(client))
+
+
+# ===================================================================================================== /proof
+def test_proof_lists_the_craft_with_live_counts_and_nothing_personal(client, fake, clock) -> None:
+    from tests.linq_fakes import SENDER
+
+    seed_round(client)
+    onboard(client, fake, clock)
+    say(client, "65")
+    say(client, "PLAY", chat="group-9", is_group=True)
+    html = client.get("/proof").text
+    assert "Typing indicator" in html and "1 typing indicators so far" in html
+    assert "Tapback on your answer" in html and "1 tapbacks so far" in html
+    assert "3 texts verified and handled so far" in html  # PLAY, 65, the group text
+    assert "4 messages sent with a key so far" in html  # consent, reveal, next, GROUP
+    assert "1 group chats answered once so far" in html
+    assert SENDER not in html and SENDER[2:] not in html and "chat-a" not in html
+    for hidden in ("43%", "29 of 82", "68%", "61 of 82"):  # D2 is still open for this... and everyone else
+        assert hidden not in html
