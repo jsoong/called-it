@@ -15,15 +15,19 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from app.changelog import load_changelog
 from app.channels import formatting
 from app.channels.linq import bot as linq_bot
 from app.channels.linq import messages as copy
+from app.config import Settings
 from app.core.parser import parse_probability
 from app.db import session_scope
+from app.main import create_app
 from app.models import Forecast, Question
 from app.services import play
 from tests.linq_bot_fakes import FakeLinq, make_client, say, seed_round
 from tests.slate_fakes import add_player, add_question, add_snapshot, utc
+from tests.test_pages import BANNED
 from tests.weather_fakes import FakeClock, make_factory
 
 NOW = utc(2026, 12, 18, 15)  # 10:00 ET / 09:00 CT: D1 locks 17:00Z, D2 locks 18:00Z
@@ -260,3 +264,19 @@ def test_waiting_note_never_shows_while_a_question_waits_for_an_answer(client) -
     assert "will it reach 45°F or more?" in html and "open yet" not in html
     with client.app.state.session_factory() as session:
         assert session.scalar(select(Question.code).where(Question.code == "D2")) is None
+
+
+# ======================================================================================= v2 changelog (PROG-1/3)
+def test_changelog_shows_v2_first_with_every_change_sourced_and_evidenced(tmp_path, clean_env) -> None:
+    entries = load_changelog()
+    v2 = entries[0]
+    assert v2.version == "v2" and v2.date.endswith(" ET") and v2.tag_url is None  # placeholder until the repo is set
+    assert len(v2.changes) >= 2
+    assert all(c.source == "own test" or c.source.startswith("peer note PN-") for c in v2.changes)
+    assert all(c.evidence and "before:" in c.evidence for c in v2.changes[2:])  # the fixes carry before/after
+    settings = Settings(_env_file=None, database_url="sqlite://", github_repo_url="https://github.com/example/ci")
+    with TestClient(create_app(settings)) as web:
+        html = web.get("/changelog").text
+    assert html.index("Live round on the web and by text") < html.index("Blind Replay: three settled days")
+    assert 'href="https://github.com/example/ci/tree/v2"' in html
+    assert not BANNED.search(html)
