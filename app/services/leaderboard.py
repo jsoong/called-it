@@ -18,7 +18,7 @@ Numbers come from stored scores, snapshots and settlements only (NFR-7). Channel
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -31,7 +31,7 @@ from app.stations import get_station
 
 COHORT_OUTSIDE, COHORT_TESTERS = "outside", "testers"
 REF_BASELINE, REF_RAW, REF_CROWD, REF_MODEL_PREFIX = "baseline", "raw", "crowd", "model:"
-SOURCE_LABELS = {"iem_cli": "NWS", "acis": "NOAA ACIS fallback", "nws_metar": "NWS", "awc_metar": "NWS METAR"}
+SOURCE_LABELS = {"iem_cli": "NWS", "acis": "NOAA ACIS fallback", "nws_metar": "NWS METAR", "awc_metar": "NWS METAR"}
 
 
 # ================================================================================================= dataclasses
@@ -116,6 +116,10 @@ class Scorecard:
     n_players: int
     provisional: bool
     first_settlement: bool  # the player's first settled forecast (SMS adds the FEEDBACK line, SPEC §6.2)
+    kind: str = "daily_high"  # daily_high | hourly_temp (H1: the reading at `target_time_utc`, T15)
+    target_time_utc: datetime | None = None  # H1 target hour
+    tz: str = "America/New_York"  # the station's zone, for the H1 hour and report time
+    observed_at_utc: datetime | None = None  # H1: when the settling METAR was observed (`product_ts_utc`)
 
 
 # ================================================================================================== queries
@@ -264,4 +268,6 @@ def scorecard(session: Session, forecast: Forecast, models: ModelNames = ()) -> 
         source_label=SOURCE_LABELS.get(settlement.source or "", settlement.source or ""),
         p=forecast.p, brier=score.brier, brier_ref=score.brier_ref, brier_raw=score.brier_raw, edge=score.edge,
         hidden=hidden, brier_models=dict(score.brier_models or {}), rank=rank, n_players=n_players,
-        provisional=provisional, first_settlement=_first_settled_forecast_id(session, player.id) == forecast.id)
+        provisional=provisional, first_settlement=_first_settled_forecast_id(session, player.id) == forecast.id,
+        kind=question.kind, target_time_utc=question.target_time_utc, tz=station.tz,
+        observed_at_utc=settlement.product_ts_utc if question.kind == slate.KIND_HOURLY else None)

@@ -70,6 +70,29 @@ def when_label(moment: datetime, tz: str) -> str:
     return f"{local:%a} {short_day(local.date())}, {clock_label(moment, tz)}"
 
 
+def hour_label(moment: datetime, tz: str) -> str:
+    """A target hour in zone `tz` with its abbreviation, minutes only when not on the hour: `"3 PM EST"`,
+    `"9:30 AM EST"`."""
+    local = moment.astimezone(ZoneInfo(tz))
+    hour = local.hour % 12 or 12
+    minutes = f":{local.minute:02d}" if local.minute else ""
+    return f"{hour}{minutes} {'AM' if local.hour < 12 else 'PM'} {local.tzname()}"
+
+
+def target_hour_label(moment: datetime, now: datetime, tz: str) -> str:
+    """An H1 target relative to `now` in the station's zone: `"3 PM EST today"`, `"9 AM EST tomorrow"`, else
+    `"9 AM EST Sat Dec 19"`."""
+    day = moment.astimezone(ZoneInfo(tz)).date()
+    today = now.astimezone(ZoneInfo(tz)).date()
+    if day == today:
+        when = "today"
+    elif day == today + timedelta(days=1):
+        when = "tomorrow"
+    else:
+        when = f"{day:%a} {short_day(day)}"
+    return f"{hour_label(moment, tz)} {when}"
+
+
 def ago_label(moment: datetime, now: datetime) -> str:
     """How long before `now` `moment` was: `"just now"`, `"12 min ago"`, `"3 h ago"`, `"2 days ago"` (a future
     `moment` reads `"just now"`)."""

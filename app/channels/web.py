@@ -97,6 +97,7 @@ def hide_text_panel(app: Any) -> None:
 def make_templates(settings: Settings, version_info: dict[str, str]) -> Jinja2Templates:
     """Jinja environment with the site-wide values every page needs (nav, repo link, version, text panel)."""
     templates = Jinja2Templates(directory=TEMPLATES_DIR)
+    templates.env.filters["targethour"] = formatting.target_hour_label  # H1 target: "3 PM EST today" (T15)
     templates.env.globals.update(
         nav=NAV,
         github_repo_url=(settings.github_repo_url or "").rstrip("/") or None,

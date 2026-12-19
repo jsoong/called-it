@@ -7,13 +7,14 @@
   </div>
   <p class="replay-place">{{ q.city }} · {{ q.station_label }} <span class="muted">({{ q.station }})</span></p>
   {% if q.kind == "hourly_temp" and q.target_time_utc %}
-  <h2 class="replay-q" id="lq-{{ q.question_id }}">Temperature at {{ q.target_time_utc|when(q.tz) }}: {{ q.threshold_f|temp }} or more?</h2>
+  <h2 class="replay-q" id="lq-{{ q.question_id }}">Temperature at {{ q.target_time_utc|targethour(step.now, q.tz) }}: will it be {{ q.threshold_f|temp }} or more?</h2>
+  <p class="replay-fact">{{ q.anchor_name }} forecast for that hour: <strong>{{ q.nbm_value_f|temp }}</strong> <span class="muted">({{ q.nbm_run_utc|runlabel(q.nbm_fetched_at) }})</span></p>
   {% else %}
   <h2 class="replay-q" id="lq-{{ q.question_id }}">Official high {{ q.target_date|targetday(step.now, q.tz) }}: will it reach {{ q.threshold_f|temp }} or more?</h2>
-  {% endif %}
   <p class="replay-fact">Morning {{ q.anchor_name }} forecast: <strong>{{ q.nbm_value_f|temp }}</strong> <span class="muted">({{ q.nbm_run_utc|runlabel(q.nbm_fetched_at) }})</span></p>
+  {% endif %}
   {% if q.obs_temp_f is not none and q.obs_time_utc %}
-  <p class="replay-fact">Latest observation: <strong>{{ q.obs_temp_f|temp }}</strong> at {{ q.obs_time_utc|clock(q.tz) }}</p>
+  <p class="replay-fact">Latest routine observation: <strong>{{ q.obs_temp_f|temp }}</strong> at {{ q.obs_time_utc|clock(q.tz) }}</p>
   {% endif %}
   <form class="replay-form" method="post" action="/live/answer"
         hx-post="/live/answer" hx-target="#live" hx-swap="innerHTML show:#live:top"

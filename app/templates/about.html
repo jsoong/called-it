@@ -11,6 +11,7 @@
     <li><strong>Real:</strong> every number in the Blind Replay comes from public records. The forecast is the National Blend of Models (NBM) MOS forecast as issued that morning; the answer is the official NWS daily high from the final daily climate report. From v2, official NWS readings settle every live question, and forecasts are stored exactly as players saw them.</li>
     <li><strong>Precomputed:</strong> the Blind Replay days. Three settled daily highs from Dec 14–16, 2026 were prepared in advance from recorded data and hand-checked; each card carries the label "Dec 14–16 settled NWS highs; NBM MOS". Your Brier score and edge are computed when you answer.</li>
     <li><strong>Not in v1:</strong> the 82 physics simulations, the open-weight AI picks and the crowd. They need live forecasts and arrive with live rounds, so the replay compares you with the baseline only.</li>
+    <li><strong>Fixed-hour question:</strong> Central Park's temperature at 9 AM, 3 PM or 9 PM Eastern, locking 2 hours before. You see the NBM forecast for that hour and the latest routine observation; the open-weight AI models get exactly the same facts. It settles on the routine hourly report (METAR) closest to the hour, between 30 minutes before and 5 minutes after. If no such report has arrived 90 minutes after the hour, the question is void and nobody is scored on it.</li>
     <li><strong>Live round:</strong> the question, threshold and morning NBM forecast come from the latest stored forecast snapshot; your answer locks against the snapshot current when it arrived, and the reveal shows the numbers from that same moment. We store a random browser ID (a cookie, no login) and your answers to score you. If the forecast data isn't fresh, the live round pauses instead of guessing.</li>
     <li><strong>Benchmark:</strong> the <a href="/benchmark">preliminary benchmark</a> is precomputed offline from stored NOAA data for Dec 1–16, 2026, with its design written down before any score and four city-days checked by hand. The open-model cells stay empty until the models are run on it.</li>
     <li><strong>Mocked:</strong> nothing a player sees. Automated tests use recorded data and never touch the live game.</li>
@@ -28,7 +29,7 @@
 
 <h2>Stations</h2>
 <ul>
-  <li><strong>KNYC</strong>: New York, Central Park (America/New_York). Settles from the NWS daily climate report CLINYC.</li>
+  <li><strong>KNYC</strong>: New York, Central Park (America/New_York). The daily high settles from the NWS daily climate report CLINYC; the fixed-hour question from Central Park's routine hourly METAR (reports at :51 past the hour).</li>
   <li><strong>KMDW</strong>: Chicago, Midway Airport (America/Chicago). Settles from CLIMDW.</li>
 </ul>
 <p class="muted">A daily high covers local standard time, midnight to midnight.</p>
@@ -36,7 +37,7 @@
 <h2>The math</h2>
 <ul>
   <li><strong>Baseline</strong> (the leaderboard zero): the chance the official reading reaches the threshold <em>T</em>, centered on the NBM forecast <em>x̂</em>. In the Blind Replay it is a Normal curve: P = 1 − Φ((T − c − x̂) / σ), with σ = 2.5 °F for New York and Chicago daily highs. These spreads are priors, to be refit after the event. From v2 the live baseline takes its shape from 82 ensemble members (ECMWF and GEFS), each model's members re-centered on the NBM forecast with a minimum spread.</li>
-  <li><strong>Continuity correction <em>c</em>:</strong> official daily highs are whole °F, so "high ≥ T" is scored as "≥ T − 0.5" on the continuous forecast (c = 0.5). The fixed-hour question (v3) settles on the METAR reading, given to 0.1 °C and converted to decimal °F, so it compares ≥ T directly and has no correction (c = 0).</li>
+  <li><strong>Continuity correction <em>c</em> (and why the fixed-hour question has none):</strong> official daily highs are whole °F, so "high ≥ T" is scored as "≥ T − 0.5" on the continuous forecast (c = 0.5). The fixed-hour question settles on the routine METAR's T-group, a reading to 0.1 °C converted to decimal °F (2.2 °C is 35.96 °F), so it compares ≥ T directly and has no correction (c = 0). Its baseline uses the NBM value for that hour, each ensemble member's value at that hour, and a 1.5 °F minimum spread (a prior).</li>
   <li><strong>Thresholds:</strong> whole degrees near the forecast whose baseline sits between 15% and 85%. Each question aims at a 30%, 50% or 70% baseline in a rotating order, so a flat 50% can't keep pace.</li>
   <li><strong>Scoring:</strong> each forecast gets a Brier score, (chance − outcome)², where the outcome is 1 if it happened and 0 if not. Lower is better. Your <strong>edge</strong> is the baseline's Brier score minus yours, so a positive edge means you beat the baseline.</li>
   <li><strong>Leaderboard</strong> (from v3): ranked by mean edge; anyone with fewer than 10 settled forecasts is marked Provisional.</li>
@@ -46,6 +47,7 @@
 <ul>
   <li>Live forecasts and ensembles (from v2): <a href="https://open-meteo.com/">Open-Meteo</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</li>
   <li>Official observations and daily climate reports: <a href="https://www.weather.gov/">NOAA / National Weather Service</a> (public domain), retrieved through the <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a> (Iowa State University).</li>
+  <li>Routine hourly observations (METAR) for the fixed-hour question: NOAA's <a href="https://aviationweather.gov/">Aviation Weather Center</a> and the <a href="https://www.weather.gov/documentation/services-web-api">NWS API</a> (public domain).</li>
   <li>Blind Replay forecasts: NOAA National Blend of Models MOS guidance (<code>NBS</code>), from the Iowa Environmental Mesonet's MOS archive.</li>
 </ul>
 

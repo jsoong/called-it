@@ -59,6 +59,19 @@ the reveal says so when the NBM moved by 1 °F or more since you saw the questio
 no new question opens and the live round says it's paused; nothing is ever made up. If only one city is paused, you
 can call the other, and "Round done" names the city that isn't open yet (web and text) so you know to come back.
 
+The fixed-hour question `H1` (T15; first in the round whenever it is open): will Central Park's temperature be at
+least `T` °F at 9 AM, 3 PM or 9 PM Eastern? It locks 2 hours before the hour and the next one opens on the same
+5-minute roll (from 7 PM it asks about tomorrow's 9 AM). Before locking you see the NBM forecast for that hour and the
+latest routine observation (`NBM: 40°F for that hour (run 12Z) · Latest obs: 38.5°F at 1:51 PM EST`); the
+open-weight AI models get exactly the same facts, because both read the same stored snapshot, and a new routine
+observation makes a new snapshot (and new AI answers). H1 opens only with a routine observation at most 3 hours old.
+Its baseline uses the NBM value at that hour, every ensemble member's value at that hour and a 1.5 °F minimum spread.
+It settles every 5 minutes from 10 minutes after the hour on the **routine** METAR (not a special, `SPECI`) closest to
+the hour within 30 minutes before to 5 minutes after it, temperature from the report's T-group (0.1 °C → decimal °F),
+outcome "temperature ≥ T". AviationWeather.gov and the NWS API are read together (AWC text first, NWS fills gaps). No
+valid report yet → it waits; only once 90 minutes have passed with none does it void the question for everyone (no
+scores). If both feeds are down it keeps waiting and the job alerts.
+
 Settlement (server side since T09): from 01:00 local the next morning the app checks the official NWS daily climate
 report (CLI, via the Iowa Environmental Mesonet) every 15 minutes and settles only from the **final** overnight report,
 never the afternoon preliminary one; the outcome is "high ≥ T". If that report is still missing 6 hours after it
@@ -72,6 +85,9 @@ never counted in outside totals). Settlement texts that come due between 23:00 a
 
 - **Baseline** (the leaderboard zero): the chance the official reading reaches `T`, centered on the NBM forecast
   `x̂`; `c` = 0.5 °F for daily highs (official highs are whole degrees) and 0 for hourly readings.
+  - *Why H1 has no continuity correction:* daily highs are whole °F, so "high ≥ `T`" is scored as "≥ `T − 0.5`" on the
+    continuous forecast; H1 settles on the 0.1 °C METAR reading converted to decimal °F (2.2 °C = 35.96 °F) and
+    compares "≥ `T`" directly, so `c` = 0.
   - *Live rounds (from v2), ensemble-shaped:* take the 51 ECMWF and 31 GEFS members and subtract **each model's own
     mean**, so the usual ~2 °F gap between the two models can neither pass for spread nor drag the center. Pool the
     82 anomalies `a` (`σ_a` = their standard deviation), stretch them to at least the spread floor and center them
@@ -146,7 +162,9 @@ at forecasting the official daily high at Central Park, Chicago Midway, Miami an
   (public domain), via the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/).
 - Blind Replay forecasts: NOAA National Blend of Models MOS text guidance (`NBS`), via the Iowa Environmental
   Mesonet's MOS archive.
-- Live rounds (from v2) also read METARs from [AviationWeather.gov](https://aviationweather.gov/) and, as a labeled
+- Live rounds also read routine METARs for the fixed-hour question (from v3) from
+  [AviationWeather.gov](https://aviationweather.gov/) and the [NWS API](https://www.weather.gov/documentation/services-web-api)
+  (`User-Agent` from `NWS_USER_AGENT`) and, as a labeled
   fallback for daily highs, NOAA RCC [ACIS](https://www.rcc-acis.org/) (both public domain). Every endpoint and field
   we rely on was checked against the live APIs on Dec 17, 2026: `docs/SPIKE_REPORT.md`, `docs/api-notes/`.
 
@@ -189,7 +207,9 @@ Railway, one service, one replica, one worker (`Procfile`, `railway.json`), heal
 Railway variables.
 
 Background jobs run in the web process on the lease holder: `refresh_forecasts` (every 20 min, first run 30 s after
-boot), `roll_slate` (every 5 min), `settle_daily` (every 15 min), `flush_held_messages` (every 5 min),
+boot; also stores Central Park's latest routine METAR for H1), `roll_slate` (every 5 min), `settle_daily` (every 15
+min), `settle_h1` (every 5 min: fails while both METAR feeds are down or for 15 min after an H1 void, so an alert
+fires), `flush_held_messages` (every 5 min),
 `alerts_check` (every 5 min) and `process_webhooks` (every minute: texts left unhandled by a restart). `/status` shows their last success; while the live round is paused `roll_slate` fails on
 purpose, and `settle_daily` fails while a source is down, a question is 6 h late, or for an hour after an ACIS-fallback
 settlement, so alerts fire; `GET /admin/jobs` (bearer `ADMIN_TOKEN`) shows why.
@@ -256,6 +276,9 @@ time-machine.
   every-minute sweep answers instead (up to a minute late; the lock time is still the arrival time).
 - Failure alerts need the database: if it goes down, jobs (and so alerts) stop, and `/healthz` and `/status` answer
   503 instead. Alerts cover jobs that fail; a job that silently stops running isn't detected yet.
+- H1's latest observation refreshes with `refresh_forecasts` (every 20 min), so the prompt can show the previous
+  hour's report for up to ~20 minutes after a new one is out (always labeled with its time). A voided H1 gets no text
+  (the web `/me` page lists it under "Not scored").
 - The benchmark is preliminary: 16 dates, one month, four stations, and no Nebius answers yet. Its bootstrap
   intervals under-cover with so few dates.
 - The Blind Replay has three items and no "N of 82 sims" or AI lines (v1 uses the Normal baseline only); frozen Friday
