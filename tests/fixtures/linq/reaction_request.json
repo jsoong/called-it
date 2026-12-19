@@ -1,0 +1,9 @@
+{
+  "_fixture": {
+    "source": "https://docs.linqapp.com/channel/imessage/guides/messaging/reactions/index.md",
+    "copied": "2026-12-19",
+    "notes": "Body for POST /v3/messages/{messageId}/reactions (the player's inbound message id). No idempotency key exists for reactions. On SMS the tapback reaches the player as a separate text (Liked \"...\")."
+  },
+  "operation": "add",
+  "type": "like"
+}

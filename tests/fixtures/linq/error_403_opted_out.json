@@ -1,0 +1,15 @@
+{
+  "_fixture": {
+    "source": "https://docs.linqapp.com/channel/imessage/error/index.md (2024)",
+    "copied": "2026-12-19",
+    "notes": "Linq-side opt-out block after an exact STOP/UNSUBSCRIBE/OPTOUT/CANCEL/END/QUIT. Don't retry; mark the player stopped. Message text from the error table; body shape from the error envelope."
+  },
+  "success": false,
+  "error": {
+    "status": 403,
+    "code": 2024,
+    "message": "Recipient asked you to stop messaging them",
+    "doc_url": "https://docs.linqapp.com/channel/imessage/error/codes/2xxx/2024/"
+  },
+  "trace_id": "2eff5df5c6f688733c007523c4d61cd9"
+}

@@ -1,0 +1,17 @@
+{
+  "_fixture": {
+    "source": "https://docs.linqapp.com/channel/imessage/guides/chats/chat-health/index.md (Opted out)",
+    "copied": "2026-12-19",
+    "notes": "The one STOP confirmation. After an exact opt-out keyword Linq blocks every send with 403/2024; only a request with top-level override_optout: true gets through. Use it on this single message, never on retries of others."
+  },
+  "override_optout": true,
+  "message": {
+    "parts": [
+      {
+        "type": "text",
+        "value": "You're unsubscribed from Called It. No more texts."
+      }
+    ],
+    "idempotency_key": "in-89e3566e-1d13-49e5-a8ee-48490d5bfeb7-1"
+  }
+}

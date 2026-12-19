@@ -1,0 +1,16 @@
+{
+  "_fixture": {
+    "source": "https://docs.linqapp.com/channel/imessage/guides/messaging/sending-messages/index.md (Message parts: link)",
+    "copied": "2026-12-19",
+    "notes": "WEB reply: a link part must be the only part of its message (rich preview on iMessage/RCS). Placeholder host; the app uses PUBLIC_BASE_URL."
+  },
+  "message": {
+    "parts": [
+      {
+        "type": "link",
+        "value": "https://called-it.example/live"
+      }
+    ],
+    "idempotency_key": "in-89e3566e-1d13-49e5-a8ee-48490d5bfeb7-3"
+  }
+}

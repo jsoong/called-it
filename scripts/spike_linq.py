@@ -26,7 +26,6 @@ import sys
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -58,7 +57,6 @@ IDEMPOTENCY_MAX = 255
 # Linq only caps the length (255). Our own rule (SPEC §6.2, I16) is stricter: letters, digits, `-`, `_`; no colons.
 IDEMPOTENCY_KEY_RE = re.compile(r"^[A-Za-z0-9_-]{1,255}$")
 SIGNATURE_TOLERANCE_S = 300  # Linq: reject webhook timestamps more than 5 minutes old
-SANDBOX_MUST_LAST_UNTIL = datetime(2026, 12, 23, 23, 59, tzinfo=UTC)  # REQUIREMENTS LINQ-1
 ENVELOPE_KEYS = ("api_version", "webhook_version", "event_type", "event_id", "created_at", "trace_id", "partner_id",
                  "data")
 ERROR_CODES = {  # the ones T12 branches on (docs: /channel/imessage/error)
@@ -291,19 +289,17 @@ def target_url_summary(url: str) -> dict[str, Any]:
             "version": (parse_qs(parts.query).get("version") or [None])[0]}
 
 
-def sandbox_expiry_ok(raw: str | None) -> tuple[bool, str]:
-    """`LINQ_SANDBOX_EXPIRES_AT` parses as an aware UTC instant at or after Dec 23 23:59 UTC (REQUIREMENTS LINQ-1)."""
-    if not raw:
+def sandbox_expiry_ok(settings: Any) -> tuple[bool, str]:
+    """`LINQ_SANDBOX_EXPIRES_AT` lasts through Dec 23 23:59 UTC (LINQ-1), read exactly as `/status` reads it."""
+    from app.ops.status import linq_expiry
+
+    expiry = linq_expiry(settings)
+    if not expiry.configured:
         return False, "LINQ_SANDBOX_EXPIRES_AT is not set"
-    try:
-        when = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
-    except ValueError:
+    if expiry.at is None:
         return False, "LINQ_SANDBOX_EXPIRES_AT is not ISO 8601"
-    if when.tzinfo is None:
-        return False, "LINQ_SANDBOX_EXPIRES_AT has no UTC offset"
-    when = when.astimezone(UTC)
-    ok = when >= SANDBOX_MUST_LAST_UNTIL
-    return ok, f"expires {when:%Y-%m-%d %H:%M}Z ({'>=' if ok else '<'} 2026-12-23 23:59Z)"
+    ok = bool(expiry.covers_judging)
+    return ok, f"expires {expiry.at:%Y-%m-%d %H:%M}Z ({'>=' if ok else '<'} 2026-12-23 23:59Z)"
 
 
 # ---------------------------------------------------------------------------------------------------- checks
@@ -363,19 +359,24 @@ def local_checks(settings: Any) -> list[Check]:
     e164 = bool(re.fullmatch(r"\+[1-9]\d{7,14}", number))
     checks.append(Check("settings.phone_number", e164, "LINQ_PHONE_NUMBER is E.164" if e164
                         else "LINQ_PHONE_NUMBER is missing or not E.164 (+ and digits)"))
-    ok, detail = sandbox_expiry_ok(settings.linq_sandbox_expires_at)
+    ok, detail = sandbox_expiry_ok(settings)
     checks.append(Check("settings.sandbox_expiry", ok, detail))
     return checks
+
+
+def without_provenance(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """A fixture minus its `_fixture` block (source URL, copy date, notes): what Linq actually sends or accepts."""
+    return {k: v for k, v in payload.items() if k != "_fixture"}
 
 
 def fixture_checks() -> list[Check]:
     """Every recorded fixture validates and is phone-free (the same checks the offline tests run)."""
     checks = []
     for path in sorted(FIXTURES.glob("*.json")):
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload = without_provenance(json.loads(path.read_text(encoding="utf-8")))
         validator = FIXTURE_VALIDATORS.get(path.name)
         problems = validator(payload) if validator else []
-        if not phone_free({k: v for k, v in payload.items() if k != "_fixture"}):
+        if not phone_free(payload):
             problems.append("phone-shaped text")
         checks.append(Check(f"fixture.{path.stem}", not problems, "; ".join(problems) or "ok"))
     return checks
@@ -523,7 +524,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args.offline:
         checks += live_checks(settings)
     for c in checks:
-        print(f"{'PASS' if c.ok else 'FAIL'}  {c.name:<34} {redact(c.detail)}")
+        print(f"{'PASS' if c.ok else 'FAIL'}  {c.name:<46} {redact(c.detail)}")
     failed = [c for c in checks if not c.ok]
     print(f"\n{len(checks) - len(failed)}/{len(checks)} checks passed")
     return 1 if failed else 0

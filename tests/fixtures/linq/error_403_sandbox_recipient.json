@@ -1,0 +1,15 @@
+{
+  "_fixture": {
+    "source": "https://docs.linqapp.com/channel/imessage/error/index.md (2008)",
+    "copied": "2026-12-19",
+    "notes": "Sandbox: the recipient must message the line first. Our inbound-first rule (I10) never triggers it."
+  },
+  "success": false,
+  "error": {
+    "status": 403,
+    "code": 2008,
+    "message": "Recipient not allowed",
+    "doc_url": "https://docs.linqapp.com/channel/imessage/error/codes/2xxx/2008/"
+  },
+  "trace_id": "2eff5df5c6f688733c007523c4d61cd9"
+}

@@ -1,0 +1,15 @@
+{
+  "_fixture": {
+    "source": "https://cdn.linqapp.com/openapi/linq-api-v3.yaml (components.responses.Conflict)",
+    "copied": "2026-12-19",
+    "notes": "Chat left/deleted. Mark the chat unhealthy; don't retry."
+  },
+  "success": false,
+  "error": {
+    "status": 409,
+    "code": 2013,
+    "message": "This chat is unavailable",
+    "doc_url": "https://docs.linqapp.com/channel/imessage/error/codes/2xxx/2013/"
+  },
+  "trace_id": "2eff5df5c6f688733c007523c4d61cd9"
+}

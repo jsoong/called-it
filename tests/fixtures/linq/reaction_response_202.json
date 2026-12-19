@@ -1,0 +1,10 @@
+{
+  "_fixture": {
+    "source": "https://cdn.linqapp.com/openapi/linq-api-v3.yaml (sendReaction, 202)",
+    "copied": "2026-12-19",
+    "notes": "Schema example values; trace_id made up."
+  },
+  "status": "accepted",
+  "trace_id": "8af9171a45022df2eb74ba4e4c83be0f",
+  "message": "Reaction processed"
+}
