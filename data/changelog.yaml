@@ -32,7 +32,7 @@
       source: "own test"
       evidence: "before: with Chicago paused, calling New York ended on \"You've called every open question\" with no word about Chicago; after: the web card and the text both name Chicago, and PLAY brings up its question as soon as it opens"
 - version: v3
-  date: "2026-12-19 19:20 ET"
+  date: "2026-12-19 14:20 ET"
   title: "Hourly question, leaderboard, proof feed and a replay of live rounds"
   tag_url: "<GITHUB_REPO_URL>/tree/v3"
   changes:
@@ -58,10 +58,19 @@
       source: "own test"
       evidence: "tests on a seeded Friday: a forecast update and an AI pick that came after the lock are left out, a model without a pick shows \"no forecast\", every pre-answer card is scanned for the date, baseline, simulations and picks (none found), and the replay works with the old file, the new file or both"
 - version: v4
-  date: "2026-12-19 20:20 ET"
-  title: "Answers in words and ratios, and a measured parse-error rate"
+  date: "2026-12-19 16:00 ET"
+  title: "Answers in words and ratios, a START button, and an honest About page"
   tag_url: "<GITHUB_REPO_URL>/tree/v4"
   changes:
     - what: "By text, a chance written as a ratio or in words now locks: \"7 out of 10\", \"1 in 3\" and \"3/4\" lock at 70%, 33% and 75%, and \"seventy\" or \"sixty-five percent\" at 70% and 65%. A text that already worked keeps exactly the same value, and two different numbers or a date like 12/19 still get one request for a single number. Still deterministic rules only, no AI reads your answer."
       source: "own test"
       evidence: "before: \"seventy\", \"7 out of 10\" and \"3/4\" each got \"Reply with one chance from 0 to 100\" and nothing locked; after: all three lock on the first try. No outside-player feedback or outside text answers had arrived when this shipped, so the measure is built in: scripts/usage_metrics.py re-reads every logged text answer with the old and the new rules and reports the share that couldn't be read, outside players and testers apart, plus asks for a number before and after a given time"
+    - what: "The Play by text panel on the home page, Live and My calls now has a START button next to \"Text PLAY now\". Both open a message to the game number with the word filled in, and the game starts either way."
+      source: "own test"
+      evidence: "tests: with the game number set, all three pages show both sms: links (PLAY and START) and the QR still opens PLAY; with no number set, no sms: link, button or QR appears; texting START gets the same first question as PLAY"
+    - what: "About page brought up to date for v4: text play is live (and how answers are read), the open-weight AI models are wired in but not running yet so every AI line says \"no forecast\", and a short \"What we store\" section for web and text players."
+      source: "own test"
+      evidence: "before: About still said text play \"joins the same live round next\" and that the AI models make their own forecasts, while no model call had run; after: page tests check the new lines and that the old ones are gone"
+    - what: "Outside-player numbers for the submission come from one read-only export: players, answers and settled answers with testers (the team, reviewers and judges) left out and counted beside each total, a day-by-day table, invite tags and only quotes people agreed to share. Totals only: no phone numbers, chat ids or names."
+      source: "own test"
+      evidence: "tests on a seeded database: testers, the shadow test question and unconsented feedback never reach the outside totals; a phone-shaped number inside a quote is replaced; the export and its summary script show no id, chat id, hash or phone number"

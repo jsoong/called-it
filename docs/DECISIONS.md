@@ -998,3 +998,45 @@ failure or drop-off could be read.
 **Consequence:** PROG-3's outside-user change is still open until Jason pastes `feedback/user-feedback.md`; PROG-4's
 number comes from running `python scripts/usage_metrics.py` against the live app after deploy (BACKLOG), and the v4
 evidence line can then quote the measured rates.
+
+## D-039 Release v4: evidence export built here, START button, honest About and submission draft, changelog times (T23)
+**Context:** T23 asks for a final README pass, `/proof` and `/about` complete, the v4 changelog entry and
+`docs/SUBMISSION.md`, with the outside-user evidence "from `/admin/export/evidence`; fill in numbers if reachable,
+else placeholders". That route (SPEC §6.3, USR-4) had never been built (BACKLOG since T09, flagged for T23 by T22).
+`PUBLIC_BASE_URL` is empty in this worktree and the local `DATABASE_URL` is SQLite with no file, so no live number
+was reachable. `docs/briefs/help-answers.md` (H03) doesn't exist. The Nebius runtime task (T08) and Linq craft (T17)
+never merged. `/about` still said text play "joins the same live round next" and that the AI models "make their own
+forecasts", both untrue at v4. The v3 and v4 changelog dates carried UTC clock times labeled ET (v3 "19:20 ET"; its
+commit was 14:20 ET).
+**Decision:**
+- **Build the evidence export** (`services/evidence.py`, `GET /admin/export/evidence`, `scripts/evidence_summary.py`)
+  so the submission's numbers come from one read-only source Jason can run in one command. Definitions: an answer is
+  an `origin=player` forecast on a non-shadow question (I15); a player has ≥ 1; a settled answer has a score (void
+  questions score nobody); days are Eastern dates of the lock. Every total is split into outside / testers with the
+  tester count beside it (USR-2). Invite tags only for outside players (the judge keyword is never stored as a tag).
+  Quotes: only `consent_to_quote` rows from outside players, at most 3, scrubbed again. SPEC says "aggregates only";
+  USR-1 asks for per-player records in the export, so they are included **de-identified** (channel, first answer
+  date, counts, tag, tester flag; no id, nickname, chat id or hash). No `/help` format was available (USR-6), so the
+  lines follow USR-4's list; SUBMISSION tells Jason to reshape them if `/help` specified a format.
+- **START button** beside "Text PLAY now" on the play-by-text panel (`sms:` link with START): the Linq brief asks for
+  it, the bot already treats START like PLAY, and it's a two-line template change. The QR keeps PLAY.
+- **Not built:** the brief's `POST /api/brain` browser tester and a persisted page-visit counter. Both add a new
+  public write path days before the deadline (a new visitor POST route that must stay blind, and a DB write on every
+  page view); the web live round already is the online way to play the same game through the same code, and
+  `/proof` + `/leaderboard` already count unique text senders and players per channel. Listed in README known limits,
+  SUBMISSION ("be upfront if asked") and BACKLOG.
+- **Honest copy over aspirational copy:** `/about`, README and SUBMISSION say the Nebius models are wired but not
+  running; SUBMISSION gives a hook without "AI picks" and a Nebius paragraph to use if they still aren't live, and
+  the video script drops confetti and the contact card (cut). The `/proof` building banner now says v4 is out and
+  some sections fill in as parts go live.
+- **Changelog times:** v3 → "2026-12-19 14:20 ET" (the commit time of its entry), v4 → "2026-12-19 16:00 ET" (this
+  release), so the public dates are Eastern and in release order. Content of v1–v3 is unchanged. The v4 entry keeps
+  T21's line verbatim and adds three own-test lines (START button, About, evidence export), each with evidence.
+- **No private keyword in the repo:** SUBMISSION uses `PLAY <JUDGE_KEYWORD>` and phrases like "that private keyword"
+  and "contacts reserved for judges"; a test fails if the requirements' example keyword appears after `PLAY`, and on
+  internal strategy terms. The repo URL, live URL and number stay placeholders (the changelog also keeps `<GITHUB_REPO_URL>`).
+- `scripts/acceptance.py` now expects changelog versions v1–v4 by default (REQUIREMENTS §11).
+**Consequence:** the submission draft is complete except for numbers and URLs only the live deployment has; Jason
+runs `scripts/evidence_summary.py`, `scripts/usage_metrics.py --change-at …` and `scripts/acceptance.py` after the
+deploy and pastes the results. The Linq brief's `/api/brain` and visit counter, and every Nebius proof item, remain
+open.

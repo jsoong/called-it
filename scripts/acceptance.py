@@ -16,7 +16,7 @@ anything is stored):
 - copy:       no `bet`/`odds`/`wager` on any page (NFR-5, I5); `/about` has the Open-Meteo CC BY 4.0 + NOAA/NWS/IEM
               attribution (NFR-6, I14).
 - webhook:    `POST /webhooks/linq` without a signature, and with a wrong one, answers 401 (SPEC §6.2).
-- changelog:  `/changelog` lists every version in `--versions` (default v1,v2,v3; PROG-1).
+- changelog:  `/changelog` lists every version in `--versions` (default v1,v2,v3,v4; PROG-1).
 
 Exit 0 when every check passes, 1 when any fails, 2 when the site can't be reached. Prints one line per check;
 never prints page bodies, headers or anything phone-shaped.
@@ -40,7 +40,7 @@ import httpx
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PUBLIC_PAGES = ("/", "/live", "/me", "/leaderboard", "/proof", "/about", "/changelog", "/status", "/benchmark")
 JSON_ROUTES = ("/healthz", "/version", "/api/turns", "/status.json")
-DEFAULT_VERSIONS = ("v1", "v2", "v3")
+DEFAULT_VERSIONS = ("v1", "v2", "v3", "v4")
 DEFAULT_MAX_SECONDS = 3.0
 WEBHOOK_PATH = "/webhooks/linq"
 USER_AGENT = "called-it-acceptance/1.0"

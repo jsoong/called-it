@@ -48,8 +48,9 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   ("How the board works") in T18; `/about` could repeat it. (T07)
 - `forecasts.created_at` is the processing time (real clock), `locked_at` the receipt time: useful to measure SMS
   worker lag on `/proof` (T18) if anyone wants it. (T07)
-- `GET /admin/export/evidence` (USR-4, SPEC §6.3) isn't built yet; `leaderboard.cohort_counts` already gives the
-  outside/tester totals with shadow questions excluded. Add daily new/active players and consented quotes there. (T09)
+- ~~`GET /admin/export/evidence` (USR-4, SPEC §6.3) isn't built yet; `leaderboard.cohort_counts` already gives the
+  outside/tester totals with shadow questions excluded. Add daily new/active players and consented quotes there.~~
+  Built in T23 (D-039). (T09)
 - An admin way to void a daily question whose official high never arrives (IEM and ACIS both missing): today
   `settle_daily` keeps failing for it, which is the right alarm but has no clean exit. (T09)
 - `GET /admin/settlements` listing every settlement with its source and text counts would make Saturday-morning checks
@@ -88,9 +89,9 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   (`sms:<LINQ_PHONE_NUMBER>&body=START`), and persisted counts of unique Linq senders and web page visits. Full list
   in `docs/api-notes/linq.md`. (T11 → T12/T18; T12 did the craft list on `/proof` and keeps accepting `START`.
   **T18 did** `/api/health`, `/api/turns` (the anonymized feed as JSON), the redacted round trips on `/proof` (last
-  10) and the unique-sender count (outside / testers / capped). **Still open:** `POST /api/brain` + a public browser
-  tester (through `services/play.py`), a START button (`sms:` link with `body=START`) next to PLAY in the text
-  panel, and a persisted web page-visit counter (D-035).)
+  10) and the unique-sender count (outside / testers / capped). **T23 did** the START button next to PLAY in the text
+  panel (D-039). **Still open:** `POST /api/brain` + a public browser tester (through `services/play.py`, a new
+  visitor POST route that the blind scan must cover) and a persisted web page-visit counter (D-035, D-039).)
 - Contact card: the line's card exists but is inactive with no name or image; T17 must `PATCH /v3/contact_card` (a
   `POST` returns 409 / 2014) and confirm `is_active: true` before sharing. (T11 → T17)
 - Line health on `/status`: show the line's `reputation.state` (`GET /v3/phone_numbers`) and alert on the
@@ -140,8 +141,9 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   `PUBLIC_BASE_URL` was empty in the T22 worktree, so it ran only against the in-process app. (T22)
 - `replay_all.py` re-derives readings, bindings and scores but not `p_ref` itself; a refit from the stored Open-Meteo
   raw payloads (NBM + members through `core.reference`) would close NFR-7 end to end. (T22)
-- `GET /admin/export/evidence` (USR-4) is still unbuilt; when `/help` answers the proof format (H03,
-  `docs/briefs/help-answers.md`), shape the export exactly as they say (USR-6). T23 needs its numbers. (T22)
+- ~~`GET /admin/export/evidence` (USR-4) is still unbuilt~~ (built in T23); when `/help` answers the proof format
+  (H03, `docs/briefs/help-answers.md`), reshape `scripts/evidence_summary.py`'s lines exactly as they say (USR-6).
+  (T22)
 - The offline suite now takes ~2 min 7 s on this laptop (SPEC §10 asks < 2 min): the slowest files are the route
   scans; a session-scoped app fixture for read-only scans would cut it. (T22)
 - `secret-log` is strict: even `log.info("key set: %s", bool(settings.linq_api_key))` fails. Loosen to ignore
@@ -159,3 +161,13 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
 - Parser ideas not shipped (each could mis-lock a permanent answer or needs a product call): ranges like `60-70` (the
   midpoint is a guess), words like "likely"/"no chance" (no number), and fractions with other `/` denominators
   (dates). (T21)
+- **Jason after the v4 deploy (fills `docs/SUBMISSION.md`):** `python scripts/evidence_summary.py` (reads
+  `ADMIN_TOKEN` + `PUBLIC_BASE_URL` from `.env`; exit 2 = no outside answers yet) and paste its lines over the
+  `[brackets]` in "Outside-user evidence"; `python scripts/usage_metrics.py --change-at <v4 deploy time>Z` for the v4
+  measure; `python scripts/acceptance.py --base-url <live url>` (now expects v1–v4); replace `<PUBLIC_BASE_URL>`,
+  `<GITHUB_REPO_URL>`, `<LINQ_PHONE_NUMBER>` and `<JUDGE_KEYWORD>` only in the portal text. (T23)
+- If the Nebius models (T08) ever run: update `/about` ("Open-weight AI (Nebius)" bullet and the AI tools paragraph),
+  README status and known limits, and SUBMISSION's hook and "Nebius proof" (model IDs, call counts, response times,
+  the Token Factory usage screenshot); today all of them say "not running yet". (T23)
+- The evidence export's daily table uses Eastern dates for both cities; a Chicago-only player's late-evening answers
+  fall on the next Eastern day. Fine for totals; a per-station zone would only matter for a per-city table. (T23)

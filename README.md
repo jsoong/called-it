@@ -3,14 +3,17 @@
 The text game where you forecast today's weather against weather models and open-weight AI, and it texts you back
 with who got it right. Built from scratch during Merry Shipmas 2026 (Linq main challenge, Nebius power-up).
 
-**Status: v3.** The home page is a 45-second Blind Replay of three settled days; `/live` runs today's real New York
-and Chicago questions (daily highs, plus a fixed-hour New York temperature) on the web, and the same round plays by
-text through Linq. Scorecards on `/me`, a leaderboard, a `/proof` feed of anonymized text round trips and a public
-`/status` page. The open-weight AI picks (Nebius) are wired into every reveal but not running yet: they show "no
-forecast" until real calls are logged. `/changelog` on the site lists what changed in each version and why.
+**Status: v4 (release).** The home page is a 45-second Blind Replay of three settled days; `/live` runs today's real
+New York and Chicago questions (daily highs, plus a fixed-hour New York temperature) on the web, and the same round
+plays by text through Linq (text `PLAY` or `START`). Scorecards on `/me`, a leaderboard, a `/proof` feed of
+anonymized text round trips and a public `/status` page. v4 reads text answers written as ratios or words
+("7 out of 10", "seventy"), adds a START button next to PLAY, brings `/about` up to date and adds a read-only
+outside-player evidence export. The open-weight AI picks (Nebius) are wired into every reveal but not running yet:
+they show "no forecast" until real calls are logged. `/changelog` on the site lists what changed in each version and
+why.
 
-`SPEC.md` is the design, `docs/` holds progress, decisions and architecture, and `autopilot/` is the headless
-Claude Code build runner (see `autopilot/RUNBOOK.md`).
+`SPEC.md` is the design, `docs/` holds progress, decisions and architecture (and `docs/SUBMISSION.md`, the
+submission draft), and `autopilot/` is the headless Claude Code build runner (see `autopilot/RUNBOOK.md`).
 
 ## Try it
 
@@ -28,8 +31,9 @@ crowd once three or more people locked, all as they stood when your answer arriv
 your Brier score next to the baseline's, the sims' and each model's, your edge and your rank (Provisional until 10
 settled calls). No login: a random browser ID in a cookie (`ci_player`, 30 days) is all we store about you, plus your
 answers and an optional nickname (≤ 24 characters; no phone numbers or emails). When `LINQ_PHONE_NUMBER` is set, a
-**Play by text** panel on `/`, `/live` and `/me` shows the number, the `PLAY` keyword, an `sms:` link and a QR code
-(`/qr.svg`) that opens a message with `PLAY` filled in.
+**Play by text** panel on `/`, `/live` and `/me` shows the number, the `PLAY` keyword, a "Text PLAY now" button and a
+`START` button (`sms:` links with the word filled in; both start the game) and a QR code (`/qr.svg`) that opens a
+message with `PLAY` filled in.
 
 **By text** (T12): text `PLAY` (or anything) to the game number. The first reply is one message with what we store,
 how to quit (`STOP`) and the first question; it has no link. Reply with a chance from 0 to 100 (`65`, `65%`, `.65`,
@@ -250,13 +254,17 @@ python scripts/replay_all.py           # rebuild every score from stored data (r
                                        # lock-time bindings, Brier); read-only; --database-url for a Postgres copy
 python scripts/smoke_concurrency.py    # 25 concurrent replay + signed webhook requests, in-process, fake Linq client
 python scripts/acceptance.py --base-url https://<site>   # read-only check of a running site (pages < 3 s, /version,
-                                       # banners, blind, no phone numbers, unsigned webhook → 401, changelog v1–v3)
+                                       # banners, blind, no phone numbers, unsigned webhook → 401, changelog v1–v4)
 python scripts/build_replay_v1.py --check   # Blind Replay data vs the recorded IEM payloads (offline)
 python scripts/build_replay_v2.py --check   # live-round replay file, if present (absent = the replay serves v1)
 python scripts/usage_metrics.py             # PROG-4: share of text answers that couldn't be read, re-read by the v3 and
                                        # v4 parsers, outside players and testers apart; --change-at 2026-12-20T02:00:00Z
                                        # adds asks-for-a-number before/after; GET /admin/export/usage (bearer ADMIN_TOKEN)
                                        # or --database-url (SELECTs only); aggregates only
+python scripts/evidence_summary.py          # USR-4: outside players, answers, settled answers, testers excluded beside
+                                       # each total, daily new/active, invite tags, consented quotes (Markdown for
+                                       # docs/SUBMISSION.md); GET /admin/export/evidence (bearer ADMIN_TOKEN) or
+                                       # --database-url (SELECTs only) or --from-json; aggregates only
 python scripts/build_benchmark.py --check    # benchmark JSON rebuilds exactly from stored inputs; point in time on every row
 python scripts/spike_weather.py --no-write  # network, read-only: re-verify every weather API (T01)
 python scripts/spike_linq.py               # network, GET only: Linq auth, line, subscriptions, chats (T11); --offline
@@ -311,6 +319,18 @@ settlement texts. `POST /admin/settlements/{question_id}/resend` re-queues settl
 them (`force=1`: testers only, fresh idempotency key); quiet hours still apply. S0 never appears on any player page,
 leaderboard, crowd number or count; `/status` shows only its progress (waiting or settled, from which source, how many
 tester forecasts were scored), never its numbers.
+
+### Outside-player evidence (T23)
+
+`GET /admin/export/evidence` (bearer `ADMIN_TOKEN`, read-only) is the one source for outside-player numbers (USR-1…4).
+An *answer* is a locked forecast on a live question (the shadow S0 and admin test forecasts never count); a *player*
+has at least one; a *settled answer* has a score. Every total is split into outside players and testers (the team,
+reviewers, judges via the private keyword), with the tester count beside it. It adds a daily table (Eastern dates:
+new and active outside players, answers, settled), invite tags for outside players (`PLAY <TAG>`, `?ref=`), text
+contacts (incl. STOP and people pointed to the web at the cap), feedback counts with at most 3 quotes from people who
+agreed to be quoted (digit runs and emails scrubbed again), and de-identified player records (channel, first answer
+date, answers, settled, active days, tag, tester; no id, nickname, chat id, hash or phone number).
+`python scripts/evidence_summary.py` turns it into Markdown lines for `docs/SUBMISSION.md`.
 
 ### Replay of live rounds (T19)
 
@@ -374,8 +394,8 @@ after texters have played. Web players are a random cookie id plus their answers
 4. **Built this week?** Every line of application code started Dec 17, 2026 in this new repo; nothing was copied
    from earlier projects. Claude Code built it; the runtime models are disclosed above.
 5. **What breaks first at scale?** The Linq sandbox's 100-contact cap and the per-chat send rate, then Open-Meteo's
-   free tier. Mitigated by per-cycle ensemble caching, 15-minute IEM caching, input-hash model caching and a
-   reserved judge keyword; next would be paid Linq lines and a self-hosted Open-Meteo.
+   free tier. Mitigated by per-cycle ensemble caching, 15-minute IEM caching, input-hash model caching and contacts
+   reserved for judges; next would be paid Linq lines and a self-hosted Open-Meteo.
 6. **Who is it for?** Anyone who checks the weather every morning: today you never learn whether your hunch beats
    the weather models or AI. Called It scores you automatically, by text, in 30 seconds.
 7. **Hardest technical problem?** Point-in-time fairness: the reveal and the score use exactly what existed when
@@ -407,4 +427,8 @@ after texters have played. Web players are a random cookie id plus their answers
   Friday live rounds that carry them join only once `blind_replay_v2.json` is exported and committed (T19 fallback).
 - No outside-player feedback had arrived when v4's answer fix shipped, so it comes from own testing; its measure
   (`scripts/usage_metrics.py`, the share of text answers that couldn't be read) needs the live database and is run
-  after deploy.
+  after deploy. The same goes for the outside-player evidence (`scripts/evidence_summary.py`): the numbers in
+  `docs/SUBMISSION.md` are placeholders until it runs against the live site.
+- Not built from the Linq brief's checklist: a `POST /api/brain` browser tester (the web live round at `/live` is the
+  way to try the same game online) and a persisted page-visit counter (`/proof` counts unique text senders and
+  `/leaderboard` counts players per channel instead). The iMessage contact card and confetti effect were cut (T17).

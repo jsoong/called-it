@@ -25,3 +25,4 @@ Written by the autopilot at each merge (times ET; active = agent working time, e
 | Sat 14:37 ET | T19 | v3: rotate Friday rounds into Blind Replay | medium → xhigh | 1 | 32m | 0 | 0m |
 | Sat 15:06 ET | T22 | Hardening: invariants, privacy, acceptance script | medium → xhigh | 1 | 24m | 0 | 0m |
 | Sat 15:33 ET | T21 | v4: fix from outside-user feedback | medium → xhigh | 1 | 22m | 0 | 0m |
+| Sat 15:55 ET | T23 | Release v4: README, proof, submission draft | low → xhigh | 1 | 16m | 0 | 0m |

@@ -55,6 +55,7 @@ NAV: tuple[tuple[str, str], ...] = (
 
 SITE_TZ = "America/New_York"  # times not tied to one station (results ETA) are shown in ET
 TEXT_KEYWORD = "PLAY"
+START_KEYWORD = "START"  # the Linq brief's START button; the bot takes START like PLAY (`linq/bot.py`)
 NEXT_PAGES = ("/live", "/me")  # where the nickname form may send people back to (no open redirects)
 
 router = APIRouter()
@@ -63,12 +64,15 @@ router = APIRouter()
 # ============================================================================================ play-by-text panel
 @dataclass(frozen=True)
 class TextPanel:
-    """The play-by-text panel (WEB-4): the game number, the keyword, an `sms:` link and the QR code."""
+    """The play-by-text panel (WEB-4): the game number, the keyword, an `sms:` link and the QR code, plus the Linq
+    brief's START button (an `sms:` link with START filled in)."""
 
     number_e164: str
     number_display: str
     keyword: str
     sms_href: str
+    start_keyword: str = START_KEYWORD
+    start_href: str = ""
 
 
 def text_panel_for(settings: Settings) -> TextPanel | None:
@@ -79,7 +83,8 @@ def text_panel_for(settings: Settings) -> TextPanel | None:
             log.warning("LINQ_PHONE_NUMBER is not a phone number; the play-by-text panel stays hidden")
         return None
     return TextPanel(number_e164=number, number_display=formatting.phone_display(number), keyword=TEXT_KEYWORD,
-                     sms_href=formatting.sms_uri(number, TEXT_KEYWORD))
+                     sms_href=formatting.sms_uri(number, TEXT_KEYWORD),
+                     start_href=formatting.sms_uri(number, START_KEYWORD))
 
 
 def qr_svg(panel: TextPanel) -> bytes:

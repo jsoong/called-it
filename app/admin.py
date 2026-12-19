@@ -8,8 +8,10 @@ T16: `POST /admin/alerts/test` (one test post to `ALERT_WEBHOOK_URL`). T12: `POS
 or verify our Linq webhook subscription; the creation-only signing secret goes straight to `app_kv` and is never
 returned). T19: `GET /admin/export/replay?date=` (the Blind Replay v2 document for that date's settled live rounds,
 read-only; `scripts/build_replay_v2.py` fetches it). T21: `GET /admin/export/usage[?change_at=]` (PROG-4: text
-parse-error rates from the event log, aggregates only; `scripts/usage_metrics.py` fetches it). Later cards add the
-other §6.3 commands.
+parse-error rates from the event log, aggregates only; `scripts/usage_metrics.py` fetches it). T23:
+`GET /admin/export/evidence` (USR-1…USR-4: outside-player totals with tester exclusions, daily table, invite tags,
+consented quotes, de-identified records; `scripts/evidence_summary.py` fetches it). Later cards add the other §6.3
+commands.
 
 Admin JSON may show a shadow question's baseline: shadow questions never reach players (I15), and admin isn't a
 player surface. Player ids only — never phone numbers or chat ids.
@@ -35,7 +37,7 @@ from app.deps import db_session
 from app.jobs.scheduler import LEASE_NAME
 from app.models import Forecast, JobRun, MessageLog, Question, Score, Settlement
 from app.ops import alerts
-from app.services import notify, replay, replay_export, shadow, slate, usage
+from app.services import evidence, notify, replay, replay_export, shadow, slate, usage
 from app.timeutil import iso_utc
 
 UNAUTHORIZED = HTTPException(status_code=401, detail="unauthorized", headers={"WWW-Authenticate": "Bearer"})
@@ -313,3 +315,13 @@ def admin_export_usage(
     if change_at is not None and (change_at.tzinfo is None or change_at.utcoffset() is None):
         raise HTTPException(status_code=422, detail="change_at needs a time zone (end it with Z)")
     return usage.usage_metrics(session, request.app.state.clock(), change_at)
+
+
+# --------------------------------------------------------------------------------------------- evidence (T23)
+@router.get("/export/evidence")
+def admin_export_evidence(request: Request, session: Session = Depends(db_session)) -> dict[str, Any]:
+    """USR-4 evidence (read-only): outside players, answers and settled answers with the excluded testers beside
+    each total, a daily new/active table (Eastern dates), invite tags, text contacts, feedback with up to 3 consented
+    quotes, and de-identified player records (USR-1). No ids, chat ids, hashes or phone numbers."""
+    settings = request.app.state.settings
+    return evidence.evidence_export(session, request.app.state.clock(), settings.public_player_cap)
