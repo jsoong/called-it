@@ -830,3 +830,46 @@ the Nebius layer (T08) sits on an unmerged branch.
 **Consequence:** H1 opens on the first `refresh_forecasts` after deploy that stores a routine observation, is first in
 every round while open, and settles ~10–15 min after the hour. The prompt's observation can lag a new hourly report by
 up to ~20 min (labeled with its time). Voided H1s show on `/me` under "Not scored"; no text announces them (BACKLOG).
+
+## D-035 Leaderboard, text feed and share block: details SPEC §5.8, §6.1 and T18 leave open (T18)
+**Context:** T18 builds `/leaderboard` (WEB-6), the anonymized text feed on `/proof` (WEB-7), the share block (WEB-8)
+and MOD-6 on the page. T08 (Nebius) hasn't merged: its branch is blocked, so there are no model snapshots in `main`.
+The Linq brief (`docs/briefs/linq.md`) also asks for public health/turns routes that T11/T12 left for this card.
+**Decision:**
+- **One board.** WEB-6 says the raw sims, each model and the crowd "appear as players", so `/leaderboard` ranks the
+  cohort's players and the non-human rows together in one `core.scoring.aggregate_leaderboard` call
+  (`leaderboard.board_rows`; keys `player:<id>` vs `baseline`/`raw`/`crowd`/`model:<id>`, so ties sort the same way
+  everywhere). The SMS `SCORE`/settlement rank stays the T09 player-only rank ("Rank 2 of 5 players"); the page shows
+  the combined position. Non-human rows carry a badge (the zero line, unadjusted ensemble, open-weight AI, players'
+  average) and the same Provisional rule (< 10 settled questions).
+- **Counters.** T09's `cohort_counts` (players and calls with a settled live score, testers apart, settled questions)
+  plus `joined_counts`: distinct players with ≥ 1 `origin=player` call on a live question, by cohort and channel, any
+  status. It is one total per cohort across all questions, never per question, so it can't be read as an open
+  question's crowd size next to a crowd %. `?cohort=testers` shows the testers' board; anything else → outside.
+- **Feed = round trips.** A row is an inbound text (`message_log` direction `in`) whose first reply
+  (`in-{message id}-1`) was **sent**; texts answered with silence (after STOP, unhealthy chat, failed send) are not
+  round trips. Columns: arrival time (`received_at`, ET), channel from the stored webhook payload's `data.service`
+  (`text` when unknown), what happened (from the first reply's kind), question code, typing and tapback (answer locks
+  only; matched by player + question, which is unique per lock; SMS shows "not on SMS"), reply time = first reply
+  `sent_at` − arrival (for a lock, the reveal latency), and the question's state now (waiting / settled / void).
+  Last 10, newest first, from the newest 80 inbound rows. Group-guard replies count (no player, no question).
+- **No probabilities in the feed at all**, also after settlement: WEB-7 only requires hiding them until settlement,
+  but a locked answer next to a time and channel is more than the feed needs, and none of the columns needs a number.
+  Texts about a shadow question are dropped (I15). No player id, nickname, chat id, handle hash or message text.
+- **`/api/turns` and `/api/health`.** The Linq brief's routes: `/api/turns` = the feed as JSON (same fields, plus the
+  sender counts); `/api/health` = the `/healthz` handler under a second path. The brief's `POST /api/brain` browser
+  tester, START button and persisted web-visit counter stay in BACKLOG (not T18's card). Unique Linq senders are shown
+  on `/proof` from `players.contact_counts` (outside, testers excluded, capped).
+- **Share block.** After the replay summary and on the live round's "Round done" card only (never mid-round, never on
+  the paused card). Replay text may give the player's result (settled days, numbers already public on the replay);
+  live text has no number at all — not the sharer's own call either — because the reader may still play those
+  questions. Link = `PUBLIC_BASE_URL` (fallback: the request's base URL) + `/` or `/live?ref=share` (USR-3 source
+  tag). A read-only text box works without JavaScript; `share.js` adds Copy (clipboard API, `execCommand` fallback)
+  and a Share button shown only where `navigator.share` exists. No nickname, no call to vote.
+- **MOD-6 fallback.** No catalog of release dates/prices exists in `main` (it lives on the T08 branch), so model rows
+  and the `/proof` model list say "release date and cost per call: coming" and `/leaderboard` names configured models
+  without a scored pick as "coming". No number is shown for a model until real calls are logged.
+- **Merge note for T08.** `formatting.latency_label` is the same function T08's branch adds (same text, same place);
+  `/proof`'s Nebius card is a separate partial (`partials/proof_models.html`) so T08's section can replace it.
+**Consequence:** The board, feed and share block work today on real data. The model rows, release dates and cost per
+call appear once T08 lands and its catalog is wired into `proof_models.html` and the board's model badge.

@@ -43,8 +43,9 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   reasons per code): e.g. a small `GET /admin/slate` with open questions, snapshot ages and `usable_inputs` reasons. (T07)
 - An open question can sit on an old snapshot for hours when the ensembles stay down (> 6 h): the numbers are real and
   labeled with their run, but `/live` (T10) could add "forecast from N h ago" when the snapshot is older than ~6 h. (T07)
-- Reveal crowd (other players at lock time, D-022) and T09's leaderboard Crowd row (all forecasts on a settled
-  question) are different numbers by design; say so on `/about` when the leaderboard ships. (T07)
+- ~~Reveal crowd (other players at lock time, D-022) and T09's leaderboard Crowd row (all forecasts on a settled
+  question) are different numbers by design; say so on `/about` when the leaderboard ships.~~ Said on `/leaderboard`
+  ("How the board works") in T18; `/about` could repeat it. (T07)
 - `forecasts.created_at` is the processing time (real clock), `locked_at` the receipt time: useful to measure SMS
   worker lag on `/proof` (T18) if anyone wants it. (T07)
 - `GET /admin/export/evidence` (USR-4, SPEC §6.3) isn't built yet; `leaderboard.cohort_counts` already gives the
@@ -58,7 +59,8 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
 - ~~`/live` says "paused" only when no live question is open at all; when one city is paused and the other open, a
   player sees the open one and then "Round done".~~ Done in T14 (D-033): round done names the waiting city on the web
   and by text. (T10)
-- Share block after a live round (WEB-8) is T18's; `/live` and `/me` have room under the reveal for it. (T10)
+- ~~Share block after a live round (WEB-8) is T18's.~~ Done in T18 (after the replay summary and on live "Round
+  done"). `/me` could offer a share line for a settled scorecard (settled numbers only). (T10)
 - A web player who clears cookies becomes a new player; an optional "move my calls to this device" link (one-time code
   shown on `/me`) would keep streaks across devices without a login. Not needed for the event. (T10)
 - Web feedback form (USR-5 mentions one): `/me` could take a short note into `feedback` with an explicit
@@ -84,9 +86,11 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   numbers, raw chat ids or open-question hidden numbers) and 5 redacted messages on the public page, `POST /api/brain`
   wired to a public browser tester (through `services/play.py`, so blind until lock), a visible START button
   (`sms:<LINQ_PHONE_NUMBER>&body=START`), and persisted counts of unique Linq senders and web page visits. Full list
-  in `docs/api-notes/linq.md`. (T11 → T12/T18; T12 did the craft list on `/proof` and keeps accepting `START`;
-  the `/api/*` routes, the START button, the 5 redacted messages and the counters are left for T18, which builds the
-  feed from `message_log`.)
+  in `docs/api-notes/linq.md`. (T11 → T12/T18; T12 did the craft list on `/proof` and keeps accepting `START`.
+  **T18 did** `/api/health`, `/api/turns` (the anonymized feed as JSON), the redacted round trips on `/proof` (last
+  10) and the unique-sender count (outside / testers / capped). **Still open:** `POST /api/brain` + a public browser
+  tester (through `services/play.py`), a START button (`sms:` link with `body=START`) next to PLAY in the text
+  panel, and a persisted web page-visit counter (D-035).)
 - Contact card: the line's card exists but is inactive with no name or image; T17 must `PATCH /v3/contact_card` (a
   `POST` returns 409 / 2014) and confirm `is_active: true` before sharing. (T11 → T17)
 - Line health on `/status`: show the line's `reputation.state` (`GET /v3/phone_numbers`) and alert on the
@@ -118,3 +122,10 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
 - H1 outage cap: if both METAR feeds stay down, an H1 waits (and alerts) forever; an admin void route, or a void after
   ~24 h with a clear reason, would let it end. Same need as the daily "never-arriving high" item. (T15)
 - `/status`: show the stored H1 observation (time, age) next to the NWS/AWC rows. (T15)
+- After T08 merges: show each model's release date and cost per call from its catalog in
+  `partials/proof_models.html` (T08's own section can replace the partial) and beside the model's name on
+  `/leaderboard` (today both say "coming", D-035). (T18)
+- `/proof` feed: a "worker lag" column (`forecasts.created_at − locked_at`) and iMessage delivery time from
+  `message.delivered` events would show more of the round trip; both are stored already. (T18)
+- `/leaderboard` could show the player's own row highlighted (cookie) and a per-question breakdown on a settled day;
+  not needed for WEB-6. (T18)
