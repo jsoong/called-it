@@ -506,12 +506,13 @@ def fetch_inputs(path: Path = INPUTS_PATH) -> dict[str, Any]:
 Complete = Callable[[str, str], str]  # (model_id, prompt) -> raw text
 
 
-def nebius_complete(api_key: str, base_url: str) -> Complete:
-    """A `Complete` for Nebius Token Factory's OpenAI-compatible `/chat/completions` (temperature 0, JSON mode)."""
+def nebius_complete(api_key: str, base_url: str, transport: Any = None) -> Complete:
+    """A `Complete` for Nebius Token Factory's OpenAI-compatible `/chat/completions` (temperature 0, JSON mode).
+    `transport` lets tests answer offline (`httpx.MockTransport`)."""
     import httpx
 
     client = httpx.Client(base_url=base_url.rstrip("/") + "/", timeout=httpx.Timeout(60.0, connect=5.0),
-                          headers={"Authorization": f"Bearer {api_key}"})
+                          headers={"Authorization": f"Bearer {api_key}"}, transport=transport)
 
     def complete(model_id: str, prompt: str) -> str:
         body = {"model": model_id, "temperature": 0, "max_tokens": 400,
