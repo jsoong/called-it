@@ -674,3 +674,35 @@ One entry per task, newest last (format: SPEC §11).
   <deploy time>Z` and quote the outside rates in the v4 evidence (T23 or by hand); paste `feedback/user-feedback.md`
   for a `UF-n` fix (PROG-3). Web answers use a number field (texts only are measured). Ranges, "likely" and other
   `/` denominators stay unread by design. Nothing was sent anywhere (fake Linq client).
+
+## T23 Release v4: README, proof, submission draft — 2026-12-19 15:55 ET
+- Inputs: **`PUBLIC_BASE_URL` empty and no reachable database** (local SQLite, no file), so no live number could be
+  read: the evidence in `docs/SUBMISSION.md` is placeholders plus the one command that fills them. No
+  `docs/briefs/help-answers.md` (H03), so no `/help` format (USR-6). T08 (Nebius runtime) and T17 (contact card,
+  confetti) never merged, so the draft and `/about` say so instead of claiming them.
+- Built: (1) **`GET /admin/export/evidence`** (SPEC §6.3, USR-1…4; never built before): `app/services/evidence.py`
+  (answers = `origin=player` forecasts on non-shadow questions; outside totals with the excluded testers beside each:
+  players web/text, answers, settled answers, players with a settled answer, active on 2+ days; daily new/active on
+  Eastern dates; outside invite tags; text contacts incl. STOP and capped; feedback counts with ≤ 3 consented outside
+  quotes, scrubbed again; de-identified player records) + `scripts/evidence_summary.py` (Markdown lines for the
+  submission; GET with the bearer, `--database-url` read-only, `--from-json`; exit 0/1/2). (2) **START button**
+  beside "Text PLAY now" in the play-by-text panel (Linq brief; QR keeps PLAY). (3) **`/about`** up to date for v4
+  (text play live and how answers are read, Nebius wired but not running, "What we store"); `/proof` banner says v4
+  is out. (4) **v4 changelog** completed (T21's line kept verbatim + START button, About, evidence export; v3/v4
+  times corrected to Eastern). (5) `scripts/acceptance.py` expects v1–v4. (6) **`docs/SUBMISSION.md`**: title,
+  retell, hook (+ a hook without AI picks if Nebius isn't live), links, judge path (web + `PLAY <JUDGE_KEYWORD>`),
+  Linq proof as built (incl. what isn't), Nebius proof (honest: wired, not running; what to paste if it goes live),
+  AI tools, from-scratch statement + libraries, evidence placeholders + commands, 60 s video script, 7-question Q&A,
+  a before-you-paste checklist. (7) README final pass (status v4, START, evidence section + script, known limits).
+- Decisions: D-039 (build the export here and its definitions, de-identified records for USR-1, START button yes /
+  `/api/brain` + visit counter no and why, honest copy, changelog time fix, no private keyword in the repo).
+- Verified: `pytest -m "not live"` 1678 passed (27 new: `test_evidence_export.py` 17, `test_release_v4.py` 10;
+  baseline 1651; no existing test changed); `ruff check .` clean; `scripts/check_invariants.py` OK. In-process: `/`
+  shows both `sms:` buttons, `/changelog` headings v4 → v1, `/version` = v4, `/about` and `/proof` 200. The draft
+  was checked for the configured judge keyword without printing it (0 matches as a word). Mutation check: 7 bugs
+  (shadow counted, unconsented quotes, testers in outside totals, no scrub, tester tags listed, 2+ days off by one,
+  START button removed) each failed the new tests; files restored byte for byte.
+- Not done / follow-ups (BACKLOG): **Jason after deploy:** `python scripts/evidence_summary.py`,
+  `python scripts/usage_metrics.py --change-at <v4 deploy>Z`, `python scripts/acceptance.py --base-url <live url>`,
+  then fill SUBMISSION's placeholders in the portal text only. Linq brief `POST /api/brain` + page-visit counter not
+  built; Nebius proof items open until T08 runs (then update `/about`, README, SUBMISSION).
