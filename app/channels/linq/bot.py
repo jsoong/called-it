@@ -487,6 +487,10 @@ class LinqBot:
         """Anything else from an active player answers their active question (SPEC §6.2): a valid number locks at
         `received_at` → typing, tapback, REVEAL, NEXT; an invalid one → ASK_NUMBER once per question."""
         lock_ts = inbound.received_at
+        own = session.scalars(select(Forecast).where(Forecast.player_id == player.id, Forecast.locked_at == lock_ts,
+                                                     Forecast.channel == players.CHANNEL_SMS).limit(1)).first()
+        if own is not None:  # this very text locked already (a re-run after a crash): the same reveal and next
+            return self._lock_plan(session, player, own, inbound, now)
         question = session.get(Question, player.active_question_id) if player.active_question_id else None
         if question is None or question.is_shadow:
             step = play.next_step(session, player, now)
@@ -494,8 +498,6 @@ class LinqBot:
                         inbound_kind="answer")
         existing = play.forecast_for(session, player.id, question.id)
         if existing is not None:
-            if existing.channel == players.CHANNEL_SMS and as_utc(existing.locked_at) == lock_ts:
-                return self._lock_plan(session, player, existing, inbound, now)  # this event's own lock, re-run
             return self._stands(session, player, existing, now, question.id)
         parsed = parse_probability(inbound.text)
         if parsed.value is None:
