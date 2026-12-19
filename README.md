@@ -95,7 +95,8 @@ never counted in outside totals). Settlement texts that come due between 23:00 a
 
 - **Today:** the Blind Replay is playable at `/` and the live round at `/live` (scorecards on `/me`) and by text
   through Linq (T12; real iMessage/SMS replies once the webhook is subscribed). `/leaderboard` says what it will
-  show; `/proof` lists the texting features with live counts (the anonymized feed comes with T18). The replay data is built and hand-checked
+  show; `/proof` lists the texting features with live counts and the open-weight AI models with their logged calls
+  (also as JSON at `/proof.json`; the anonymized feed comes with T18). The replay data is built and hand-checked
   (`data/replay/blind_replay_v1.json`, `docs/replay_v1_handcheck.md`) and loaded as is: the page never recomputes the
   baseline or the outcome, and if the file fails validation the replay shows a paused notice instead of numbers.
 - **Real (as features ship):** official NWS readings settle every live question; forecasts are stored as shown.
@@ -105,6 +106,15 @@ never counted in outside totals). Settlement texts that come due between 23:00 a
   every snapshot it shows; since T10 `/live` shows them, locks answers at the moment the request arrived, and the
   reveal and the `/me` scorecard read only those stored snapshots, model picks and settlements. The AI line says "not
   running yet" while no Nebius model is configured.
+- **Real (AI forecasters, T08):** two open-weight models on Nebius Token Factory, Qwen3 30B
+  (`Qwen/Qwen3-30B-A3B-Instruct-2507`, Alibaba, Jul 30 2025) and gpt-oss 120B (`openai/gpt-oss-120b`, OpenAI, Aug 5
+  2025), are asked in the background, at temperature 0, for a probability on each live question, given exactly the
+  facts players see before locking (never the simulations). They're asked again only when those facts change (an
+  input hash), never while you play; your reveal shows each model's answer from before your lock with its time and
+  its actual response time ("Qwen3 30B 35% · answered in 420 ms"). A reply that isn't a clean probability is retried
+  once, then shown as "no forecast" (never a made-up number). Every call is logged (model, prompt hash, request, raw
+  response, response time, tokens, cost estimate, UTC time); `/proof` shows the counts, median response times and one
+  real call. A daily spend limit (`NEBIUS_DAILY_SPEND_LIMIT_USD`) pauses the calls if reached.
 - **Precomputed:** Blind Replay days are settled history prepared in advance and labeled on screen. v1 uses three
   settled Dec 14–16, 2026 daily highs (New York Central Park, Chicago Midway): the morning NBM MOS forecast (IEM
   `NBS` 06Z run, daytime max), the official NWS high from the final daily climate report, and a Normal baseline
@@ -228,8 +238,9 @@ tester forecasts were scored), never its numbers.
 ## AI tools
 
 The application code is written by Claude Code (Claude Opus 5.5), one task card at a time, driven by the
-`autopilot/` runner, with tests at each step. At runtime, open-weight models on Nebius Token Factory will forecast
-alongside players; they never parse answers, settle questions or score anyone.
+`autopilot/` runner, with tests at each step. At runtime, two open-weight models on Nebius Token Factory (Qwen3 30B
+and gpt-oss 120B, see above and `docs/api-notes/nebius.md`) forecast alongside players from a background job; they
+never parse answers, settle questions, score anyone or run on a player's request.
 
 All application code was written from Dec 17, 2026 in this repo (the initial commit was the spec and the autopilot
 runner only).
@@ -242,7 +253,10 @@ time-machine.
 
 ## Known limits
 
-- Work in progress: `/leaderboard` is a placeholder and `/proof` shows only the texting features until T18
+- The AI forecasters need credits on the Nebius account: without them every call returns HTTP 402, each reveal
+  shows "no forecast" for both models, and `refresh_models` fails so an alert goes out. Prices and release dates on
+  `/proof` come from a table in the code (checked Dec 19, 2026), not fetched live.
+- Work in progress: `/leaderboard` is a placeholder and `/proof` has no live text feed until T18
   (settlement, scores and the leaderboard data exist server side since T09; `/me` already shows each player's rank).
 - Web identity is one cookie per browser: clearing cookies or switching devices starts a new player (no login, by
   design). The play-by-text panel appears as soon as `LINQ_PHONE_NUMBER` is set (and hides itself if the Linq line

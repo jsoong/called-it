@@ -748,3 +748,57 @@ text number off public pages.
 **Consequence:** T17 adds the contact card and confetti on top of `LinqClient`/`LinqNotifier` (keys `card-{player}`
 and `settle-…` already fit). T18 builds the feed from `message_log` (kinds, statuses, latencies; no bodies). The
 brief's `/api/*` routes stay in BACKLOG for T18.
+
+## D-032 Nebius models: picks, gate details, failure kinds and what the reveal shows (T08)
+**Context:** SPEC §5.9 and MOD-1…MOD-6 fix the shape (≥ 2 open-weight families, facts = what players see, input-hash
+gate, temperature 0, one retry, "no forecast", call log, daily spend cap) but leave the model choice, the hash's exact
+contents, what a failed HTTP call means for the gate, and where response times appear (the Nebius brief asks for the
+model name *and* actual response time beside the result, in the UI and in server responses). The account answered
+every completion with 402 `credit_balance_exhausted` on Dec 19 (`GET /models` worked).
+**Decision:**
+- **Models:** `Qwen/Qwen3-30B-A3B-Instruct-2507` ("Qwen3 30B", Alibaba, 2025-07-30) and `openai/gpt-oss-120b` ("gpt-oss
+  120B", OpenAI, 2025-08-05), both Apache-2.0 and `json_mode` (docs/api-notes/nebius.md). `config.DEFAULT_NEBIUS_MODELS`
+  holds the pair: used when `NEBIUS_MODELS` is unset **and** a key is set (no key → no models, as before);
+  `NEBIUS_MODELS` overrides. The catalog (`core/model_prompt.MODEL_CATALOG`) keeps family, developer, release date,
+  license, prices and request settings per ID; an unlisted ID gets conservative prices ($1/$3 per 1M) so the spend cap
+  errs safe, no JSON mode, and no release date.
+- **Request:** one user message with the SPEC template, `temperature: 0`, `response_format: json_object`, `max_tokens`
+  64 (Qwen) / 1024 with `reasoning_effort: low` (gpt-oss, whose thinking counts against `max_tokens`). Read timeout
+  45 s (reasoning), connect 5 s; transport retries as the weather adapters (2, on 5xx incl. 529, timeouts, dropped
+  connections; never on 4xx).
+- **Prompt facts:** the question's latest forecast snapshot at run time, written as players see it: value with its
+  decimal ("41.3°F"), "NBM run 2026-12-18T06Z", or "latest NBM run; run time not published" when the run is unknown
+  (no fetch time: it isn't a forecast fact and would change every fetch), the anchor named honestly ("GFS" for the
+  `gfs_seamless` fallback). Never an ensemble number.
+- **Input hash:** SPEC's fields (question id, threshold, kind, station, target — the date, or the UTC target time for
+  H1 —, NBM run, NBM value rounded to 0.01 °F, observation time and temperature) **plus** the anchor name and
+  `PROMPT_VERSION`, since both change the prompt. A snapshot version whose model-visible facts didn't change (e.g.
+  only the ensembles moved) asks nobody.
+- **Gate and failure kinds:** call when the latest row for (question, model) doesn't hold an answer for the current
+  hash. An answer = a valid `p`, or a malformed reply after the retry (`error` starts `invalid answer`; final for those
+  facts: never a filler, never re-asked until the facts change). A first malformed reply is stored with
+  `… (retrying)` and immediately retried. No usable HTTP answer (402, 401, 429, 5xx after retries, timeout) is logged
+  with `p = NULL` and the HTTP error and is **not** an answer: the next run asks again. Every HTTP call is one row
+  (MOD-4), so the reveal (latest row with `model_ts ≤ lock_ts`) honestly shows "no forecast" when the latest attempt
+  for the current facts failed.
+- **Row fields:** `model_ts` = `created_at` = when the answer arrived; `latency_ms` = the final attempt's request →
+  body time; `cost_usd` from usage × catalog price (NULL without usage, e.g. 402); new column `request_body` (migration
+  5) holds the exact JSON sent (no key); `raw_response` the body as received (≤ 50,000 chars).
+- **Spend cap:** checked before every call with `models_llm.nebius_usage` (the UTC-day sum `/status` shows, D-028;
+  `status.nebius_usage` now imports it). Reached (or a limit ≤ 0) → skip, log, no row; the job fails so the alert
+  says AI picks are paused. Concurrent calls can overshoot by at most a few calls (cents).
+- **Jobs:** `refresh_models` every 20 min, first run 60 s after start; `trigger_refresh_models` runs the same refresh
+  for the questions `refresh_forecasts`/`roll_slate` just snapshotted, logs failures and never fails the weather job.
+  One refresh at a time per event loop (a lock), so the trigger and the job can't ask twice. At most 4 calls at once.
+  The job fails on HTTP errors or the cap, not on malformed answers (the model's fault, recorded) or when off.
+- **Response time beside the pick:** `ModelPick.latency_ms`; web reveal "(open AI, 8:20 AM EST, answered in 420 ms)",
+  text reveal "AI: Qwen3 30B 35% in 420 ms · gpt-oss 120B 40% in 1.8 s (8:20 AM EST)" (≥ 1 s shown as "1.8 s").
+- **`/proof` and `/proof.json`:** per configured model: ID, family, developer, release date, license, price, calls,
+  answers, final no-forecasts, median response time over calls the model answered, average cost per call, last
+  answer. One sample call (newest valid answer with a stored request): from a settled question when one exists (answer
+  shown), else the newest with the answer masked ("hidden until this question settles"), so `/proof` never shows an AI
+  pick before players lock (I1). Shadow questions are never asked (they're never open).
+**Consequence:** the AI line works as soon as credits exist; until then every reveal says "no forecast" for both
+models and `refresh_models` alerts. T15 only has to put the H1 observation on the snapshot (prompt and hash already
+read `obs_time_utc`/`obs_temp_f`). T18 can link `/proof.json`. T20 can run its Nebius arms with the same IDs. The
+completion fixtures are constructed until a live run records real ones.

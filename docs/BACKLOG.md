@@ -74,6 +74,8 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
 - Run the benchmark's Nebius arms once T08 has picked the models and the key is set:
   `python scripts/build_benchmark.py --models --model "<id>|<Name>|<release date>"` (≈ 128 calls per model), then
   commit `model_answers_g16.json` + the rebuilt `prelim_g16.json`. The design and gate don't change. (T20)
+  T08 picked `Qwen/Qwen3-30B-A3B-Instruct-2507|Qwen3 30B|2025-07-30` and `openai/gpt-oss-120b|gpt-oss 120B|2025-08-05`;
+  the account needs credits first (HTTP 402 on Dec 19).
 - Refit the σ priors with the benchmark's error windows: the 30-day NBS 00Z error SDs ran ~2.2 °F (KNYC), ~1.9
   (KMDW), ~1.3 (KMIA), ~1.5 (KLAX) in early December, vs priors 2.5 / 2.5 / 1.6 / 2.0. Use it as evidence only after
   the event, as SPEC §5.1 says. (T20)
@@ -101,3 +103,13 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   second replica would need them in the database. (T12)
 - Text bot: an admin view of recent webhook events (status, error, attempts; no payloads) would make text issues
   quicker to see than `/admin/jobs`. (T12)
+- Nebius: after the first live run, replace the constructed `tests/fixtures/nebius/chat_completion_*.json` with recorded
+  bodies and confirm `reasoning_effort` and JSON mode on both models (D-032 assumes vLLM's behavior). (T08)
+- Nebius: MOD-6 (Tier 2) shows release date and cost per call on `/proof`; the leaderboard's model rows (T18) could
+  show them beside each name too. (T08)
+- Nebius: read the `x-ratelimit-*` headers and `Retry-After` on 429 to space calls; today a 429 waits for the next
+  20-min run, which is fine at ~100 calls/day. (T08)
+- Nebius: `structured_outputs` (a JSON schema with `minimum`/`maximum`) is listed for both models and would make
+  malformed answers rarer than `json_object`; worth a live comparison once credits exist. (T08)
+- Nebius: prices and release dates live in `core/model_prompt.MODEL_CATALOG`; a weekly check against
+  `GET /v1/models?verbose=true` could flag a price change on `/status`. (T08)

@@ -10,6 +10,12 @@ this folder.
   envelopes (401, 403/2024, 403/2008, 409, 429), subscription create/list and a chat. Each has a `_fixture` block
   (doc source, date, what changed). Phone numbers are `<PHONE_SENDER>` / `<PHONE_LINE>`: load them with
   `tests/linq_fakes.py: load_linq()`, which fills in fictional numbers at runtime. Notes: `docs/api-notes/linq.md`.
+- `nebius/` (T08, 2026-12-19 ~19:00 UTC): **recorded** `models.json` (`GET /v1/models`, 24 models),
+  `models_verbose_picked.json` (`?verbose=true`, trimmed to the two picks + Gemma) and `error_402_credit_exhausted.json`
+  (what every completion returned while the account had no credits). **Constructed** (not recorded, labeled in their
+  `_fixture` block): `chat_completion_qwen.json` and `chat_completion_gpt_oss.json`, in the OpenAI-compatible shape;
+  replace them with recorded bodies after the first live run (`tests/test_nebius_live.py`). Used through
+  `tests/nebius_fakes.py`. Notes: `docs/api-notes/nebius.md`.
 - `iem/` (T03, fetched 2026-12-17): CLI JSON for KNYC/KMDW (Dec 10–16 rows), six Dec 14–16 CLI bulletins
   (header + temperature block) and NBS MOS runs 00/06/12Z for Dec 14–16 (both stations per file). Refresh with
   `python scripts/build_replay_v1.py --fetch`. Field notes: `docs/api-notes/iem.md`.
