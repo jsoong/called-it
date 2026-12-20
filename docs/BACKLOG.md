@@ -197,3 +197,10 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   (Platform v2)
 - Look at the probability bars, the edge labels and the °C switch on a real phone and a projector (built without a
   browser: HTML tests plus a Node run of `units.js` against a stub DOM). (Platform v2)
+- `scripts/build_benchmark.py --models`: add a spend cap (token usage × `MODEL_CATALOG` prices against
+  `NEBIUS_DAILY_SPEND_LIMIT_USD`), write answers as they arrive so a stopped run resumes, and take the model list from
+  `NEBIUS_MODELS`; then run the two Nebius arms (256 calls) and replace "Offline backfill pending". (Platform v3, D-041)
+- Look at the wider chance box, the "Your pick" readout and the Lock button's "Locking…" / error line in a real
+  browser and inside a real embedded preview (built with HTML tests plus a Node run of `replay.js`). (Platform v3)
+- Once Platform v3 is deployed: add "Platform v2" and "Platform v3" to `scripts/acceptance.py` `DEFAULT_VERSIONS`.
+  (Platform v3)

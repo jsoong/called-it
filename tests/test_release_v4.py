@@ -69,7 +69,7 @@ def test_texting_start_gets_the_same_first_question_as_play(tmp_path: Path, clea
 def test_about_says_what_is_live_in_v4_and_what_is_not(tmp_path: Path, clean_env, clock) -> None:
     with make_client(tmp_path, clock) as client:
         html = client.get("/about").text
-    for text in ("Live now (Platform v2)", "by text (iMessage or SMS through Linq)", "PLAY (or START)",
+    for text in ("Live now (Platform v3)", "by text (iMessage or SMS through Linq)", "PLAY (or START)",
                  "7 out of 10", "answer every live question from a background job", "no forecast",
                  "What we store", "salted hash",
                  "leave out testers"):
@@ -82,10 +82,10 @@ def test_about_says_what_is_live_in_v4_and_what_is_not(tmp_path: Path, clean_env
 
 # ==================================================================================================== changelog
 def test_v4_entry_is_complete_and_every_change_names_a_source() -> None:
-    """v4 stays complete under Platform v2, which is now the newest entry (`tests/test_platform_v2.py`)."""
+    """v4 stays complete under Platform v2 and Platform v3, the newest entry (`tests/test_platform_v3.py`)."""
     entries = load_changelog(repo_url="https://github.com/example/ci")
-    assert [e.version for e in entries] == ["Platform v2", "v4", "v3", "v2", "v1"]
-    v4 = entries[1]
+    assert [e.version for e in entries] == ["Platform v3", "Platform v2", "v4", "v3", "v2", "v1"]
+    v4 = entries[2]
     assert v4.date.endswith(" ET") and v4.tag_url and v4.tag_url.endswith("/tree/v4")
     assert len(v4.changes) >= 3 and all(c.source and c.evidence for c in v4.changes)
     whats = " ".join(c.what for c in v4.changes)

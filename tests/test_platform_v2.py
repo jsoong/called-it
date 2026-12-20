@@ -271,9 +271,10 @@ def test_no_font_size_in_the_stylesheet_is_below_16px_on_a_phone() -> None:
 
 
 # ===================================================================================================== changelog
-def test_platform_v2_is_the_newest_changelog_entry_and_cites_each_peer_note(clean_env, tmp_path: Path) -> None:
+def test_platform_v2_sits_above_v4_in_the_changelog_and_cites_each_peer_note(clean_env, tmp_path: Path) -> None:
+    """Platform v3 is now the newest entry (`tests/test_platform_v3.py`); Platform v2 stays complete right under it."""
     entries = load_changelog(repo_url="https://github.com/example/ci")
-    v2, v4 = entries[0], next(e for e in entries if e.version == "v4")
+    v2, v4 = entries[1], next(e for e in entries if e.version == "v4")
     assert v2.version == "Platform v2" and "internal v4" in v2.title
     assert v2.date.endswith(" ET") and v2.date > v4.date
     sources = [c.source for c in v2.changes]
@@ -287,9 +288,7 @@ def test_platform_v2_is_the_newest_changelog_entry_and_cites_each_peer_note(clea
                         github_repo_url="https://github.com/example/ci")
     with TestClient(create_app(settings)) as client:
         page = client.get("/changelog").text
-        version = client.get("/version").json()["version"]  # the newest changelog entry is the release label
     assert page.index("Platform v2") < page.index('href="https://github.com/example/ci/tree/v4"')
-    assert version == "Platform v2"
     assert not BANNED.search(page)
 
 

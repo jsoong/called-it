@@ -60,6 +60,9 @@ fact.</p>
           <br>RPS {{ score(arm.rps) }}
           <br>Brier {{ score(arm.brier) }}
           <br><span class="muted small">n = {{ arm.rps.n }} city-days, {{ arm.rps.g }} dates</span>
+          {% elif col_key == "models" %}{# not run offline yet: planned work, so neutral, not red #}
+          <br><span class="state state-pending">Offline backfill pending</span> <span class="small">{{ arm.reason or "No answers stored." }}</span>
+          <br><span class="small">Live picks: <a href="/live">Live round</a> · <a href="/proof">Proof</a></span>
           {% else %}
           <br><span class="state state-bad">Missing</span> <span class="small">{{ arm.reason or "No answers stored." }}</span>
           {% endif %}
@@ -74,6 +77,11 @@ fact.</p>
   </tbody>
 </table>
 </div>
+{% if not doc.models %}
+<p class="bench-pending-note">The open models haven't been run on these 64 past city-days yet. The same two models,
+Qwen3 30B and gpt-oss 120B, do answer every live question: lock a call on the <a href="/live">live round</a> to see
+their picks, or read their logged calls on <a href="/proof">Proof</a>.</p>
+{% endif %}
 
 <h2>Comparisons</h2>
 <p>Differences are A − B on the city-days both have; below zero means A scored better. We call a difference only
@@ -86,7 +94,7 @@ when its whole 95% interval is on one side of zero.</p>
     <tr>
       <th scope="row">{{ c.question }}{% if c.a_label %}<br><span class="muted small">A: {{ c.a_label }} · B: {{ c.b_label }}</span>{% endif %}</th>
       {% if c.status == "missing" %}
-      <td colspan="2"><span class="state state-bad">Missing</span> <span class="small">models not run yet</span></td>
+      <td colspan="2"><span class="state state-pending">Offline backfill pending</span> <span class="small">models not run on these city-days yet</span></td>
       {% else %}
       <td>{{ diff(c.rps) }}<br><span class="small">{{ c.rps.verdict }}</span></td>
       <td>{{ diff(c.brier) }}<br><span class="small">{{ c.brier.verdict }}</span></td>
@@ -111,7 +119,7 @@ rows pass. History uses only dates before Dec 1, 2026; the 30-day error window e
   {% endfor %}
 </ul>
 {% else %}
-<p>No Nebius model has answered this benchmark yet, so both model cells say Missing. When they run, each model's
+<p>No Nebius model has answered this benchmark yet, so both model cells say "Offline backfill pending". When they run, each model's
 public release date appears here, and any model released on or after Dec 1, 2026 is flagged.</p>
 {% endif %}
 

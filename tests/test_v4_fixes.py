@@ -281,7 +281,7 @@ def test_script_reads_a_saved_export(tmp_path, capsys) -> None:
 # ==================================================================================================== changelog
 def test_v4_changelog_names_the_fix_its_source_and_evidence() -> None:
     entries = {entry.version: entry for entry in load_changelog()}
-    versions = [e.version for e in load_changelog()]  # newest first; Platform v2 now sits above v4
+    versions = [e.version for e in load_changelog()]  # newest first; Platform v2 and v3 sit above v4
     assert "v4" in entries and versions.index("v4") < versions.index("v3")
     changes = entries["v4"].changes
     fix = [c for c in changes if "7 out of 10" in c.what]

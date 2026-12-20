@@ -793,3 +793,27 @@ One entry per task, newest last (format: SPEC §11).
 - Not done / follow-ups: nothing committed, tagged or pushed (Jason's instruction). BACKLOG: edge labels in SMS
   results/SCORE texts and the replay share text, °C by text, streaks, "Platform
   v2" in `scripts/acceptance.py` after deploy, a look on a real phone and projector.
+
+## Platform v3 Second round of peer notes (@klready, @zhijian, @donaldjoker2025), /benchmark badges — 2026-12-20 13:45 ET
+- Built (Jason's brief, run in the main checkout; templates, CSS and client-side JS only: nothing in `app/services`,
+  `app/core`, `app/data`, the schema or the Linq webhook changed). **Chance box:** `.chance-input` is 8.5 rem,
+  border-box, `min-width: 9ch` (the 6 rem box clipped "0–100" to "0–10" once padding and spinner arrows were taken
+  out); a "Your pick" readout shares a row with the slider on `/` and `/live` and follows the slider, presets and
+  typed box (`replay.js` `setReadout`; "—" until the player chooses, so nothing number-shaped is added pre-lock).
+  **Lock button:** "Locking…" while the htmx request is in flight (CSS on htmx's `.htmx-request` class, button
+  already disabled by `hx-disabled-elt`), `hx-request` timeout of 20 s so `htmx:timeout` can fire, an inline
+  `role="alert"` line on `htmx:responseError` / `htmx:sendError` / `htmx:timeout`, and an "Open full site in new tab"
+  link shown on error or whenever the page runs inside a frame. **`/benchmark`:** the unrun Nebius cells and their
+  two comparison rows say "Offline backfill pending" (`.state-pending`, neutral) with links to `/live` and `/proof`;
+  baseline arms keep the red badge for a real gap. Changelog: "Platform v3" entry first; `/about`, the `/proof`
+  banner and README say Platform v3.
+- Decisions: D-041 (the Nebius benchmark arms were not run: `build_benchmark.py --models` has no spend-limit check,
+  makes 256 calls in sequence and saves nothing until the last one; the fallback styling Jason specified was used).
+- Verified: `pytest -q -m "not live"`, `ruff check .` and `scripts/check_invariants.py` (results in Jason's session
+  summary); 12 new tests in `tests/test_platform_v3.py`; assertions that pinned Platform v2 as newest now pin the new
+  order (`test_platform_v2`, `test_release_v4`, `test_replay_v2`). `replay.js` run in Node 24 against a stub DOM:
+  readout follows slider, preset and box and clears with the box; each of the three htmx error events shows the error
+  and the link on the lock form only; a retry hides the error; a framed page shows the link on load and after a swap.
+  htmx 2.0.4 source read to confirm `.htmx-request` lands on the form and `hx-request` sets `xhr.timeout`.
+- Not done / follow-ups: nothing committed, tagged or pushed (Jason's instruction). Not seen in a real browser or a
+  real embed. BACKLOG: spend cap and checkpointing for `build_benchmark.py --models`, then run the Nebius arms.

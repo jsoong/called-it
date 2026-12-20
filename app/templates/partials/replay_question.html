@@ -10,7 +10,7 @@
   <p class="replay-fact">Morning forecast: <strong>{{ q.anchor_name }} high {{ q.nbm_f|temp }}</strong> <span class="muted">({{ q.nbm_run_label }})</span></p>
   <form class="replay-form" method="post" action="/replay/answer"
         hx-post="/replay/answer" hx-target="#replay" hx-swap="innerHTML show:#replay:top"
-        hx-disabled-elt="find button[type='submit']">
+        hx-disabled-elt="find button[type='submit']" hx-request='{"timeout": 20000}' data-lock-form>
     <input type="hidden" name="item_id" value="{{ q.id }}">
     <input type="hidden" name="answers" value="{{ step.answers }}">
     <label class="chance-label" for="chance-{{ q.id }}">Your chance it happens (0–100%)</label>
@@ -26,10 +26,17 @@
         {% for value in quick_picks %}<button type="button" class="quick-pick" data-chance-pick="{{ value }}" aria-pressed="false">{{ value }}%</button>{% endfor %}
       </div>
     </div>
-    <input class="chance-slider untouched" type="range" min="0" max="100" step="1" value="50"
-           aria-label="Chance slider, 0 to 100 percent" data-chance-slider>
+    <div class="chance-slider-row">
+      <input class="chance-slider untouched" type="range" min="0" max="100" step="1" value="50"
+             aria-label="Chance slider, 0 to 100 percent" data-chance-slider>
+      <span class="chance-readout" aria-hidden="true">Your pick: <strong data-chance-readout>—</strong></span>
+    </div>
     {% if step.error %}<p class="form-error" role="alert">{{ step.error }}</p>{% endif %}
-    <button type="submit" class="lock-button">Lock it in</button>
+    <div class="lock-row">
+      <button type="submit" class="lock-button"><span class="lock-idle">Lock it in</span><span class="lock-busy">Locking…</span></button>
+      <p class="lock-error" role="alert" data-lock-error hidden>That didn't go through. Tap Lock it in to try again.</p>
+    </div>
+    <p class="lock-fallback small muted" data-lock-fallback hidden>Embedded preview not loading? <a href="/" target="_blank" rel="noopener">Open full site in new tab</a>.</p>
     <p class="muted small">Your first answer locks. The date, the baseline and the official high appear right after.</p>
   </form>
 </section>

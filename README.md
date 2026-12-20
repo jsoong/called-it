@@ -3,7 +3,7 @@
 The text game where you forecast today's weather against weather models and open-weight AI, and it texts you back
 with who got it right. Built from scratch during Merry Shipmas 2026 (Linq main challenge, Nebius power-up).
 
-**Status: Platform v2** (internal release v4 plus the peer-review fixes). The home page is a 45-second Blind Replay of
+**Status: Platform v3** (internal release v4 plus two rounds of peer-review fixes). The home page is a 45-second Blind Replay of
 three settled days; `/live` runs today's real New York and Chicago questions (daily highs, plus a fixed-hour New York
 temperature) on the web, and the same round plays by text on our live Linq line (text `PLAY` or `START`; a sandbox
 line, live until Dec 26, 2026). Scorecards on `/me`, a leaderboard, a `/proof` feed of anonymized text round trips and
@@ -13,7 +13,10 @@ live question in the background and appear in every reveal with their response t
 to PLAY and a read-only outside-player evidence export. Platform v2 adds what the peer notes asked for: a typed chance
 box right beside the presets (PN-1), a °F | °C display switch and an edge that says "(beat baseline)" or
 "(behind baseline)" everywhere it appears (PN-2), and a one-line opener on `/` and `/live` (PN-3), plus probability
-bars on the reveal cards. `/changelog` on the site lists what changed in each version and why.
+bars on the reveal cards. Platform v3 widens the chance box so its "0–100" hint shows in full, shows "Your pick"
+beside the slider, gives the Lock button a "Locking…" state with an inline error and an "Open full site in new tab"
+link for embedded previews, and replaces the red "Missing" badges on `/benchmark` with a neutral "Offline backfill
+pending". `/changelog` on the site lists what changed in each version and why.
 
 `SPEC.md` is the design, `docs/` holds progress, decisions and architecture (and `docs/SUBMISSION.md`, the
 submission draft), and `autopilot/` is the headless Claude Code build runner (see `autopilot/RUNBOOK.md`).
@@ -205,8 +208,8 @@ never counted in outside totals). Settlement texts that come due between 23:00 a
   `NBS` 06Z run, daytime max), the official NWS high from the final daily climate report, and a Normal baseline
   around the forecast (no "N of 82 sims" line in v1). Items are chosen by a fixed rule that never looks at outcomes.
 - **Precomputed (benchmark):** `/benchmark` shows a preliminary benchmark built offline from stored NOAA data (see
-  below). It's labeled "Precomputed offline from stored NOAA data". The Nebius model cells say "Missing" until the
-  models are run on it.
+  below). It's labeled "Precomputed offline from stored NOAA data". The Nebius model cells say "Offline backfill
+  pending" until the models are run on it.
 - **Mocked:** only inside automated tests (recorded payloads); never on a player-facing path.
 
 ## Preliminary benchmark (`/benchmark`, T20)
@@ -226,7 +229,7 @@ at forecasting the official daily high at Central Park, Chicago Midway, Miami an
 - **Published only after a hand audit** (BENCH-5): `data/reconciliation_audit.md` checks 4 city-days against the raw
   NWS climate bulletins, NBM runs and ACIS. Without ≥ 3 matching audited days, the page says "In progress".
 - **Today:** the baseline arms are filled in. The NBM-based baseline beats climatology clearly. The Nebius arms are
-  still "Missing": the two models answer every live question since T08, but they haven't been run on these 64
+  still pending (the page says "Offline backfill pending" and links to `/live` and `/proof`): the two models answer every live question since T08, but they haven't been run on these 64
   benchmark city-days yet. To fill them:
   `python scripts/build_benchmark.py --models --model "<id>|<Name>|<release YYYY-MM-DD>"` (needs `NEBIUS_API_KEY`).
 - **Rebuild:** `python scripts/build_benchmark.py` reads only `data/benchmark/inputs_g16.json` (trimmed inputs);

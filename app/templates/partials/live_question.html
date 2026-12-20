@@ -18,7 +18,7 @@
   {% endif %}
   <form class="replay-form" method="post" action="/live/answer"
         hx-post="/live/answer" hx-target="#live" hx-swap="innerHTML show:#live:top"
-        hx-disabled-elt="find button[type='submit']">
+        hx-disabled-elt="find button[type='submit']" hx-request='{"timeout": 20000}' data-lock-form>
     <input type="hidden" name="question_id" value="{{ q.question_id }}">
     <input type="hidden" name="prompt_snapshot_id" value="{{ q.snapshot_id }}">
     {% if step.ref %}<input type="hidden" name="ref" value="{{ step.ref }}">{% endif %}
@@ -35,9 +35,16 @@
         {% for value in quick_picks %}<button type="button" class="quick-pick" data-chance-pick="{{ value }}" aria-pressed="false">{{ value }}%</button>{% endfor %}
       </div>
     </div>
-    <input class="chance-slider untouched" type="range" min="0" max="100" step="1" value="50"
-           aria-label="Chance slider, 0 to 100 percent" data-chance-slider>
-    <button type="submit" class="lock-button">Lock it in</button>
+    <div class="chance-slider-row">
+      <input class="chance-slider untouched" type="range" min="0" max="100" step="1" value="50"
+             aria-label="Chance slider, 0 to 100 percent" data-chance-slider>
+      <span class="chance-readout" aria-hidden="true">Your pick: <strong data-chance-readout>—</strong></span>
+    </div>
+    <div class="lock-row">
+      <button type="submit" class="lock-button"><span class="lock-idle">Lock it in</span><span class="lock-busy">Locking…</span></button>
+      <p class="lock-error" role="alert" data-lock-error hidden>That didn't go through. Tap Lock it in to try again; if your first try reached us, that answer stands.</p>
+    </div>
+    <p class="lock-fallback small muted" data-lock-fallback hidden>Embedded preview not loading? <a href="/live" target="_blank" rel="noopener">Open full site in new tab</a>.</p>
     <p class="muted small">Your first answer locks; no edits. Then you see the NBM-centered baseline, the physics simulations, the open-weight AI picks and the crowd.</p>
   </form>
 </section>

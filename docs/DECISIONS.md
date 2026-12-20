@@ -1159,3 +1159,16 @@ units, `/proof` blindness), a doc sync, and no commit, tag or push.
 **Consequence:** the web reads the way the peer notes asked, with no backend change and the same blind guarantees.
 Edge labels by text, °C by text, a labeled share text and streaks are in BACKLOG. Jason commits, tags `platform-v2`
 (the entry already links to it) and deploys.
+
+## D-041 Platform v3: Nebius benchmark arms not run; unrun cells say "Offline backfill pending" (Platform v3)
+**Context:** Jason asked to fill the `/benchmark` model cells only if `scripts/build_benchmark.py` had a Nebius runner
+that finishes within about 5 minutes and respects `NEBIUS_DAILY_SPEND_LIMIT_USD`; otherwise restyle the cells.
+**Decision:** not run. `--models` exists, but it never reads the spend limit or counts cost (the cap lives in
+`app/services/models_llm.py` and counts `ModelSnapshot` rows, which this script doesn't write), it makes
+64 city-days × 2 arms × 2 models = 256 calls one after another with a 60 s timeout and one retry each, and it writes
+the answers file only after the last call, so a stop partway loses everything. The unrun model cells and the two
+model comparisons now say "Offline backfill pending" in neutral styling and link to `/live` and `/proof`, where the
+same two models answer live questions. Baseline arms keep the red "Missing" badge, since a missing baseline would be
+a real gap. No benchmark number, JSON or script changed.
+**Consequence:** the page no longer reads as broken; the cells fill in once the runner has a cap and checkpoints
+(BACKLOG) and someone runs it.

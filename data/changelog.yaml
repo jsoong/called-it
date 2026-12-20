@@ -1,6 +1,21 @@
 # Public changelog (PROG-1), rendered at /changelog newest first (sorted by date). Format: SPEC §11.
 # Only milestone cards (T04, T14, T19, T21, T23) and Jason's releases add entries; every change names its source.
-# Platform v2 is the public name of internal release v4 plus the peer-review fixes; it is first in this file.
+# Platform v2 is the public name of internal release v4 plus the peer-review fixes. Platform v3 is the second round
+# of peer-review fixes on top of it and is first in this file.
+- version: "Platform v3"
+  date: "2026-12-20 13:45 ET"
+  title: "More peer-review fixes: a chance box you can read, a Lock button that says what it's doing, a calmer benchmark page"
+  tag_url: "https://github.com/jsoong/called-it/tree/platform-v3"
+  changes:
+    - what: "The chance box on the Blind Replay and the live round is wider, so its \"0–100\" hint shows in full on a desktop and on a phone. Beside the slider, \"Your pick\" shows the percent you've chosen and follows the slider, the presets and the typed box."
+      source: "peer notes (@zhijian, @donaldjoker2025)"
+      evidence: "before: the hint was cut off and read \"0–10\", and the slider showed no number; after: tests check the box's width in the stylesheet and the \"Your pick\" readout on / and /live, which shows no number until you choose one"
+    - what: "The Lock button says \"Locking…\" while your answer is on its way. If the request fails, or no answer comes back within 20 seconds, a message appears beside the button with an \"Open full site in new tab\" link. That link also shows whenever the page is running inside an embedded preview."
+      source: "peer note (@klready)"
+      evidence: "before: the Lock button gave no sign of loading or of a failed request, which showed up in an embedded preview; after: tests check the loading label, the error line, the 20-second limit and the new-tab link on / and /live, and a scripted run of the page script shows the message on a failed, an unsent and a timed-out request"
+    - what: "On /benchmark, the open-model cells that haven't been run on the 64 past city-days say \"Offline backfill pending\" in neutral gray, not a red \"Missing\", and link to the live round and Proof, where Qwen3 30B and gpt-oss 120B answer every live question. No benchmark number changed."
+      source: "own test"
+      evidence: "before: the red \"Missing\" badges read as a fault; after: a test finds no red badge and no \"Missing\" on /benchmark, and build_benchmark.py --check still rebuilds the committed results exactly"
 - version: "Platform v2"
   date: "2026-12-20 08:05 ET"
   title: "Peer-review fixes on internal v4: type any chance, °F or °C, and an edge you can read at a glance"

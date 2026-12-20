@@ -97,11 +97,17 @@ li { margin: 0.25rem 0; }
 /* Platform v2 (PN-1): the typed box sits right beside the presets; the slider is the third way in. */
 .chance-hint { margin: 0 0 0.5rem; }
 .chance-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0 0 0.5rem; }
-.chance-slider { display: block; width: 100%; max-width: 30rem; height: 2.75rem; margin: 0 0 0.6rem;
+/* Platform v3: the slider and the pick it stands for share one row; the readout wraps under it on narrow phones. */
+.chance-slider-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 1rem; margin: 0 0 0.6rem; }
+.chance-slider { display: block; flex: 1 1 12rem; min-width: 0; max-width: 30rem; height: 2.75rem; margin: 0;
                  accent-color: var(--accent); }
+.chance-readout { font-size: 1.1rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.chance-readout strong { display: inline-block; min-width: 3.4ch; font-size: 1.5rem; font-weight: 800; color: var(--ink);
+                         font-variant-numeric: tabular-nums; }
 .chance-slider.untouched { opacity: 0.55; }
 .chance-box { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 1.5rem; font-weight: 700; }
-.chance-input { width: 6rem; font-size: 1.6rem; font-weight: 700; padding: 0.3rem 0.5rem; border: 2px solid var(--accent);
+/* Platform v3: wide enough that the "0–100" placeholder never clips to "0–10", spinner arrows included. */
+.chance-input { box-sizing: border-box; width: 8.5rem; min-width: 9ch; font-size: 1.6rem; font-weight: 700; padding: 0.3rem 0.5rem; border: 2px solid var(--accent);
                 border-radius: 0.5rem; text-align: right; background: #fff; color: var(--ink); }
 .chance-input::placeholder { color: #64748b; font-weight: 600; }
 .quick-picks { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
@@ -113,6 +119,16 @@ li { margin: 0.25rem 0; }
                         cursor: pointer; text-decoration: none; }
 .lock-button { width: 100%; max-width: 22rem; margin: 0.2rem 0 0.6rem; }
 .lock-button[disabled] { opacity: 0.6; cursor: wait; }
+/* Platform v3: htmx puts .htmx-request on the form while the lock is in flight, so the button says "Locking…";
+   replay.js shows the error line and the new-tab link when the request fails (or the page is embedded). */
+.lock-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1rem; }
+.lock-row .lock-button { flex: 0 1 22rem; }
+.lock-busy { display: none; }
+.htmx-request .lock-idle { display: none; }
+.htmx-request .lock-busy { display: inline; }
+.lock-error { flex: 1 1 14rem; margin: 0 0 0.6rem; color: var(--live); font-weight: 700; }
+.lock-error[hidden], .lock-fallback[hidden] { display: none; }
+.lock-fallback { margin: 0 0 0.6rem; }
 .button-secondary { background: #fff; color: var(--accent); border: 2px solid var(--accent); }
 .form-error { color: var(--live); font-weight: 700; }
 
@@ -176,6 +192,7 @@ li { margin: 0.25rem 0; }
 .state-ok { background: #dcfce7; color: #14532d; }
 .state-bad { background: #fee2e2; color: #7f1d1d; }
 .state-wait { background: #e2e8f0; color: #1e293b; }
+.state-pending { background: #f1f5f9; color: var(--muted); border: 1px dashed #94a3b8; }  /* planned, not a fault */
 .facts { list-style: none; padding-left: 0; }
 .facts li { margin: 0.45rem 0; }
 
