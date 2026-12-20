@@ -12,7 +12,7 @@ URLs, player ids, probabilities or anything phone-shaped.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
@@ -28,7 +28,7 @@ from app.db import UTCDateTime, session_scope
 from app.jobs.scheduler import JobRegistry
 from app.models import Forecast, JobRun, ModelSnapshot, Question, Score, Settlement, WebhookEvent
 from app.ops import alerts
-from app.services import players
+from app.services import players, replay_stats
 from app.services.models_llm import nebius_usage  # one spend rule for /status and the cap (D-028)
 from app.services.slate import expected_settlement_utc
 from app.timeutil import as_utc, iso_utc
@@ -325,6 +325,7 @@ class StatusReport:
     usage: Usage
     alerts: alerts.AlertsOverview
     shadow: list[ShadowCheck]
+    replay_stats: dict[str, Any] = field(default_factory=dict)  # Blind Replay demo runs (page only, not the JSON)
 
 
 def build_status(session: Session, settings: Settings, job_names: list[str], now: datetime) -> StatusReport:
@@ -338,6 +339,7 @@ def build_status(session: Session, settings: Settings, job_names: list[str], now
         usage=usage_today(session, settings, now),
         alerts=alerts.alerts_overview(session, settings),
         shadow=shadow_checks(session),
+        replay_stats=replay_stats.read_stats(session),
     )
 
 

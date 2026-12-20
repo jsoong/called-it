@@ -15,6 +15,13 @@
     <li><strong>{{ c.settled_questions }}</strong> settled live {{ "question" if c.settled_questions == 1 else "questions" }}</li>
   </ul>
   <p class="small muted">Players so far: {{ j.outside }} outside ({{ j.outside_web }} on the web, {{ j.outside_text }} by text), plus {{ j.testers }} {{ "tester" if j.testers == 1 else "testers" }} excluded. Testers are the people who built, reviewed or judge the game; they never count in an outside total.</p>
+  <h2 id="joined-title" class="section-label">Live forecasters and demo runs</h2>
+  <ul class="counter-list" aria-labelledby="joined-title">
+    <li><strong>{{ j.outside }}</strong> live outside {{ "forecaster" if j.outside == 1 else "forecasters" }} ({{ j.outside_text }} by text · {{ j.outside_web }} on the web)</li>
+    <li><strong>{{ j.testers }}</strong> {{ "tester or reviewer" if j.testers == 1 else "testers and reviewers" }} excluded from the outside count</li>
+    <li><strong>{{ replay_stats.completions }}</strong> Blind Replay demos: {{ replay_stats.completions }} completed · {{ replay_stats.answers }} {{ "answer" if replay_stats.answers == 1 else "answers" }}</li>
+  </ul>
+  <p class="small muted">Blind Replay demos are stateless practice runs on settled days: no account, no cookie, counted per run and never as live outside forecasters.</p>
   <p class="small cohort-switch">Showing:
     {% if board.cohort == "testers" %}<a href="/leaderboard">outside players</a> · <strong>testers</strong>{% else %}<strong>outside players</strong> · <a href="/leaderboard?cohort=testers">testers</a>{% endif %}
   </p>

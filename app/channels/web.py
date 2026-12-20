@@ -34,7 +34,7 @@ from app.core.nickname import clean_nickname
 from app.core.parser import parse_probability
 from app.db import session_scope
 from app.models import Forecast, Player, Question
-from app.services import benchmark, history, leaderboard as boards, play, players, proof, replay
+from app.services import benchmark, history, leaderboard as boards, play, players, proof, replay, replay_stats
 from app.stations import get_station
 from app.timeutil import as_utc
 
@@ -194,6 +194,9 @@ def replay_answer(
     """Reveal one Blind Replay answer plus the next question or the summary (htmx partial; full page without JS)."""
     deck: replay.ReplayDeck | None = request.app.state.replay_deck
     step = replay.answer(deck, item_id, p, answers) if deck else None
+    if step is not None and step.reveal is not None:  # a valid answer: count the demo run (never a player, no cookie)
+        replay_stats.record_answer_safely(getattr(request.app.state, "session_factory", None), received_at(request),
+                                          completed=step.summary is not None)
     if is_htmx(request):
         return render(request, "partials/replay_body.html", step=step)
     return render(request, "index.html", step=step, path="/")
@@ -410,7 +413,8 @@ def leaderboard(request: Request, cohort: str = boards.COHORT_OUTSIDE) -> HTMLRe
     chosen = cohort if cohort in (boards.COHORT_OUTSIDE, boards.COHORT_TESTERS) else boards.COHORT_OUTSIDE
     with session_scope(request.app.state.session_factory) as session:
         page = boards.board_page(session, _models(request), chosen)
-    return render(request, "leaderboard.html", board=page)
+        demos = replay_stats.read_stats(session)
+    return render(request, "leaderboard.html", board=page, replay_stats=demos)
 
 
 def _text_feed(request: Request) -> proof.TextFeed:

@@ -25,10 +25,12 @@
   </div>
   <p class="summary-means">Mean Brier: <strong>you {{ s.mean_brier|brier }}</strong> · baseline {{ s.mean_brier_ref|brier }} · mean edge <strong>{{ s.mean_edge|signed }}</strong> {{ edge_status(s.mean_edge) }}</p>
   <p>{{ edge_caption() }}</p>
+  <p><strong>Play the live round next:</strong> the same blind call on today's real highs, scored from the official NWS reading.</p>
   <div class="actions">
-    <a class="button" href="/">Play again</a>
-    <a class="button button-secondary" href="/live">Play the live round</a>
+    <a class="button" href="/live">Now call today's live weather →</a>
+    <a class="button button-secondary" href="/">Play again</a>
   </div>
+  {% if text_panel %}<p class="small muted">Prefer texting? Send <strong>{{ text_panel.keyword }}</strong> to <a href="{{ text_panel.sms_href }}">{{ text_panel.number_display }}</a> to play the live round by text.</p>{% endif %}
 </section>
 {% set share = replay_share(s, share_base(request)) %}
 {% include "partials/share_block.html" %}

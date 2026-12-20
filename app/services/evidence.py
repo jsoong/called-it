@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Feedback, Forecast, Player, Question, Score
 from app.services import players as players_service
+from app.services import replay_stats
 from app.services.play import ORIGIN_PLAYER
 from app.timeutil import as_utc, iso_utc
 
@@ -43,6 +44,8 @@ DEFINITIONS = {
     "outside": "players not flagged as testers; every outside total excludes testers (count shown beside it)",
     "text_contacts": "people who texted the game line (even without answering): outside contacts, testers, and "
                      "people pointed to the web because the public text cap was reached",
+    "replay_stats": "Blind Replay demo runs (stateless: no player record, no cookie): answers given, runs completed "
+                    "and the last time one was played; counted per run, never as players or live answers",
 }
 
 
@@ -178,4 +181,5 @@ def evidence_export(session: Session, now: datetime, public_cap: int) -> dict[st
         "sources": _sources(rows),
         "feedback": _feedback(session),
         "player_records": _player_records(rows),
+        "replay_stats": replay_stats.read_stats(session),
     }

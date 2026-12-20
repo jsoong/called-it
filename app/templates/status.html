@@ -74,6 +74,12 @@
   <li><strong>Players by text:</strong> {{ report.contacts.public }} / {{ report.contacts.cap }} public places used; {{ reserved }} more are reserved for judges and testers ({{ report.contacts.testers }} used){% if report.contacts.capped %}; {{ report.contacts.capped }} sent to the web round after the line filled{% endif %}.</li>
 </ul>
 
+<h2>Blind Replay demos</h2>
+{% set rs = report.replay_stats %}
+<ul class="facts">
+  <li><strong>Demo runs:</strong> {{ rs.get("completions", 0) }} completed · {{ rs.get("answers", 0) }} answer{{ "" if rs.get("answers", 0) == 1 else "s" }}{% if rs.get("last_played_at") %}; last played {{ rs.get("last_played_at") }} (UTC){% endif %}. Stateless practice runs on settled days, counted per run and separate from live players.</li>
+</ul>
+
 <h2>Usage today</h2>
 <p class="muted">UTC day {{ report.usage.day.isoformat() }}.</p>
 <ul class="facts">
