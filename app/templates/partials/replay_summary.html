@@ -2,7 +2,7 @@
 {% from "partials/macros.html" import edge_status, edge_caption %}
 {% set s = step.summary %}
 <section class="card replay-card replay-summary" aria-labelledby="replay-summary-title">
-  <span class="pill">Replay complete</span>
+  <span class="pill pill-good">Replay complete</span>
   <h2 id="replay-summary-title">Your Blind Replay</h2>
   <p class="summary-headline">You beat the baseline on <strong>{{ s.beat_count }} of {{ s.total }}</strong>.</p>
   <div class="table-scroll">

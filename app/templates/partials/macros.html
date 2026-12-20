@@ -1,4 +1,4 @@
-{# Shared markup (Platform v2). Use: {% from "partials/macros.html" import edge_status, edge_caption %} #}
+{# Shared markup (Platform v2). Use: {% from "partials/macros.html" import edge_status, edge_tone, edge_caption %} #}
 
 {# Peer note PN-2: an edge's sign said in words, right after the number. `value` is the unrounded edge (baseline
    Brier − yours); the tolerance is the one services/replay.py uses, so the label agrees with "You beat the baseline
@@ -7,6 +7,14 @@
 {%- if value > 0.000000000001 -%}<span class="edge-status edge-good">(beat baseline)</span>
 {%- elif value < -0.000000000001 -%}<span class="edge-status edge-bad">(behind baseline)</span>
 {%- else -%}<span class="edge-status edge-level">({{ level }})</span>
+{%- endif -%}
+{%- endmacro %}
+
+{# The same three-way split as a class name, so the edge callout can be tinted (emerald, rose or slate). #}
+{% macro edge_tone(value) -%}
+{%- if value > 0.000000000001 -%}tone-good
+{%- elif value < -0.000000000001 -%}tone-bad
+{%- else -%}tone-level
 {%- endif -%}
 {%- endmacro %}
 

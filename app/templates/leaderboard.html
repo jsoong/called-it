@@ -7,23 +7,24 @@
 <h1>Leaderboard</h1>
 <p class="lede">Players, the NBM-centered baseline, the raw physics simulations, open-weight AI and the crowd, ranked together by average edge over the baseline on settled questions. Positive edge means a lower (better) Brier score than the baseline.</p>
 
-<section class="card" aria-labelledby="counted-title">
-  <h2 id="counted-title" style="margin-top:0">Who is counted</h2>
+<section class="counted" aria-labelledby="counted-title">
+  <h2 id="counted-title" class="section-label">Who is counted</h2>
   <ul class="counter-list">
     <li><strong>{{ c.outside_players }}</strong> outside {{ "player" if c.outside_players == 1 else "players" }} with a settled call ({{ c.outside_forecasts }} settled {{ "call" if c.outside_forecasts == 1 else "calls" }})</li>
     <li><strong>{{ c.tester_players }}</strong> {{ "tester" if c.tester_players == 1 else "testers" }} excluded ({{ c.tester_forecasts }} settled {{ "call" if c.tester_forecasts == 1 else "calls" }})</li>
     <li><strong>{{ c.settled_questions }}</strong> settled live {{ "question" if c.settled_questions == 1 else "questions" }}</li>
   </ul>
-  <p class="small">Players so far: {{ j.outside }} outside ({{ j.outside_web }} on the web, {{ j.outside_text }} by text), plus {{ j.testers }} {{ "tester" if j.testers == 1 else "testers" }} excluded. Testers are the people who built, reviewed or judge the game; they never count in an outside total.</p>
-  <p class="small">Showing:
+  <p class="small muted">Players so far: {{ j.outside }} outside ({{ j.outside_web }} on the web, {{ j.outside_text }} by text), plus {{ j.testers }} {{ "tester" if j.testers == 1 else "testers" }} excluded. Testers are the people who built, reviewed or judge the game; they never count in an outside total.</p>
+  <p class="small cohort-switch">Showing:
     {% if board.cohort == "testers" %}<a href="/leaderboard">outside players</a> · <strong>testers</strong>{% else %}<strong>outside players</strong> · <a href="/leaderboard?cohort=testers">testers</a>{% endif %}
   </p>
 </section>
 
 {% if board.rows %}
+<div class="card table-card">
 <div class="table-scroll">
   <table class="replay-table board-table">
-    <caption class="muted small" style="text-align:left">{% if board.cohort == "testers" %}Testers{% else %}Outside players{% endif %} and the forecasters to beat, by mean edge vs the baseline (ties: more settled calls first). {{ edge_caption("each row's Brier") }}</caption>
+    <caption class="muted small">{% if board.cohort == "testers" %}Testers{% else %}Outside players{% endif %} and the forecasters to beat, by mean edge vs the baseline (ties: more settled calls first). {{ edge_caption("each row's Brier") }}</caption>
     <thead>
       <tr><th scope="col">#</th><th scope="col">Forecaster</th><th scope="col" colspan="2">Mean edge</th><th scope="col">Mean Brier</th><th scope="col">Settled</th></tr>
     </thead>
@@ -40,6 +41,7 @@
       {% endfor %}
     </tbody>
   </table>
+</div>
 </div>
 {% if not board.rows|selectattr("kind", "equalto", "player")|list %}
 <p class="muted">No {{ "tester" if board.cohort == "testers" else "outside player" }} has a settled call yet. Make yours on the <a href="/live">live round</a>; your row appears here once a question you called settles.</p>

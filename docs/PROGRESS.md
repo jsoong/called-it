@@ -817,3 +817,29 @@ One entry per task, newest last (format: SPEC §11).
   htmx 2.0.4 source read to confirm `.htmx-request` lands on the form and `hx-request` sets `xhr.timeout`.
 - Not done / follow-ups: nothing committed, tagged or pushed (Jason's instruction). Not seen in a real browser or a
   real embed. BACKLOG: spend cap and checkpointing for `build_benchmark.py --models`, then run the Nebius arms.
+
+## Design pass Editorial CSS redesign and Google Fonts on every page — 2026-12-20 09:24 ET
+- Built (Jason's brief, run in the main checkout; `app/static/site.css` and 18 templates only: no Python, no JS, no
+  `data/changelog.yaml`). **System:** warm canvas, white cards with hairline borders and soft shadows, one palette
+  (ink, slate, cobalt, emerald, rose, amber), Plus Jakarta Sans + JetBrains Mono from Google Fonts, tabular numbers.
+  **Top bar and strips:** dark sticky bar with a brand mark and a pill for the current page; REPLAY, LIVE (pulsing
+  dot) and "Built this week" as low tinted strips. **Play pages:** opener as a slim indigo lead bar, H1 and the
+  °F | °C switch on one row, the question card in two columns on wide screens with a "Forecast brief" callout and a
+  restyled picker (one number-plus-% field, pill presets, custom slider, "Your pick" badge, full-width Lock button
+  with a spinner while locking). **Reveals:** verdict badge (green / slate), rounded bars with a distinct color and
+  weight per row, tinted edge callout. **Other pages:** dark play-by-text card with the QR in a white tile;
+  `/leaderboard` counts as three stat tiles and the board in a card; `/proof` craft as a two-column card grid with
+  count pills; `/benchmark` caveat as an ivory card with an amber edge and both tables in cards; `/about` and
+  `/changelog` in one reading column, the changelog as a timeline with version pills; `/status` tables in cards.
+- Decisions: D-042 (what changed and why, including the departures from the brief: 16 px labels, darker emerald for
+  text, sticky bar on wide screens only, the added "Forecast brief" / "Always on" / "Where:" text, the tagline
+  under the H1, and the new third-party request to Google's font hosts).
+- Verified: `pytest -q -m "not live"` exit 0 with no failure (this configuration prints no pass count), `ruff check .`
+  "All checks passed!", `scripts/check_invariants.py` OK (292 files). No test, gate or pinned string changed. Every
+  page was rendered in-process with the test fakes and screenshotted in headless Chrome at 1280 px wide and inside a
+  390 px frame; a copy of `/` with a pick selected, the lock in flight and the error line showing was checked too.
+- Not done / follow-ups: nothing committed, tagged or pushed (Jason's instruction). Not seen on a real phone; hover
+  states and °C mode were not screenshotted. On phones the intro copy still puts the question card well down the
+  first screen. No changelog entry (the brief excluded `data/changelog.yaml`). Possible later: host the two fonts
+  under `/static` so no page view reaches Google. Time note: this entry uses the machine's Eastern clock; the
+  Platform v3 entry above reads 13:45 ET but was committed at 08:52 EST, so its time looks like UTC.

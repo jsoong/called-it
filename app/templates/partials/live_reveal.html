@@ -4,7 +4,7 @@
 <section class="card replay-card live-reveal" aria-labelledby="lr-{{ r.forecast_id }}">
   <div class="replay-meta">
     <span class="pill">Locked</span>
-    <span class="muted small">{{ r.locked_at|when(r.tz) }}</span>
+    <span class="stamp">{{ r.locked_at|when(r.tz) }}</span>
   </div>
   <p class="replay-place">{{ r.city }} · {{ f.station_label }} <span class="muted">({{ r.station }})</span></p>
   {% if r.kind == "hourly_temp" and r.target_time_utc %}

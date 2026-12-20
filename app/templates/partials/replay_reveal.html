@@ -2,7 +2,7 @@
    Live-round items (v2) add the raw-sims line and each AI model's pick as it stood at the lock ("no forecast").
    Platform v2: each row's chance is also drawn as a bar (`--p`, CSS only; the cells are unchanged) and the edge says
    which way it went (peer note PN-2). #}
-{% from "partials/macros.html" import edge_status, edge_caption %}
+{% from "partials/macros.html" import edge_status, edge_tone, edge_caption %}
 {% set r = step.reveal %}
 <section class="card replay-card replay-reveal" aria-labelledby="r-{{ r.id }}">
   <div class="replay-meta">
@@ -11,8 +11,8 @@
   </div>
   <p class="replay-place">{{ r.city }} · {{ r.station_name }} <span class="muted">({{ r.station }})</span> · {{ r.date|day }}</p>
   <h2 class="replay-outcome {% if r.outcome %}is-yes{% else %}is-no{% endif %}" id="r-{{ r.id }}">
-    Official high {{ r.observed_high_f|temp }}:
-    {% if r.outcome %}yes, it reached {{ r.threshold_f|temp }}{% else %}no, it stayed below {{ r.threshold_f|temp }}{% endif %}
+    <span class="outcome-reading">Official high {{ r.observed_high_f|temp }}:</span>
+    <span class="verdict">{% if r.outcome %}yes, it reached {{ r.threshold_f|temp }}{% else %}no, it stayed below {{ r.threshold_f|temp }}{% endif %}</span>
   </h2>
   <table class="replay-table prob-table">
     <thead>
@@ -35,7 +35,7 @@
     </tbody>
   </table>
   <p class="bar-legend small muted">Bars show each chance. {% if r.outcome %}It happened, so a longer bar was closer.{% else %}It didn't happen, so a shorter bar was closer.{% endif %}</p>
-  <p class="replay-edge">Your edge: <strong>{{ r.edge|signed }}</strong> {{ edge_status(r.edge) }} <span class="muted">·</span> {{ edge_caption() }}</p>
+  <p class="replay-edge {{ edge_tone(r.edge) }}"><span class="edge-callout">Your edge: <strong>{{ r.edge|signed }}</strong> {{ edge_status(r.edge) }}</span> {{ edge_caption() }}</p>
   <p class="replay-facts muted">{{ r.anchor_name }} {{ r.nbm_f|temp }}, {{ r.nbm_run_label }} · {{ r.station_name }} · lower Brier is better.
     Sources: {% for label, url in r.sources.links %}<a href="{{ url }}">{{ label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
 </section>

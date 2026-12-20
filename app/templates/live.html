@@ -5,9 +5,11 @@
 {% block content %}
 <section class="hero">
   {% include "partials/opener.html" %}
-  <h1>Live round</h1>
+  <div class="hero-head">
+    <h1>Live round</h1>
+    {% if step.reveal or step.next.prompt %}{% include "partials/unit_toggle.html" %}{% endif %}{# else: no temperatures here #}
+  </div>
   <p class="lede">Call today's real high temperatures in New York and Chicago. You see the morning forecast; the NBM-centered baseline, the physics simulations, the open-weight AI picks and the crowd stay hidden until you lock. The official NWS reading settles it overnight.</p>
-  {% if step.reveal or step.next.prompt %}{% include "partials/unit_toggle.html" %}{% endif %}{# else: no temperatures here #}
 </section>
 
 <div id="live" class="replay" aria-live="polite" data-temps>

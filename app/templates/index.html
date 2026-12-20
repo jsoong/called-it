@@ -5,10 +5,12 @@
 {% block content %}
 <section class="hero">
   {% include "partials/opener.html" %}
+  <div class="hero-head">
+    <h1>Blind Replay</h1>
+    {% if step %}{% include "partials/unit_toggle.html" %}{% endif %}{# paused: no temperatures to convert #}
+  </div>
   <p class="tagline">The text game where you forecast today's weather against weather models and open-weight AI, and it texts you back with who got it right.</p>
-  <h1>Blind Replay</h1>
   <p class="lede">Call three settled US daily highs in about 45 seconds, no login. You see what forecasters saw that morning; the date, the NBM-centered baseline and the official reading stay hidden until you lock. Then you see who called it better.</p>
-  {% if step %}{% include "partials/unit_toggle.html" %}{% endif %}{# paused: no temperatures to convert #}
 </section>
 
 <div id="replay" class="replay" aria-live="polite" data-temps>

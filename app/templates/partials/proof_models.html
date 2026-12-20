@@ -1,7 +1,8 @@
 {# Nebius models on /proof (MOD-5, MOD-6; T08): catalog facts, live call counts, median response time and one real
    logged call, from services/proof.nebius_proof. A model's answer stays masked until its question settles. #}
 {% if nebius.models %}
-<table class="replay-table">
+<div class="table-scroll">
+<table class="replay-table models-table">
   <thead>
     <tr><th scope="col">Model</th><th scope="col">Released</th><th scope="col">Calls</th><th scope="col">Answers</th><th scope="col">Median response</th></tr>
   </thead>
@@ -17,6 +18,7 @@
     {% endfor %}
   </tbody>
 </table>
+</div>
 {% if nebius.sample %}{% set s = nebius.sample %}
 <h3>One real call</h3>
 <p class="muted small">{{ s.name }} ({{ s.model_id }}) · {{ s.at|when(site_tz) }} · answered in {{ s.latency_ms|latency }}{% if s.tokens_in is not none %} · {{ s.tokens_in }} tokens in, {{ s.tokens_out }} out{% endif %}</p>

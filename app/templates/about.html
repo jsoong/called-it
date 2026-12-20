@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}About{% endblock %}
 {% block content %}
+<div class="prose">
 <h1>About Called It</h1>
 <p class="lede">You call the chance of a real weather outcome, lock it in, and get scored by the official reading, alongside weather models, open-weight AI and other players.</p>
 
@@ -66,4 +67,5 @@
 <h2>AI tools</h2>
 <p>The code is written by Claude Code (Claude Opus 5.5) from a written spec, one task at a time, with tests at every step. At runtime, two open-weight models on Nebius Token Factory, Qwen3 30B and gpt-oss 120B, forecast every live question from a background job, given the same facts players see before locking; they never read answers, settle questions or score anyone. No AI runs in the Blind Replay.</p>
 <p class="muted">All application code was written from Dec 17, 2026 in this project's repository{% if github_repo_url %} (<a href="{{ github_repo_url }}">source code</a>){% endif %}.</p>
+</div>
 {% endblock %}

@@ -1,18 +1,18 @@
 {# One settled scorecard (leaderboard.Scorecard): the official reading, your Brier vs the numbers bound at your lock.
    Platform v2: each row's chance is also drawn as a bar (`--p`, CSS only; the cells are unchanged) and the edge says
    which way it went (peer note PN-2). #}
-{% from "partials/macros.html" import edge_status, edge_caption %}
+{% from "partials/macros.html" import edge_status, edge_tone, edge_caption %}
 {% set h = c.hidden %}
 <section class="card replay-card scorecard" aria-labelledby="sc-{{ c.forecast_id }}">
   <div class="replay-meta">
-    <span class="pill">Settled</span>
+    <span class="pill pill-good">Settled</span>
     {% if c.source == "acis" %}<span class="label-precomputed">Source: {{ c.source_label }}</span>{% endif %}
   </div>
   {% set hourly = c.kind == "hourly_temp" and c.target_time_utc %}
   <p class="replay-place">{{ c.city }} · {{ c.station_label }} <span class="muted">({{ c.station }})</span> · {% if hourly %}{{ c.target_time_utc|when(c.tz) }}{% else %}{{ c.target_date|day }}{% endif %}</p>
   <h2 class="replay-outcome {% if c.outcome %}is-yes{% else %}is-no{% endif %}" id="sc-{{ c.forecast_id }}">
-    {% if hourly %}Temperature at {{ c.target_time_utc|clock(c.tz) }} {{ c.observed_f|temp }}:{% else %}Official high {{ c.observed_f|temp }}:{% endif %}
-    {% if c.outcome %}yes, it reached {{ c.threshold_f|temp }}{% else %}no, it stayed below {{ c.threshold_f|temp }}{% endif %}
+    <span class="outcome-reading">{% if hourly %}Temperature at {{ c.target_time_utc|clock(c.tz) }} {{ c.observed_f|temp }}:{% else %}Official high {{ c.observed_f|temp }}:{% endif %}</span>
+    <span class="verdict">{% if c.outcome %}yes, it reached {{ c.threshold_f|temp }}{% else %}no, it stayed below {{ c.threshold_f|temp }}{% endif %}</span>
   </h2>
   <div class="table-scroll">
   <table class="replay-table prob-table">
@@ -37,6 +37,6 @@
   </table>
   </div>
   <p class="bar-legend small muted">Bars show each chance. {% if c.outcome %}It happened, so a longer bar was closer.{% else %}It didn't happen, so a shorter bar was closer.{% endif %}</p>
-  <p class="replay-edge">Your edge: <strong>{{ c.edge|signed }}</strong> {{ edge_status(c.edge) }} <span class="muted">·</span> {{ edge_caption() }}</p>
+  <p class="replay-edge {{ edge_tone(c.edge) }}"><span class="edge-callout">Your edge: <strong>{{ c.edge|signed }}</strong> {{ edge_status(c.edge) }}</span> {{ edge_caption() }}</p>
   <p class="replay-facts muted">Official reading: {% if hourly %}routine {{ c.source_label }} report{% if c.observed_at_utc %} at {{ c.observed_at_utc|clock(c.tz) }}{% endif %}, the one closest to {{ c.target_time_utc|clock(c.tz) }}{% elif c.source == "iem_cli" %}NWS daily climate report{% else %}{{ c.source_label }}{% endif %}. Scored against the forecasts as they stood when you locked ({{ h.as_of|when(site_tz) }}). Lower Brier is better.</p>
 </section>

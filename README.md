@@ -395,6 +395,11 @@ FastAPI, Starlette, Uvicorn, Jinja2, SQLAlchemy, psycopg, httpx, pydantic-settin
 PyYAML, segno, tzdata; Tailwind CSS and htmx from a CDN. Development: pytest, pytest-timeout, respx, ruff,
 time-machine.
 
+External assets: two typefaces from Google Fonts, Plus Jakarta Sans (headings and text) and JetBrains Mono (numbers,
+temperatures, times), both under the SIL Open Font License 1.1. A visitor's browser fetches them from
+`fonts.googleapis.com` and `fonts.gstatic.com`; if that is blocked, every page falls back to system fonts and stays
+fully usable. Nothing else about the site depends on them.
+
 ## Privacy
 
 For text players the app stores the Linq chat id and a salted SHA-256 hash of the phone number, never the number

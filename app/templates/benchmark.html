@@ -44,6 +44,7 @@ fact.</p>
 <p>Lower is better for both scores. <strong>RPS</strong>: ranked probability score over 20 ranges of 2 °F.
 <strong>Brier</strong>: for "the high is at or above the usual high for that date". Brackets: 95% interval from
 10,000 resamples of whole dates. {{ doc.point_in_time.rows_scored }} city-days.</p>
+<div class="card table-card">
 <div class="table-scroll">
 <table class="status-table bench-table">
   <thead><tr><th scope="col"></th><th scope="col">Nebius open models</th><th scope="col">NOAA baselines</th></tr></thead>
@@ -57,8 +58,8 @@ fact.</p>
         <div class="bench-arm">
           <strong>{{ arm.label }}</strong>{% if arm.primary %} <span class="state state-wait">primary</span>{% endif %}
           {% if arm.status == "ok" %}
-          <br>RPS {{ score(arm.rps) }}
-          <br>Brier {{ score(arm.brier) }}
+          <br><span class="num">RPS {{ score(arm.rps) }}</span>
+          <br><span class="num">Brier {{ score(arm.brier) }}</span>
           <br><span class="muted small">n = {{ arm.rps.n }} city-days, {{ arm.rps.g }} dates</span>
           {% elif col_key == "models" %}{# not run offline yet: planned work, so neutral, not red #}
           <br><span class="state state-pending">Offline backfill pending</span> <span class="small">{{ arm.reason or "No answers stored." }}</span>
@@ -77,6 +78,7 @@ fact.</p>
   </tbody>
 </table>
 </div>
+</div>
 {% if not doc.models %}
 <p class="bench-pending-note">The open models haven't been run on these 64 past city-days yet. The same two models,
 Qwen3 30B and gpt-oss 120B, do answer every live question: lock a call on the <a href="/live">live round</a> to see
@@ -86,6 +88,7 @@ their picks, or read their logged calls on <a href="/proof">Proof</a>.</p>
 <h2>Comparisons</h2>
 <p>Differences are A − B on the city-days both have; below zero means A scored better. We call a difference only
 when its whole 95% interval is on one side of zero.</p>
+<div class="card table-card">
 <div class="table-scroll">
 <table class="status-table bench-table">
   <thead><tr><th scope="col">Question</th><th scope="col">RPS difference</th><th scope="col">Brier difference</th></tr></thead>
@@ -96,13 +99,14 @@ when its whole 95% interval is on one side of zero.</p>
       {% if c.status == "missing" %}
       <td colspan="2"><span class="state state-pending">Offline backfill pending</span> <span class="small">models not run on these city-days yet</span></td>
       {% else %}
-      <td>{{ diff(c.rps) }}<br><span class="small">{{ c.rps.verdict }}</span></td>
-      <td>{{ diff(c.brier) }}<br><span class="small">{{ c.brier.verdict }}</span></td>
+      <td><span class="num">{{ diff(c.rps) }}</span><br><span class="small">{{ c.rps.verdict }}</span></td>
+      <td><span class="num">{{ diff(c.brier) }}</span><br><span class="small">{{ c.brier.verdict }}</span></td>
       {% endif %}
     </tr>
   {% endfor %}
   </tbody>
 </table>
+</div>
 </div>
 
 <h2>Point in time</h2>

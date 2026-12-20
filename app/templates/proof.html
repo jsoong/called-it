@@ -5,15 +5,22 @@
 <h1>Proof</h1>
 <p class="lede">Receipts for what runs behind the game, drawn from live logs as each part ships. Nothing here is typed in by hand.</p>
 
-<div class="card">
-  <h2 style="margin-top:0">Texting craft</h2>
+<section aria-labelledby="craft-title">
+  <h2 id="craft-title" class="section-label">Texting craft</h2>
   <p>What the text game does beyond sending text, counted live from the message log. Typing and reactions show on iMessage (blue bubbles); plain SMS gets the same game without them.</p>
   <ul class="craft-list">
     {% for item in craft %}
-    <li><strong>{{ item.name }}</strong>: {{ item.what }} <span class="muted">({{ item.where }}{% if item.count is not none %} · {{ item.count }} {{ item.count_label }} so far{% endif %})</span></li>
+    <li class="craft-item">
+      <div class="craft-head">
+        <h3 class="craft-name">{{ item.name }}</h3>
+        {% if item.count is not none %}<span class="craft-count">{{ item.count }} {{ item.count_label }} so far</span>{% else %}<span class="craft-count craft-rule">Always on</span>{% endif %}
+      </div>
+      <p class="craft-what">{{ item.what }}</p>
+      <p class="craft-where">Where: {{ item.where }}</p>
+    </li>
     {% endfor %}
   </ul>
-</div>
+</section>
 <div class="card" id="feed">
   {% include "partials/proof_feed.html" %}
 </div>

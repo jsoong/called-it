@@ -21,6 +21,7 @@
 
 <h2>Data sources</h2>
 <p>The last time each source answered with usable data.</p>
+<div class="card table-card">
 <div class="table-scroll">
 <table class="status-table">
   <thead><tr><th scope="col">Source</th><th scope="col">Where</th><th scope="col">Last success</th></tr></thead>
@@ -41,9 +42,11 @@
   </tbody>
 </table>
 </div>
+</div>
 
 <h2>Background jobs</h2>
 <p>Each job runs on a timer. A failed run is retried at the next one; two failures in a row raise an alert.</p>
+<div class="card table-card">
 <div class="table-scroll">
 <table class="status-table">
   <thead><tr><th scope="col">Job</th><th scope="col">What it does</th><th scope="col">Runs</th><th scope="col">Last success</th><th scope="col">State</th></tr></thead>
@@ -59,6 +62,7 @@
   {% endfor %}
   </tbody>
 </table>
+</div>
 </div>
 
 <h2>Text line</h2>

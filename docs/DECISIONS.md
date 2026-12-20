@@ -1172,3 +1172,39 @@ same two models answer live questions. Baseline arms keep the red "Missing" badg
 a real gap. No benchmark number, JSON or script changed.
 **Consequence:** the page no longer reads as broken; the cells fill in once the runner has a cap and checkpoints
 (BACKLOG) and someone runs it.
+
+## D-042 Editorial CSS redesign and Google Fonts: look only, pinned markup kept, a third-party font request (design pass)
+**Context:** Jason asked for a publication-grade look on every page, limited to `app/static/site.css`, Google Fonts
+and light HTML structure in `app/templates/**`: no Python, no JS behavior, no `data/changelog.yaml`. The tests pin
+exact strings, selectors, `data-*` and htmx attributes, a 16 px minimum font size and the 8.5 rem / 9ch chance box.
+**Decision:**
+- *Fonts:* Plus Jakarta Sans (500–800) and JetBrains Mono (500, 600) load from Google Fonts in `base.html` with
+  `preconnect` and `display=swap`, system fonts as the fallback. Mono is used for numbers, temperatures, Brier
+  scores, edges and times, with tighter word spacing where a mono run holds words ("NBM high 64°F").
+- *Cards:* one neutral hairline border and soft shadow everywhere; the kind of card shows as a 3 px strip along the
+  top (drawn as a background, so the rounded corners clip it), not as a colored outline.
+- *Question card:* two columns from 54 rem (question and "Forecast brief" left, picker right), which puts the whole
+  card including "Lock it in" above the fold at 1280 × 800; stacked below that. The form's markup is unchanged; the
+  number and its % read as one field because the wrapper carries the border and focus ring.
+- *Reveal bars:* still driven by each row's `--p`, now two pseudo-elements on the Chance cell (rounded track and
+  fill) instead of a background gradient; the cells' text is untouched. The Chance cell has no side padding so the
+  fill is exactly `--p` of the track.
+- *Edge callout:* a new `edge_tone` macro returns `tone-good` / `tone-bad` / `tone-level` with the same tolerance as
+  `edge_status`, so the tint can never disagree with the words.
+- *Small labels are 16 px*, not smaller: `tests/test_platform_v2.py` (NFR-11) allows nothing below 16 px on a phone,
+  so pills, badges and table headers sit at `max(16px, …)`.
+- *Emerald as text* is `#047857` / `#065f46`, not the brief's `#059669`, which is about 3.8:1 on white (below 4.5:1
+  for body-size text); `#059669` stays for bars, dots and borders.
+- *Top bar:* sticky from 44 rem up; on phones it is not sticky and the links scroll sideways in one row, so the bar
+  doesn't take a fifth of the screen. `.replay` has a scroll margin so htmx's scroll-to-top clears the bar.
+- *Changelog:* the version is an `<a class="version-pill">` (without `href` when there is no tag URL), because
+  `scripts/acceptance.py` accepts only an `<a …>` between the `<h2>` and the version.
+- *Visible text added:* a "Forecast brief" label on question cards; on `/proof`, an "Always on" pill for craft items
+  that are rules (no count) and a "Where:" prefix. *Moved:* the tagline on `/` sits under the H1 (the opener is
+  still the first line, PN-3). *Beyond the listed pages:* the `/status` tables are wrapped in cards to match.
+- `site.css` now declares what the Tailwind CDN's preflight would otherwise reset (heading weights, list bullets,
+  link underlines, `[hidden]`), so the pages look the same whether or not that script loads.
+**Consequence:** every page view now makes a request from the visitor's browser to Google's font hosts, a new third
+party next to the jsDelivr CDN; README "Libraries" says so. Blocking it changes the typeface only. Hosting the two
+font files under `/static` would remove that request (not done here: the brief named Google Fonts). No scoring,
+settlement, schema, webhook, JS or changelog change, so `/version` still reports Platform v3.

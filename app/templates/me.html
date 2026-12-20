@@ -4,7 +4,10 @@
 {% block banner %}{% include "partials/live_banner.html" %}{% endblock %}
 {% block content %}
 {% from "partials/macros.html" import edge_status, edge_caption %}
-<h1>My calls</h1>
+<div class="hero-head">
+  <h1>My calls</h1>
+  {% if not (history is none or history.empty) %}{% include "partials/unit_toggle.html" %}{% endif %}
+</div>
 <p class="lede">Your live calls from this browser: what you locked, how the official reading settled it, and your Brier score against the baseline.</p>
 
 {% if history is none or history.empty %}
@@ -14,7 +17,6 @@
   <p><a class="button" href="/live">Play the live round</a></p>
 </section>
 {% else %}
-{% include "partials/unit_toggle.html" %}
 <div data-temps>
 <section class="card me-summary" aria-label="Your standing">
   <p class="summary-headline">
@@ -26,7 +28,7 @@
   </p>
   {% if history.n_settled %}<p>{{ edge_caption() }}</p>{% endif %}
   {% if history.rank %}
-  <p>Rank {{ history.rank }} of {{ history.n_players }}{% if history.provisional %} <span class="pill">Provisional</span> <span class="muted small">until 10 settled calls</span>{% endif %}</p>
+  <p>Rank {{ history.rank }} of {{ history.n_players }}{% if history.provisional %} <span class="pill pill-note">Provisional</span> <span class="muted small">until 10 settled calls</span>{% endif %}</p>
   {% endif %}
   {% if history.waiting %}<p class="muted">{{ history.waiting|length }} locked {{ "call is" if history.waiting|length == 1 else "calls are" }} waiting for the official reading.</p>{% endif %}
 </section>
