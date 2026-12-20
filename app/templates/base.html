@@ -1,11 +1,38 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Called It{% endblock %} · Called It</title>
   <meta name="description" content="Forecast today's weather against weather models and open-weight AI. Play on the web, no login.">
   <meta name="theme-color" content="#0b1220">
+  {# Theme (dark unless this browser chose light). Inline and ahead of the stylesheets, so it runs before the first
+     paint and no page flashes the other theme. The same script drives the switch in the top bar. #}
+  <script>
+    (function () {
+      var KEY = "ci-theme", root = document.documentElement;
+      function apply(theme) {
+        root.dataset.theme = theme;
+        var button = document.querySelector("[data-theme-toggle]");
+        if (!button) { return; }
+        var next = theme === "dark" ? "Light" : "Dark";
+        button.querySelector("[data-theme-label]").textContent = next;
+        button.title = "Switch to " + next.toLowerCase() + " theme";
+        button.setAttribute("aria-label", button.title);
+        button.hidden = false;
+      }
+      var saved = null;
+      try { saved = window.localStorage.getItem(KEY); } catch (err) { /* storage blocked: dark */ }
+      apply(saved === "light" ? "light" : "dark");
+      document.addEventListener("DOMContentLoaded", function () { apply(root.dataset.theme); });
+      document.addEventListener("click", function (event) {
+        if (!event.target.closest || !event.target.closest("[data-theme-toggle]")) { return; }
+        var theme = root.dataset.theme === "dark" ? "light" : "dark";
+        try { window.localStorage.setItem(KEY, theme); } catch (err) { /* storage blocked: lasts this page */ }
+        apply(theme);
+      });
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap">
@@ -25,6 +52,10 @@
           {% endfor %}
         </ul>
       </nav>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to light theme" title="Switch to light theme" hidden>
+        <svg class="theme-toggle-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg>
+        <span class="theme-toggle-label" data-theme-label>Light</span>
+      </button>
     </div>
   </header>
 
