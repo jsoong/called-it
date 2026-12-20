@@ -1208,3 +1208,35 @@ exact strings, selectors, `data-*` and htmx attributes, a 16 px minimum font siz
 party next to the jsDelivr CDN; README "Libraries" says so. Blocking it changes the typeface only. Hosting the two
 font files under `/static` would remove that request (not done here: the brief named Google Fonts). No scoring,
 settlement, schema, webhook, JS or changelog change, so `/version` still reports Platform v3.
+
+## D-043 Blind Replay demo counter in `app_kv`, separate counts on `/leaderboard`, Replay → Live handoff (commit 84a0083)
+**Context:** The Blind Replay is stateless (no `players` row, no `ci_player` cookie), so people who only play it
+appeared in no count, and its summary card led with "Play again". Production was live with an H1 settlement due at
+3 PM EST, so the change had to need no migration and touch no settlement, slate, model or Linq code. `SPEC.md` stays
+frozen at v1.4 during the event; this entry is the record of the behavior it does not describe.
+**Decision:**
+- *Counter:* every valid `POST /replay/answer` (one that produces a reveal) adds 1 to `answers` in
+  `app_kv["replay_stats"]`; the last item also adds 1 to `completions`; `last_played_at` is the request time in UTC.
+  Bad or out-of-step posts count nothing. It counts runs, not people: one visitor replaying twice is two completions.
+- *Fail open:* the write runs in its own short transaction (`replay_stats.record_answer_safely`). Any error (no
+  database, no table, a lost race on the first insert) is logged by exception type and swallowed; the replay still
+  answers. An undercount is accepted in exchange for the replay never breaking.
+- *Still stateless:* no player, no cookie, no new table or column. A malformed record reads as zeros.
+- *Where it shows:* `/leaderboard` gets a second counter row: live outside forecasters (by text · on the web),
+  testers and reviewers excluded, and "Blind Replay demos: N completed · M answers", with a line saying demos are
+  never counted as live outside forecasters. The existing counters and the "Players so far" line are unchanged.
+  `GET /admin/export/evidence` gains `replay_stats` and a definition. `/status` (the page) gains a "Blind Replay
+  demos" section.
+- *Not in `/status.json`:* `tests/test_status_page.py` pins that document's exact key set, and tests are not
+  changed to fit a patch. The counter is on the page and in the evidence export only.
+- *Handoff:* the summary card's primary button is "Now call today's live weather →" (`/live`); "Play again" is the
+  secondary. With `LINQ_PHONE_NUMBER` set (and the text panel not hidden by the line check) one line offers texting
+  PLAY, built from the same `text_panel` values as the play-by-text panel. Existing CSS classes only, so no
+  stylesheet change and no cache-bust.
+- *Changelog:* the dark-mode toggle (c00b6ec, 59e3e2e) and this patch are recorded as two more changes under the
+  existing "Platform v3" entry in `data/changelog.yaml`, not as a new version: the tests pin Platform v3 as the
+  newest entry and as the `/version` label, and no new tag was cut.
+**Why:** honest usage evidence needs the demo runs visible but never mixed with outside players (USR-2), and the
+replay's job is to lead people into the live round.
+**Consequences:** `last_played_at` on `/status` is printed as raw UTC on a page whose other times are Eastern. The
+counter has no per-day breakdown and cannot tell repeat visitors apart.

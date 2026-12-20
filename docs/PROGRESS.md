@@ -843,3 +843,23 @@ One entry per task, newest last (format: SPEC §11).
   first screen. No changelog entry (the brief excluded `data/changelog.yaml`). Possible later: host the two fonts
   under `/static` so no page view reaches Google. Time note: this entry uses the machine's Eastern clock; the
   Platform v3 entry above reads 13:45 ET but was committed at 08:52 EST, so its time looks like UTC.
+
+## Replay stats Stateless Blind Replay demo counter, separate /leaderboard counts, Replay → Live CTA (84a0083) — 2026-12-20 13:34 ET
+- Built (Jason's brief, run in the main checkout; no model, migration, settlement, slate, LLM, Linq or job code
+  touched). New `app/services/replay_stats.py`: `read_stats`, `record_answer`, `record_answer_safely` on
+  `app_kv["replay_stats"]` (`answers`, `completions`, `last_played_at`). `POST /replay/answer` counts each valid
+  answer and a completion on the last item, failing open. `/leaderboard` shows live outside forecasters, excluded
+  testers and reviewers, and Blind Replay demos as three separate counters; `/admin/export/evidence` and the
+  `/status` page carry the counter. The replay summary card's primary button now goes to `/live`, with a
+  text-PLAY line when a game number is configured.
+- Decisions: D-043 (what counts, fail open, why `/status.json` is unchanged, why the changelog lines sit under
+  Platform v3).
+- Verified: new `tests/test_replay_stats.py` (15 cases: counting, bad posts count nothing, 0 `players` rows and no
+  cookie after a full replay, reload identical, counter failure doesn't break the replay, malformed record,
+  leaderboard / evidence / status output, CTA with and without a number). `pytest -q -m "not live"` exit 0 with no
+  failure, `ruff check .` "All checks passed!", `scripts/check_invariants.py` OK (294 files). No existing test
+  changed.
+- Not done / follow-ups: not pushed or deployed in this step. Not checked in a browser in dark and light mode
+  (existing classes only). `last_played_at` on `/status` is raw UTC. The docs for this change (this entry, D-043,
+  ARCHITECTURE, changelog) landed in a separate docs-only commit. The dark-mode pass (c00b6ec, 59e3e2e) has no
+  PROGRESS entry of its own; its changelog line was added with this one.
