@@ -1,0 +1,33 @@
+{# Nebius models on /proof (MOD-5, MOD-6; T08): catalog facts, live call counts, median response time and one real
+   logged call, from services/proof.nebius_proof. A model's answer stays masked until its question settles. #}
+{% if nebius.models %}
+<table class="replay-table">
+  <thead>
+    <tr><th scope="col">Model</th><th scope="col">Released</th><th scope="col">Calls</th><th scope="col">Answers</th><th scope="col">Median response</th></tr>
+  </thead>
+  <tbody>
+    {% for m in nebius.models %}
+    <tr>
+      <th scope="row">{{ m.name }}<br><code class="small">{{ m.model_id }}</code><br><span class="muted small">{{ m.family }}{% if m.developer %} · {{ m.developer }}{% endif %}{% if m.license %} · {{ m.license }}{% endif %}{% if m.price_in_per_m is not none %} · ${{ "%.2f"|format(m.price_in_per_m) }} in / ${{ "%.2f"|format(m.price_out_per_m) }} out per 1M tokens{% endif %}{% if m.avg_cost_usd is not none %} · about ${{ "%.5f"|format(m.avg_cost_usd) }} per call{% endif %}</span></th>
+      <td>{% if m.release_date %}{{ m.release_date|day }}{% else %}<span class="muted">unknown</span>{% endif %}</td>
+      <td>{{ m.calls }}</td>
+      <td>{{ m.answers }}{% if m.no_forecast %} <span class="muted">({{ m.no_forecast }} no forecast)</span>{% endif %}</td>
+      <td>{% if m.p50_latency_ms is not none %}{{ m.p50_latency_ms|latency }}{% else %}<span class="muted">no calls yet</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if nebius.sample %}{% set s = nebius.sample %}
+<h3>One real call</h3>
+<p class="muted small">{{ s.name }} ({{ s.model_id }}) · {{ s.at|when(site_tz) }} · answered in {{ s.latency_ms|latency }}{% if s.tokens_in is not none %} · {{ s.tokens_in }} tokens in, {{ s.tokens_out }} out{% endif %}</p>
+<p class="small">Request sent to <code>POST /v1/chat/completions</code>:</p>
+<pre class="small proof-sample">{{ s.request }}</pre>
+<p class="small">Answer{% if s.masked %} (the number stays hidden until this question settles, so nobody sees an AI pick before locking){% endif %}:</p>
+<pre class="small proof-sample">{{ s.answer }}</pre>
+{% else %}
+<p class="muted">No answers logged yet. The first sample appears here after the next background run.</p>
+{% endif %}
+<p class="muted small">Every call is logged with model ID, prompt hash, raw response, response time, tokens, cost estimate and UTC time. Same data as JSON: <a href="/proof.json">/proof.json</a>.</p>
+{% else %}
+<p class="muted">Not running yet: no Nebius models are configured on this server.</p>
+{% endif %}

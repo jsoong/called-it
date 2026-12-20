@@ -87,7 +87,7 @@ def _int(value: Any) -> int | None:
 
 def read_completion(text: str) -> tuple[str | None, int | None, int | None, str | None]:
     """`(content, prompt_tokens, completion_tokens, error)` from a 2xx `/chat/completions` body. A reasoning model's
-    thinking (`reasoning_content`) is never read as the answer."""
+    thinking (`message.reasoning` on Token Factory) is never read as the answer."""
     try:
         payload = json.loads(text)
     except ValueError:

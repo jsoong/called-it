@@ -15,6 +15,10 @@
 <section class="card replay-card live-done" role="status">
   <h2>Round done</h2>
   <p>You've called every open question. Results arrive after the official NWS reading{% if step.next.results_eta_utc %}, around {{ step.next.results_eta_utc|when(site_tz) }}{% endif %}.</p>
+  {% if step.next.waiting_cities %}
+  <p class="live-waiting">{{ step.next.waiting_cities|waiting }}: we open a question only once fresh forecast data is in. Check back later.</p>
+  {% endif %}
   <p>Your scorecard appears on <a href="/me">My calls</a>. This browser remembers you for 30 days; no login.</p>
 </section>
+{% if step.next.round_complete %}{% set share = live_share(share_base(request)) %}{% include "partials/share_block.html" %}{% endif %}
 {% endif %}

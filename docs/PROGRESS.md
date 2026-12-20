@@ -464,6 +464,249 @@ One entry per task, newest last (format: SPEC §11).
   client/notifier. T18: feed + `/api/*` brief routes (BACKLOG). BACKLOG: burst note, delivery latency, payload
   pruning after the sandbox, in-memory limits for one replica, admin webhook view.
 
+## T14 v2: fixes from own testing + changelog — 2026-12-19 13:05 ET
+- Inputs: **peer notes were missing** (`feedback/peer-notes.md` didn't exist; H09 not ready) and no R1 review (T13) is
+  in this tree, so the card's fallback applies: the two most valuable fixes from my own testing, cited
+  `source: "own test"`. Jason will add peer notes later (BACKLOG has the hand-off; PROG-3 still needs 2 peer-note fixes).
+- Own test: a scripted walk on the test fakes (text: PLAY → 65 → "maybe 40?" → 40% → SCORE/HELP/RULES → 70 → "hi" →
+  WEB; web: `/live` before and after a lock; then the same with Chicago paused), reading every message and page.
+- Built: (1) text bot — after the active question is locked, the text is parsed first; `bot.tries_an_answer` (a
+  number, several numbers, or out of range) still gets "Your first answer stands" + next, while chatter ("thanks!",
+  "hi", yes/no) gets just the next step (one message, no typing/tapback). Before: "hi" got "Your first answer stands:
+  you 40%." (2) `play.NextStep.waiting_cities` (daily-slate cities with no open question when the player's round is
+  done) → SMS `WAITING_LINE` appended to the round-done line ("Chicago's question isn't open yet: we open a question
+  only once fresh forecast data is in. Text PLAY later.") and the same note on the `/live` round-done card ("Check back
+  later."), via `formatting.waiting_label`. Before: calling New York with Chicago paused ended on "You've called every
+  open question" with no word about Chicago. (3) The **v2** changelog entry: live round on the web (T10), play by text
+  (T12), and both fixes with before/after evidence; all `source: "own test"`.
+- Decisions: D-033 (chatter vs answer attempts; waiting cities derived from open questions, covering paused and
+  between-noon-and-roll; copy appended to SPEC §6.2's round-done line, which keeps its wording). D-032 is left to the
+  T08 branch that hasn't merged.
+- Verified: `pytest -q -m "not live"` 1430 passed (38 new in `test_v2_fixes.py`; baseline 1392); `ruff check .` clean;
+  `scripts/check_invariants.py` OK. Mutation check: 5 deliberate bugs (no chatter branch, ambiguous counted as chatter,
+  `waiting_cities` always empty, web note hidden, SMS line dropped) each failed 1–7 of the new tests; files restored
+  byte for byte. Changelog renders v2 above v1 with the tag link and no banned words.
+- Not done / follow-ups (BACKLOG): peer-note fixes when the notes arrive; `run 11Z` → local run time (copy change, waits
+  for feedback); the waiting-city note under the open question too. Nothing was sent anywhere (fake Linq client).
+
+## T15 H1 fixed-hour question (METAR T-group settlement) — 2026-12-19 13:26 ET
+- Built: H1 in the slate (`slate.py`): `next_h1_target` (09:00/15:00/21:00 ET, lock −2 h, first deadline after now,
+  so from 19:00 ET it is tomorrow 9 AM), `open_h1_question` (NBM at the target hour, each usable family's members at
+  that hour, `σ_floor` 1.5, `c` = 0, band slot 2 + index, fail closed), `_roll_h1` (one open H1, opened on the roll
+  that closes the previous one), H1 snapshots with the latest routine observation (`obs_time_utc`, `obs_temp_f`,
+  `raw_payload_ids["obs"]`) and the observation in their `input_hash` (daily hashes unchanged), H1 kept on its last
+  snapshot without a usable observation. `app/data/observations.py`: AWC + NWS read together (D-014), the latest
+  routine T-group report stored in `app_kv` by `refresh_forecasts`, usable ≤ 3 h. Settlement (`settlement.py`):
+  `hourly_temp_outcome` (`1[temp_f ≥ T]`, no correction), `h1_reading` (closest routine T-group report in
+  `[target − 30, target + 5]`, ties → earlier), `void_question`, `settle_h1` (from target + 10 min; waits before
+  target + 90 min; voids at/after it only when a feed answered; texts through the notifier) and the `settle_h1` job
+  (5 min; fails while both feeds are down or 15 min after a void). Copy: text QUESTION (H1) `NYC (Central Park) at 3
+  PM EST today: 41°F or more?` + `NBM: 40°F for that hour (run 12Z) · Latest obs: 38.5°F at 1:51 PM EST` + lock time,
+  H1 settlement line, web H1 card/scorecard/`/me` void line, `/status` METAR rows; H1 is first in every round (was
+  already in `ROUND_ORDER`). `/about` + README: why H1 has no continuity correction, how H1 opens, settles and voids,
+  METAR sources; api-notes (NWS, AWC) usage; `.env.example` note on `NWS_USER_AGENT`.
+- Decisions: D-034 (observation store and 3 h freshness, H1 needs an observation, hash covers time + T-group, parity
+  by one snapshot, strict next-deadline rule, settle from target + 10 min, void only when a feed answered and the
+  15-min alert window, stored reading fields, copy, test fakes, no migration).
+- Verified: `pytest -q -m "not live"` 1472 passed (42 new in `tests/test_h1.py`; four slate assertions that listed
+  every code now name H1; baseline 1430); `ruff check .` clean; `scripts/check_invariants.py` OK. Card items: target/
+  lock times across the day boundary (06:59:59/07:00 ET, 9 PM = 02:00Z next UTC day, 18:59:59/19:00 ET → tomorrow,
+  New Year's Eve) and DST; routine vs a closer SPECI (AWC prefix and NWS without SLP); T-group with and without dew
+  point, negative (−0.6 °C = 30.92 °F), a routine report without a T-group; closest report, ties → earlier, window
+  edges −30/−31/+5/+6; waiting at +10/+30/+89:59 vs void at exactly +90 (no scores, status void, not due again);
+  both feeds down at +120 never voids; parity (prompt facts == the snapshot facts T08's `facts_for` reads; a new
+  observation → v2 for the model hook); end to end on the recorded T01 METARs (`refresh_forecasts` at 06:30 ET opens
+  the 9 AM H1 with the 05:51 report, three locks, `settle_h1` at 09:10 ET settles on AWC's 08:51 report — NWS had
+  blanked that text — 35.96 °F, scores against the lock-time snapshot, one text with `Settled: NYC 9 AM EST Thu Dec 17
+  = 35.96°F (NWS METAR) -> …`); a blind scan of every GET route with an open H1; `/me` renders a settled H1 scorecard
+  and a void H1. Mutation check: 19 deliberate bugs (void at +89, SPECI accepted, `c` = 0.5, lock −1 h, obs not in the
+  hash, void with feeds down, settle at the target, ties to the later report, outcome with −0.5, `≥` deadline, 4 h
+  obs age, H1 not first, daily settlement copy, obs not required, `σ_floor` 2.5, window +6, no void alert, older obs
+  replacing newer, snapshot without obs) all failed `tests/test_h1.py`; files restored byte for byte.
+- Not done / follow-ups (BACKLOG): extend the parity test to T08's real model prompt once T08 merges (its
+  `facts_for` already reads the snapshot's observation, so no code change is needed there); a 5-min observation
+  refresh; a void text; an outage cap/admin void for H1; the stored observation on `/status`. Nothing live was called
+  (respx fakes only).
+
+## T18 Leaderboard, /proof feed, share block — 2026-12-19 18:56 ET
+- Inputs: **T08 (Nebius) had not merged** (its branch is blocked), so the card's fallback applies: `/proof` lists the
+  configured models as "coming" and `/leaderboard` names models without a scored pick as "coming", with no call
+  counts, response times, release dates or prices (MOD-6 waits for T08's catalog). No numbers were invented.
+- Built: `/leaderboard` (WEB-6, `leaderboard.board_page`): players and Baseline / Raw 82 sims / each model / Crowd
+  ranked together in one aggregation (mean edge, ties → more settled, shared ranks), mean Brier column, Provisional
+  badges, forecaster badges, counters (outside players and settled calls, testers excluded, settled questions, people
+  who played on the web / by text), `?cohort=testers`, empty and "no outside player yet" states, a "how the board
+  works" card (incl. why its crowd differs from the reveal's). `/proof` anonymized text feed (WEB-7,
+  `proof.text_feed`): last 10 round trips with time, iMessage/SMS/RCS (from the stored payload), what happened,
+  question code, typing ✓, tapback ✓ / "not on SMS", reply time (= reveal latency for a lock), question state; no
+  phone numbers, chat ids, names, text or probabilities (also after settlement); shadow questions and unanswered
+  texts left out; unique-sender counts with testers apart. `/api/turns` (same feed as JSON) and `/api/health` (alias
+  of `/healthz`) from the Linq brief. Share block (WEB-8, `channels/share.py`, `partials/share_block.html`,
+  `static/share.js`) after the replay summary and on live "Round done": read-only text box, Copy (clipboard API +
+  `execCommand` fallback), Share on phones; replay text gives the result, live text no numbers at all; link from
+  `PUBLIC_BASE_URL` (`/live?ref=share`). `/about` links the leaderboard and proof; stale "Live round (opens in v2)"
+  button fixed.
+- Decisions: D-035 (one combined board vs the player-only SMS rank, joined counts as one total per cohort, what a
+  round trip is, no probabilities in the feed even after settlement, `/api/*` routes, share placement and copy, MOD-6
+  fallback, merge notes for T08: identical `latency_label`, Nebius card in its own partial).
+- Verified: `pytest -m "not live"` 1506 passed (34 new: `test_leaderboard_page.py` 8, `test_proof_feed.py` 13,
+  `test_share_block.py` 11, `test_board_proof_blind.py` 2; baseline 1472); `ruff check .` clean;
+  `scripts/check_invariants.py` OK. Card items: blind scan of `/proof`, `/api/turns`, `/leaderboard` (both cohorts,
+  page + htmx, no cookie / viewer / locker / tester) with open questions, model picks, a crowd, web and text locks and
+  feed rows about the open questions present → no hidden number in any format, no locked answer, nothing phone-shaped,
+  while the settled question's rows do show; an injected open baseline is caught. Counters checked against
+  independent SQL. Feed through the real bot with the fake Linq client (nothing sent). Rendered pages read by hand
+  (badge wording changed after reading). Mutation check: 6 deliberate bugs (no "sent" filter, tapback on non-locks,
+  shadow rows kept, separate player/forecaster rankings, testers counted outside, share block mid-round) all failed
+  the new tests; files restored byte for byte.
+- Not done / follow-ups (BACKLOG): release date + cost per call once T08 merges; the Linq brief's `POST /api/brain`
+  browser tester, START button and web page-visit counter; feed worker-lag/delivery columns; own-row highlight.
+  Jason: nothing required for this card.
+
+## T19 v3: rotate Friday rounds into Blind Replay — 2026-12-19 19:35 ET
+- Inputs: **Friday's (Dec 18) live questions were not reachable from this worktree**. No deployed endpoint exports
+  per-question snapshots, the local `DATABASE_URL` is SQLite, and the endpoint added here isn't live until the
+  autopilot deploys it. So the card's fallback applies: the replay keeps its v1 items, and the export path is written
+  and tested. No v2 file is committed and nothing was invented. **T17 (contact card + confetti) didn't ship**, so the
+  v3 changelog leaves craft out. **T08 (Nebius) hasn't merged**, so an export today lists every configured model as
+  "no forecast".
+- Built: `app/services/replay_export.py`: `export_replay(session, day, models, now)` turns a date's settled D1/D2 live
+  questions into the v2 document. Numbers come from the blind gate `play.visible_numbers(q, None)`: the snapshot at
+  the lock (baseline, raw sims `k of M` + family label, NBM value/run, GFS fallback named), each configured model's
+  last pick ≤ the lock with its time (`null` = "no forecast"), the CLI or ACIS settlement and public links. It uses
+  opaque `v2-n` ids and a date-free badge, includes no player data, and lists left-out questions under `skipped`.
+  `GET /admin/export/replay?date=` (bearer, read-only → `{ready, problem, document}`). `scripts/build_replay_v2.py`
+  (GET from `PUBLIC_BASE_URL` by default, `--database-url` SELECTs only, `--from-json`, `--check`; writes only a
+  passing document; exit 0/1/2; never prints the token). `services/replay.py`: v2 item fields (`raw_sims`,
+  `models`, `lock_deadline`, `settlement_source`, `anchor_name`, `tz`, per-item `badge`) checked on load (p = k / M,
+  picks at or before the lock, known family, settlement links). The hidden-field list now covers the v2 fields.
+  `combine_decks` puts v2 items first and fills up to 3 with v1. `reveal_for` adds the raw-sims line and model lines
+  with Brier scores. `main.load_replay_deck(v1, v2)`: a missing v2 file is fine and a broken one is skipped. Templates
+  show per-item badges, the anchor name, the raw-sims and AI rows ("no forecast", and "Open-weight AI: no forecast"
+  when no model is listed) and generic source links. The **v3** changelog entry covers H1, `/status` + alerts,
+  leaderboard, proof feed, share box, benchmark and the replay export, all `own test` with evidence, and says
+  Friday's rounds aren't in the replay yet. `/about` and README describe the replay of live rounds, the export and
+  its limits.
+- Decisions: D-036 (fallback, as issued = at the lock via the gate, what's exported, deck order and cap, blind ids
+  and badge, load checks, T04 tests pin v1 via `replay_v2_path=None`, v3 changelog contents).
+- Verified: `pytest -m "not live"` 1544 passed (38 new in `tests/test_replay_v2.py`; baseline 1506; two existing
+  assertions updated for new labels/order: `ReplayPrompt` gains the non-hidden `badge` + `anchor_name`, and the T14
+  test finds v2 by version now that v3 is newest); `ruff check .` clean; `scripts/check_invariants.py` OK;
+  `build_replay_v2.py --check` (no file → fallback) and `build_replay_v1.py --check` OK. Card items: the replay works
+  with v1 only, a missing or broken v2, v2 only, and both; v2 reveals show baseline, `35 of 82` / `10 of 31, GEFS
+  only`, each model's pick with its time and Brier, and "no forecast" for a failed or missing pick. Pre-answer cards
+  are scanned for every v2 item's date, baseline, sims and picks. Admin export: 401s, read-only, an open question's
+  baseline never in it. Script: mocked GET (bearer, GET only, token never printed), 401/404/502 write nothing, DB mode,
+  nothing settled → exit 2, tampered file and dated badge refused by `--check`. Rendered pages read by hand.
+  Mutation check: 13 deliberate bugs failed the suite (v1 before v2, no pick-time check, raw p unchecked, v2 fields
+  not hidden, no cap at 3, dated ids, dated badge, configured models dropped, unsettled exported, broken v2 pausing
+  the replay, "no forecast" shown as 0%, raw-sims row hidden, empty export written). One survived and is equivalent:
+  dropping the shadow filter, because shadow questions are always `S0` and the gate refuses them anyway. Files
+  restored byte for byte.
+- Not done / follow-ups: **Jason (or the next run), after this deploys:** `python scripts/build_replay_v2.py` (needs
+  `ADMIN_TOKEN` + `PUBLIC_BASE_URL` in `.env`; exit 2 = nothing settled), then commit
+  `data/replay/blind_replay_v2.json` and deploy. Friday's rounds then play first. BACKLOG: crowd line in the v2 reveal,
+  H1 replay wording, optional DB-backed rotation.
+
+## T22 Hardening: invariants, privacy, acceptance script — 2026-12-19 20:00 ET
+- Inputs: **`PUBLIC_BASE_URL` is empty in this worktree** and no deployed URL is recorded anywhere in the repo, so the
+  card's "else document" applies: `scripts/acceptance.py` was not run against a live site; it runs against the real
+  app in-process in `tests/test_acceptance_script.py`. **H03 (`docs/briefs/help-answers.md`) wasn't there**, so no
+  `/help` format was applied (USR-6); the evidence export is still unbuilt (BACKLOG, for T23).
+- Built: `scripts/check_invariants.py` gains checks only (T00's untouched): banned words in `app/**/*.py` string
+  literals; phone shapes in every other file; `secret-log`/`pii-log` (print/log calls passing secrets or
+  phone/handle/chat-id values); `pii-column` (models); `env-file` (no tracked/un-ignored `.env*` or database files);
+  `pages` (the app rendered in-process on a temp SQLite file with a canary text player; every public GET route must
+  load and carry no banned word, phone, secret, `.env` value or canary id/hash; REPLAY/LIVE banners; `/about` + README
+  attribution), `--no-pages` to skip. `scripts/acceptance.py --base-url` (read-only: pages 200 in ≤ 3 s, `/version`,
+  `/healthz`, banners, blind `/live` + public JSON, phones except the advertised `sms:` line, copy, attribution,
+  unsigned/badly signed webhook → 401, changelog v1–v3; exit 0/1/2). `scripts/smoke_concurrency.py` (25 concurrent
+  `GET /`, `POST /replay/answer`, signed webhooks + redeliveries, in-process with a fake Linq client).
+  `scripts/replay_all.py` (rebuild every reading from its raw payload, the outcome, the lock-time bindings and every
+  score; read-only). Finished scans in `tests/test_hardening_scans.py`: every visitor POST route (enumerated) is
+  blind-scanned; texts before a lock carry no hidden number; every GET route incl. admin (bearer) shows no texter's
+  number (5 formats), chat id or hash after real bot rounds. README: v3 status, architecture diagram, station map,
+  privacy, the 7-question Q&A cheat sheet (no internal strategy, no live judge keyword), the new check commands.
+- Decisions: D-037 (checker additions and why each is shaped so T00's tests still hold, `pages` in the gate and fail
+  closed, the advertised-line allowance and structural blind check for acceptance, in-process smoke run, rebuild
+  scope without a `p_ref` refit, fallbacks).
+- Verified: `pytest -m "not live"` 1584 passed (40 new: checker 10, acceptance 11, smoke 4, replay_all 11,
+  hardening scans 4; no existing test changed; baseline 1544); `ruff check .` clean; `scripts/check_invariants.py` OK (~5 s with
+  pages). `smoke_concurrency.py` at n = 25: 105 requests, 0 errors, webhook p95 1.8–2.1 s, 75 texts recorded by the
+  fake client, all checks pass. `replay_all.py` on an empty DB exits 2; on a settled fixture DB it rebuilds 3/3 scores.
+  Mutation checks: LIVE banner renamed → `pages` finding; CC BY 4.0 + link removed from about/footer → 2 attribution
+  findings; a `log.info(chat_id)` in the bot → `pii-log`; each tampering (edited score, model Brier, reading vs raw,
+  missing raw id, stale snapshot or model binding, score on a void question, missing score) fails `replay_all`; refused
+  webhooks fail the smoke run; files restored byte for byte.
+- Not done / follow-ups (BACKLOG): **Jason / autopilot after deploy:** `python scripts/acceptance.py --base-url
+  <live url>` (no secrets; exit 0 expected; 2 = unreachable). Evidence export (USR-4/6) for T23; `p_ref` refit in
+  `replay_all`; suite time ~2 min 7 s (just over SPEC §10's 2 min).
+
+## T21 v4: answers in words and ratios, measured from the text log — 2026-12-19 20:31 ET
+- Inputs: **outside-user feedback was missing** (`feedback/user-feedback.md` didn't exist; H12 not ready), and the
+  card's fallback source, **real usage from the DB, wasn't reachable** either (local `DATABASE_URL` is SQLite with no
+  file, `PUBLIC_BASE_URL` empty, no deployed URL recorded). So no outside text was read, the fix comes from own
+  testing, and the v4 line cites `source: "own test"` (not "usage data", which would claim data I never saw). The
+  measure is built and runs on the live log after deploy. PROG-3's outside-user change stays open for Jason's notes.
+- Built: (1) **parser rule 6** (`app/core/parser.py`): where §5.5 ends in `ambiguous` or `no_number`, one ratio
+  (`7 out of 10`, `1 in 3`, `3/4`, `65/100` → `ratio`) or one number in words (`seventy`, `sixty-five percent`,
+  `a hundred`, `zero chance` → `words`) now locks; guards: N ≤ M, M 2–100, `/` only over 2/3/4/5/10/100 (so `12/19`
+  stays ambiguous), no other number, single-digit words only marked or alone ("no one knows" stays unread), two
+  number words → ambiguous, word temperatures skipped. `extended=False` = the v3 parser. Before: "seventy",
+  "7 out of 10", "3/4" each got ASK_NUMBER and nothing locked; after: they lock at 70%, 70%, 75% on the first text.
+  (2) **Usage metric** (PROG-4): `app/services/usage.py` (answer texts = inbound `answer` rows for a question not yet
+  locked, words from the sanitized payload; v3 vs v4 unread counts/rates on the same texts, newly read, reasons left;
+  with `change_at`, answer texts and ASK_NUMBER replies before vs after; outside players and testers apart;
+  aggregates only), `GET /admin/export/usage[?change_at=]` (bearer, read-only, 422 without a zone),
+  `scripts/usage_metrics.py` (GET from `PUBLIC_BASE_URL`, `--database-url` SELECTs only, `--from-json`, `--json`;
+  exit 0/1/2; never prints the token or a text). (3) The **v4** changelog entry (opens v4; T23 completes and tags).
+- Decisions: D-038 (fallback and why "own test", which fix and why, rule 6 only after v3 fails, the guards, metric
+  definitions, `/version` reports v4 from this deploy because it reads the newest changelog entry).
+- Verified: `pytest -m "not live"` 1651 passed (67 new in `tests/test_v4_fixes.py`; baseline 1584; T19's changelog
+  test now finds v3 by version instead of position, content checks unchanged); `ruff check .` clean;
+  `scripts/check_invariants.py` OK. Metric on a real bot round with the fake Linq client: outside answer texts
+  "yes", "seventy", "1 in 3" → v3 3/3 unread (100%) → v4 1/3 (33.3%, the bare yes); asks 1/1 before the change time,
+  0/2 after; tester cohort apart; no text, id or phone shape in the output. Randomized check: every text v3 reads
+  keeps its value. Mutation check: 8 deliberate bugs (`/` over 19, digit words in prose, N > M, words when v3 read
+  a number, no word-temperature skip, texts after a lock counted, testers in the outside cohort, `>` at the change
+  time) each failed the new tests; files restored byte for byte.
+- Not done / follow-ups (BACKLOG): **Jason / autopilot after deploy:** `python scripts/usage_metrics.py --change-at
+  <deploy time>Z` and quote the outside rates in the v4 evidence (T23 or by hand); paste `feedback/user-feedback.md`
+  for a `UF-n` fix (PROG-3). Web answers use a number field (texts only are measured). Ranges, "likely" and other
+  `/` denominators stay unread by design. Nothing was sent anywhere (fake Linq client).
+
+## T23 Release v4: README, proof, submission draft — 2026-12-19 15:55 ET
+- Inputs: **`PUBLIC_BASE_URL` empty and no reachable database** (local SQLite, no file), so no live number could be
+  read: the evidence in `docs/SUBMISSION.md` is placeholders plus the one command that fills them. No
+  `docs/briefs/help-answers.md` (H03), so no `/help` format (USR-6). T08 (Nebius runtime) and T17 (contact card,
+  confetti) never merged, so the draft and `/about` say so instead of claiming them.
+- Built: (1) **`GET /admin/export/evidence`** (SPEC §6.3, USR-1…4; never built before): `app/services/evidence.py`
+  (answers = `origin=player` forecasts on non-shadow questions; outside totals with the excluded testers beside each:
+  players web/text, answers, settled answers, players with a settled answer, active on 2+ days; daily new/active on
+  Eastern dates; outside invite tags; text contacts incl. STOP and capped; feedback counts with ≤ 3 consented outside
+  quotes, scrubbed again; de-identified player records) + `scripts/evidence_summary.py` (Markdown lines for the
+  submission; GET with the bearer, `--database-url` read-only, `--from-json`; exit 0/1/2). (2) **START button**
+  beside "Text PLAY now" in the play-by-text panel (Linq brief; QR keeps PLAY). (3) **`/about`** up to date for v4
+  (text play live and how answers are read, Nebius wired but not running, "What we store"); `/proof` banner says v4
+  is out. (4) **v4 changelog** completed (T21's line kept verbatim + START button, About, evidence export; v3/v4
+  times corrected to Eastern). (5) `scripts/acceptance.py` expects v1–v4. (6) **`docs/SUBMISSION.md`**: title,
+  retell, hook (+ a hook without AI picks if Nebius isn't live), links, judge path (web + `PLAY <JUDGE_KEYWORD>`),
+  Linq proof as built (incl. what isn't), Nebius proof (honest: wired, not running; what to paste if it goes live),
+  AI tools, from-scratch statement + libraries, evidence placeholders + commands, 60 s video script, 7-question Q&A,
+  a before-you-paste checklist. (7) README final pass (status v4, START, evidence section + script, known limits).
+- Decisions: D-039 (build the export here and its definitions, de-identified records for USR-1, START button yes /
+  `/api/brain` + visit counter no and why, honest copy, changelog time fix, no private keyword in the repo).
+- Verified: `pytest -m "not live"` 1678 passed (27 new: `test_evidence_export.py` 17, `test_release_v4.py` 10;
+  baseline 1651; no existing test changed); `ruff check .` clean; `scripts/check_invariants.py` OK. In-process: `/`
+  shows both `sms:` buttons, `/changelog` headings v4 → v1, `/version` = v4, `/about` and `/proof` 200. The draft
+  was checked for the configured judge keyword without printing it (0 matches as a word). Mutation check: 7 bugs
+  (shadow counted, unconsented quotes, testers in outside totals, no scrub, tester tags listed, 2+ days off by one,
+  START button removed) each failed the new tests; files restored byte for byte.
+- Not done / follow-ups (BACKLOG): **Jason after deploy:** `python scripts/evidence_summary.py`,
+  `python scripts/usage_metrics.py --change-at <v4 deploy>Z`, `python scripts/acceptance.py --base-url <live url>`,
+  then fill SUBMISSION's placeholders in the portal text only. Linq brief `POST /api/brain` + page-visit counter not
+  built; Nebius proof items open until T08 runs (then update `/about`, README, SUBMISSION).
+
 ## T08 Nebius open models: input-hash snapshots — 2026-12-19 17:32 ET
 - Built: picked two open-weight families from `GET /v1/models` (live): **Qwen3 30B** `Qwen/Qwen3-30B-A3B-Instruct-2507`
   (Alibaba, 2025-07-30, $0.10/$0.30 per 1M) and **gpt-oss 120B** `openai/gpt-oss-120b` (OpenAI, 2025-08-05,
@@ -496,9 +739,20 @@ One entry per task, newest last (format: SPEC §11).
   ignoring the hash, no retry, invalid not final, sample unmasked, cap ignored, HTTP error treated as final, parser
   taking strings, hash without the run, no latency in the text line, trigger raising) all failed the suite; files
   restored byte for byte.
-- Not done / follow-ups: **Jason: add credits to the Nebius Token Factory account, then run
-  `python -m pytest -m live tests/test_nebius_live.py`** (one call per model) and check the token use on Token
-  Factory's usage page; set `NEBIUS_API_KEY` on Railway (`NEBIUS_MODELS` optional, defaults to the pair). The
-  completion fixtures are constructed until that run (BACKLOG). T15 puts the H1 observation on snapshots (prompt and
-  hash already read it). T20 can run its Nebius arms with these IDs. BACKLOG: recorded fixtures, leaderboard release
-  dates, rate-limit headers, structured outputs, price check.
+- Retry + merge (2026-12-20 11:01 ET): merged `main` (T14–T23). Conflicts kept both intents: `/proof` = T18's craft
+  list + text feed + `/api/turns` and T08's Nebius section, now in T18's `partials/proof_models.html` slot, plus
+  `/proof.json`; T18's identical `latency_label` merged as one. Also wired what T18/T23 left for T08's merge: the
+  leaderboard's model rows show release date and cost per call (`leaderboard.model_facts`; "no settled pick yet"
+  instead of "coming"), `/about`, README and `docs/SUBMISSION.md` say the models run (Nebius proof section filled in,
+  `[N]` calls/`[ms]` left for Jason), and T15's parity test builds the real model prompt and checks the model hash
+  moves with the observation. Tests that pinned the old copy (`test_release_v4.py` "not running yet",
+  `test_leaderboard_page.py` "coming", `test_linq_migration.py` "latest = 4") assert the new facts.
+- Verified live (retry): the account has credits now. `pytest -m live tests/test_nebius_live.py` **2 passed**
+  (Qwen3 30B 0.45 in 743 ms, 133/10 tokens; gpt-oss 120B 0.37 in 748 ms, 183/69 tokens). One more call per model
+  recorded the completion fixtures (replacing the constructed ones): JSON mode and `reasoning_effort` accepted;
+  gpt-oss's thinking is in `message.reasoning`. After the merge: `pytest -q -m "not live"` 1738 passed;
+  `ruff check .` clean; `scripts/check_invariants.py` OK (incl. T22's new scans).
+- Not done / follow-ups: **Jason:** set `NEBIUS_API_KEY` on Railway if it isn't (`NEBIUS_MODELS` optional, defaults
+  to the pair), then check Token Factory's usage page shows the Dec 20 calls and screenshot it for SUBMISSION's
+  "Nebius proof" (and fill `[N]`/`[ms]` from `/proof.json`). T20 can run its Nebius arms with these IDs. BACKLOG:
+  rate-limit headers, structured outputs, cached-input pricing, price check.

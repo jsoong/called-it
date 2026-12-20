@@ -798,7 +798,304 @@ every completion with 402 `credit_balance_exhausted` on Dec 19 (`GET /models` wo
   answer. One sample call (newest valid answer with a stored request): from a settled question when one exists (answer
   shown), else the newest with the answer masked ("hidden until this question settles"), so `/proof` never shows an AI
   pick before players lock (I1). Shadow questions are never asked (they're never open).
-**Consequence:** the AI line works as soon as credits exist; until then every reveal says "no forecast" for both
-models and `refresh_models` alerts. T15 only has to put the H1 observation on the snapshot (prompt and hash already
-read `obs_time_utc`/`obs_temp_f`). T18 can link `/proof.json`. T20 can run its Nebius arms with the same IDs. The
-completion fixtures are constructed until a live run records real ones.
+- **Merge with T14–T23 (retry, Dec 20):** `/proof`'s Nebius section lives in `partials/proof_models.html`, the slot T18
+  left for it (D-035); `/proof` keeps T18's feed and `/api/turns`, and adds `/proof.json`. The leaderboard's model rows
+  show MOD-6 from the catalog and the call log ("released Wed Jul 30, 2025 · about $0.00002 per call";
+  `leaderboard.model_facts`), and a configured model without a settled pick is listed as "no settled pick yet" instead
+  of "coming". `/about`, README and `docs/SUBMISSION.md` no longer say "not running yet". T15's parity test now builds
+  the real model prompt and checks the model input hash moves with the observation.
+**Consequence:** the AI line runs whenever the account has credits; if they run out, every reveal says "no forecast"
+for both models and `refresh_models` alerts. H1 already carries its observation into the prompt and hash (T15). T20
+can run its Nebius arms with the same IDs. Completion fixtures are recorded (Dec 20).
+
+## D-033 v2 fixes without peer notes: chatter after the last lock, and naming a city that isn't open (T14)
+**Context:** T14 ships one fix per peer note, but `feedback/peer-notes.md` didn't exist by the deadline and no R1
+review (T13) is in the tree, so the card's fallback applies: the two most valuable fixes from own testing of the live
+round and the text bot, cited `source: "own test"`. A scripted walk on the test fakes (PLAY → answers → chatter →
+keywords, then `/live`) showed two problems. (1) After a player's last lock, *any* non-keyword text ("thanks!",
+"hi") got "Your first answer stands: you 40%." (D-031 sends that note whenever the active question is already
+locked, before parsing). (2) With one city paused (stale data) or between its noon close and the next `roll_slate`,
+calling the other city ended on "Round done" / "You've called every open question" with no word about the missing
+city, so a player had no reason to come back for it. (D-032 is taken by the T08 branch that hasn't merged yet.)
+**Decision:**
+- **Chatter vs a changed answer:** when the active question is already locked, the text is parsed first.
+  `bot.tries_an_answer` = a usable number, several numbers (`ambiguous`) or one out of range; only those get "Your
+  first answer stands" + the next step. Anything else (no number, bare yes/no, empty) gets just the next step (the
+  next question or the round-done line), one message, no typing or tapback. It still answers every such text
+  (inbound-first; one message per inbound), rather than going quiet like ASK_NUMBER: a "thanks" after the round is
+  a fair moment to say when results come.
+- **Waiting cities:** `play.NextStep.waiting_cities` (round complete only) lists the daily-slate cities (`D1` New
+  York, `D2` Chicago, from `slate.DAILY_SLATE`) with no open, pre-deadline, non-shadow question at `now`. It is
+  derived from the open questions, so no job run or stored pause reason is needed, and it covers both "paused for
+  data" and "between the noon close and the next roll". When nothing is open at all the step stays `paused` (the
+  OPS-4 notice) with no list. Copy (`formatting.waiting_label`): "Chicago's question isn't open yet: we open a
+  question only once fresh forecast data is in." + "Text PLAY later." (text, a line appended to SPEC §6.2's NEXT
+  round-done line, which keeps its wording) or "Check back later." (web, under the round-done paragraph). NEXT stays
+  ≤ 4 lines and, with a lead line, ≤ 6.
+**Consequence:** H1 (T15) isn't in `DAILY_SLATE`, so a missing H1 slot is never listed; if T15 wants "the 3 PM
+question opens at 1 PM" it can add its own line. When peer notes arrive, a later card (or a re-run of T14) adds their
+fixes to the v2/v3 changelog with `source: "peer note PN-n"`.
+
+## D-034 H1 details SPEC §5.1, §5.2, §5.7 and §5.9 leave open (T15)
+**Context:** SPEC fixes the H1 targets (09:00/15:00/21:00 ET at `KNYC`, lock −2 h, "the next target whose deadline
+is in the future"), the anchor (NBM at the target hour, members at that hour, `σ_floor` 1.5 °F, `c` = 0), the latest
+routine observation in the prompt and the model input hash, and settlement (routine T-group METAR closest to the
+target in `[target − 30 min, target + 5 min]`, poll every 5 min, wait before `target + 90 min`, void at/after it,
+AWC fallback; D-014 already reads AWC and NWS together). It leaves open where the observation lives and how fresh it
+must be, when a window counts as complete, what a void writes and who hears about it, and how parity is checked while
+the Nebius layer (T08) sits on an unmerged branch.
+**Decision:**
+- **Observation store.** `refresh_forecasts` (20 min) also reads both METAR feeds for `KNYC` (last 3 h; AWC text wins,
+  NWS fills gaps) and stores the newest routine report with a T-group (observed ≤ now) in `app_kv`
+  `latest_obs:KNYC` (`app/data/observations.py`: time, exact T-group tenths, source, text, raw payload id, fetch
+  time). An older report never replaces a newer one; a correction (`COR`, same time, new text) does. One feed down is
+  a warning; both down fails the job (`WeatherRefreshError`, OPS-3), and the stored record stays.
+- **H1 needs a usable observation to open or refresh** (fail closed): observed ≤ 3 h before `now` (two missed hourly
+  reports, the same 3 h as NBM) and fetched by `now`. Without one H1 is paused (`roll_slate` fails like any paused
+  code, so alerts fire); an open H1 keeps its last snapshot. The prompt facts SPEC lists for H1 are then always
+  complete, and the model prompt always has the observation line.
+- **Snapshot.** H1 snapshots carry `obs_time_utc`/`obs_temp_f` (decimal °F) and `raw_payload_ids["obs"]`; their
+  `input_hash` adds `{time_utc, temp_c_tenths}` (not the source, so the same report from the other feed is no new
+  version). Daily snapshots hash exactly as before (no `obs` key), so deploying T15 writes no spurious versions.
+  A new observation → a new version → `report.new_snapshots` → the `refresh_models` hook (T08 re-asks the models).
+- **Parity.** Players read `play.prompt(...)` and models read `models_llm.facts_for(question, snapshot)` (T08
+  branch) — both from `slate.latest_snapshot(question, at=now)`, so the facts are equal by construction. T15's
+  parity test compares the prompt with the exact snapshot fields T08's `facts_for` reads (threshold, kind, station,
+  target, NBM value/run, observation time/temperature) and checks the observation is in the hash that gates new
+  versions. Once T08 merges, the test should also build the real model prompt (BACKLOG).
+- **Targets.** `next_h1_target(now)` scans today's and tomorrow's local targets for the first deadline strictly after
+  `now` (a deadline equal to `now` has passed, as `close_due` closes at `now ≥ lock_deadline`): from 19:00 ET it is
+  tomorrow 09:00. `target_date` is the local date (the 9 PM target is 02:00Z the next UTC day). One question per
+  target hour in any status; if one exists but isn't open, H1 is paused rather than skipping ahead. Band slot =
+  2 + index (0/1/2). Times come from `zoneinfo`, so DST shifts the UTC hours.
+- **Settle timing.** An H1 is due from `target + 10 min`: the window closes at `target + 5 min`, and AWC receives a
+  report ~3 min after observation (`docs/api-notes/awc.md`), so the closest report is chosen from a complete window
+  rather than whatever is in at `target + 0`. The results ETA stays `target + 15 min` (T07).
+- **Void.** At/after `target + 90 min` with no valid routine report, and only when at least one feed answered in that
+  poll: a `settlements` row with `observed_f`/`outcome`/`source` NULL and a `void_reason`, status `void`, no scores, no
+  texts. If both feeds are down it keeps waiting (`late`), and the job fails until they answer: voiding during an
+  outage could discard a question that has an official reading. `settle_h1` also fails for 15 min after a void
+  (≥ 2 runs at 5 min), so OPS-3 posts one alert, like D-024's ACIS window.
+- **Stored reading.** `observed_f` = T-group °F (exact hundredths), `source` = the report's feed (`awc_metar`/
+  `nws_metar`), `product_id` = `METAR KNYC 181951Z` (+ ` COR`; short, fits the column), `product_ts_utc` = the
+  observation time, `raw_payload_id` = that feed's payload. Outcome `1[temp_f ≥ T]` (`core.scoring.hourly_temp_outcome`).
+- **Copy.** Text QUESTION (H1) keeps SPEC's wording with `{target_label}` = `3 PM EST today` / `9 AM EST tomorrow` /
+  `9 AM EST Sat Dec 19` and the place `NYC (Central Park)`; the SETTLEMENT first line for H1 is `Settled: NYC 3 PM EST
+  Fri Dec 18 = 42.08°F (NWS METAR) -> YES` (SPEC's line is about daily highs). `nws_metar` is labeled `NWS METAR` like
+  `awc_metar`. The web scorecard's "Source" badge now marks the ACIS fallback only (METAR is H1's primary source).
+- **Tests.** `FakeOpenMeteo.mock()` also answers both METAR feeds (empty by default), so daily-slate tests keep H1
+  paused for lack of an observation; four slate assertions that listed every code now name H1. No migration: every
+  column H1 needs existed since T05.
+**Consequence:** H1 opens on the first `refresh_forecasts` after deploy that stores a routine observation, is first in
+every round while open, and settles ~10–15 min after the hour. The prompt's observation can lag a new hourly report by
+up to ~20 min (labeled with its time). Voided H1s show on `/me` under "Not scored"; no text announces them (BACKLOG).
+
+## D-035 Leaderboard, text feed and share block: details SPEC §5.8, §6.1 and T18 leave open (T18)
+**Context:** T18 builds `/leaderboard` (WEB-6), the anonymized text feed on `/proof` (WEB-7), the share block (WEB-8)
+and MOD-6 on the page. T08 (Nebius) hasn't merged: its branch is blocked, so there are no model snapshots in `main`.
+The Linq brief (`docs/briefs/linq.md`) also asks for public health/turns routes that T11/T12 left for this card.
+**Decision:**
+- **One board.** WEB-6 says the raw sims, each model and the crowd "appear as players", so `/leaderboard` ranks the
+  cohort's players and the non-human rows together in one `core.scoring.aggregate_leaderboard` call
+  (`leaderboard.board_rows`; keys `player:<id>` vs `baseline`/`raw`/`crowd`/`model:<id>`, so ties sort the same way
+  everywhere). The SMS `SCORE`/settlement rank stays the T09 player-only rank ("Rank 2 of 5 players"); the page shows
+  the combined position. Non-human rows carry a badge (the zero line, unadjusted ensemble, open-weight AI, players'
+  average) and the same Provisional rule (< 10 settled questions).
+- **Counters.** T09's `cohort_counts` (players and calls with a settled live score, testers apart, settled questions)
+  plus `joined_counts`: distinct players with ≥ 1 `origin=player` call on a live question, by cohort and channel, any
+  status. It is one total per cohort across all questions, never per question, so it can't be read as an open
+  question's crowd size next to a crowd %. `?cohort=testers` shows the testers' board; anything else → outside.
+- **Feed = round trips.** A row is an inbound text (`message_log` direction `in`) whose first reply
+  (`in-{message id}-1`) was **sent**; texts answered with silence (after STOP, unhealthy chat, failed send) are not
+  round trips. Columns: arrival time (`received_at`, ET), channel from the stored webhook payload's `data.service`
+  (`text` when unknown), what happened (from the first reply's kind), question code, typing and tapback (answer locks
+  only; matched by player + question, which is unique per lock; SMS shows "not on SMS"), reply time = first reply
+  `sent_at` − arrival (for a lock, the reveal latency), and the question's state now (waiting / settled / void).
+  Last 10, newest first, from the newest 80 inbound rows. Group-guard replies count (no player, no question).
+- **No probabilities in the feed at all**, also after settlement: WEB-7 only requires hiding them until settlement,
+  but a locked answer next to a time and channel is more than the feed needs, and none of the columns needs a number.
+  Texts about a shadow question are dropped (I15). No player id, nickname, chat id, handle hash or message text.
+- **`/api/turns` and `/api/health`.** The Linq brief's routes: `/api/turns` = the feed as JSON (same fields, plus the
+  sender counts); `/api/health` = the `/healthz` handler under a second path. The brief's `POST /api/brain` browser
+  tester, START button and persisted web-visit counter stay in BACKLOG (not T18's card). Unique Linq senders are shown
+  on `/proof` from `players.contact_counts` (outside, testers excluded, capped).
+- **Share block.** After the replay summary and on the live round's "Round done" card only (never mid-round, never on
+  the paused card). Replay text may give the player's result (settled days, numbers already public on the replay);
+  live text has no number at all — not the sharer's own call either — because the reader may still play those
+  questions. Link = `PUBLIC_BASE_URL` (fallback: the request's base URL) + `/` or `/live?ref=share` (USR-3 source
+  tag). A read-only text box works without JavaScript; `share.js` adds Copy (clipboard API, `execCommand` fallback)
+  and a Share button shown only where `navigator.share` exists. No nickname, no call to vote.
+- **MOD-6 fallback.** No catalog of release dates/prices exists in `main` (it lives on the T08 branch), so model rows
+  and the `/proof` model list say "release date and cost per call: coming" and `/leaderboard` names configured models
+  without a scored pick as "coming". No number is shown for a model until real calls are logged.
+- **Merge note for T08.** `formatting.latency_label` is the same function T08's branch adds (same text, same place);
+  `/proof`'s Nebius card is a separate partial (`partials/proof_models.html`) so T08's section can replace it.
+**Consequence:** The board, feed and share block work today on real data. The model rows, release dates and cost per
+call appear once T08 lands and its catalog is wired into `proof_models.html` and the board's model badge.
+
+## D-036 Replay of live rounds: export path, deck order and v2 item rules (T19)
+**Context:** T19 rotates the frozen Friday (Dec 18) D1/D2 live rounds into the Blind Replay (WEB-2, SPEC §5.10 v3),
+pulling them from the production database "via the admin export or a read-only admin JSON endpoint you add". No
+deployed endpoint exports per-question snapshots (SPEC's `/admin/export/evidence` is aggregates only and isn't
+built yet), this worktree's `DATABASE_URL` is a local SQLite file, and an endpoint added here isn't live until the
+autopilot deploys it. T08 (Nebius) and T17 (Linq craft) haven't merged.
+**Decision:**
+- **Fallback taken.** Friday's questions aren't reachable from here, so the replay keeps its v1 items and the export
+  path is complete and tested: `GET /admin/export/replay?date=YYYY-MM-DD` (read-only, bearer) and
+  `scripts/build_replay_v2.py` (that GET by default, or `--database-url` with SELECTs only, or `--from-json`). It
+  writes `data/replay/blind_replay_v2.json` only when the document passes the site's checks. No v2 file is committed
+  and nothing was invented.
+- **As issued = at the lock.** Each item's numbers come from `play.visible_numbers(session, question, None, models)`:
+  the latest snapshot with `created_at ≤ lock_deadline` and each model's latest snapshot with `model_ts ≤
+  lock_deadline` (the leaderboard's non-human rows use the same rule, SPEC §5.8). Using the gate means an unsettled
+  question can't be exported at all (I1). Every configured model is listed; one without a valid pick is `p: null`,
+  shown as "no forecast". With no model configured or picked (T08 not merged), the item still has an AI line,
+  "Open-weight AI: no forecast", so the reveal doesn't imply the AI was left out on purpose.
+- **What's exported.** Settled, non-shadow `daily_high` D1/D2 questions of the date (H1 asks about an hour, so the
+  replay's "official high" wording doesn't fit it). Settled from the CLI or the labeled ACIS fallback; a non-whole
+  official high is skipped. No player data: no forecasts, crowd, scores or ids. Left-out questions go to `skipped`.
+- **Deck order.** v2 items first, then v1 items, capped at 3 (`REPLAY_LENGTH`; SPEC §5.10 "After 3: summary" and the
+  45-second target). Friday has 2 daily questions, so the deck becomes Fri NYC, Fri Chicago, Dec 14 NYC. A missing v2
+  file is normal; an invalid one is logged and skipped (v1 alone); an invalid v1 with a valid v2 serves v2 alone;
+  neither → the paused notice. Each item keeps its own badge (I13).
+- **Blind before the answer.** Item ids are opaque (`v2-1`, `v2-2`); the badge is "Settled live rounds, numbers
+  frozen at lock" (7 words, no date, because every v2 item shares one date and a dated badge would give it away). The
+  hidden-field list grows by `raw_sims`, `models`, `lock_deadline`, `snapshot`, `settlement_source`, … so a document
+  that lists them as visible is refused. The prompt gains two labels: the badge and the anchor name ("NBM", or "GFS"
+  for the `gfs_seamless` fallback, D-019), so a fallback snapshot isn't called NBM.
+- **Checks on load.** v2 items need raw sims with p = k / M and a known family label, model picks with a timed
+  `model_ts ≤ lock_deadline`, no duplicate model, and the settlement source's links (CLI JSON + bulletin, or ACIS).
+  Source links come from the stored Open-Meteo request URLs only when they are on Open-Meteo's public hosts, else the
+  API endpoint.
+- **T04 tests pin v1.** The shared `client` fixture passes `replay_v2_path=None`, so the T04 walkthroughs keep testing
+  the v1 deck by id once a v2 file is committed; `test_default_app_serves_the_committed_files` covers the real
+  default.
+- **v3 changelog.** Lists what shipped since v2's entry: H1 (T15), `/status` + alerts (T16), leaderboard, proof feed and
+  share box (T18), the benchmark tab (T20, shipped before v2's tag but in no entry), and the replay export, worded
+  so it doesn't claim Friday's rounds are in the replay yet. Contact card and confetti (T17) are left out because they
+  didn't ship.
+**Consequence:** After deploy, one command (`python scripts/build_replay_v2.py`, with `ADMIN_TOKEN` and
+`PUBLIC_BASE_URL` in `.env`) plus a commit puts Friday's rounds in the replay. Until then the replay is v1, and the
+changelog, `/about` and README say so.
+
+## D-037 Hardening: what the checker adds, how the acceptance and smoke scripts judge, what "rebuild" covers (T22)
+**Context:** T22 may only add checks to the frozen `scripts/check_invariants.py`, and the card leaves open how far the
+new scans reach, what an outside acceptance check can prove without knowing hidden values, and what NFR-7's "rebuild
+every score" means. `PUBLIC_BASE_URL` was empty in this worktree and H03 (`docs/briefs/help-answers.md`) was missing.
+**Decision:**
+- **Checker additions, nothing changed.** Every T00 check, pattern and test stays as it was. Added: banned words in
+  string literals of all `app/**/*.py` (comments and docstrings aren't copy; `app/core/wording.py` and
+  `app/core/nickname.py` hold the filter word lists and are skipped); phone shapes in every other file (string
+  literals only for Python, matching T00's "a phone in an `app/core` comment passes" test; SPEC/CLAUDE/REQUIREMENTS/the
+  checker and test code are skipped because they document or build fake numbers); `secret-log` and `pii-log` (AST, any
+  `print`/`log.*` call that passes a secret setting, `.get_secret_value()`, or a variable named like a phone, handle
+  or chat id, deliberately strict: even "is it set" logging must not name the secret); `pii-column` (an ORM attribute
+  named phone/e164/msisdn/email/handle other than `phone_hash`); `env-file` (tracked or un-ignored `.env*` other than
+  `.env.example`, or a database file); and `pages`.
+- **`pages` runs in the gate.** The checker imports the app only for this check, builds it on a temp SQLite file
+  with the scheduler off and every external client unset (explicit `None` beats environment variables), adds a canary
+  text player, renders every public GET route without path parameters (admin excluded) and scans the bodies. It runs
+  only when `app/main.py` exists under the root (temp test repos skip it), takes ~3 s, and a page check that can't run
+  is a finding (fail closed); `--no-pages` exists for a Python without the app's dependencies. Attribution (I14) is
+  checked on rendered `/about` and on README here, so T00's minimal-README test still passes.
+- **Acceptance from outside.** The site's own text line is the one phone number allowed on public pages: the script
+  allows exactly the numbers advertised in the page's `sms:` links (WEB-4 shows it on purpose) and flags any other
+  phone shape. Without hidden values, "blind" is checked structurally: no reveal markup on a cookie-less `/live`, no
+  probability-like keys in `/api/turns` and `/status.json`; the value-level scan of every route stays in the offline
+  tests. The webhook check sends one unsigned and one badly signed POST (refused with 401 before anything is stored, so
+  no side effect). Page budget 3 s (WEB-1). Exit 2 = unreachable, so "site down" isn't reported as a failed check.
+- **Smoke run in-process.** `httpx.ASGITransport` with the app's lifespan, a fixed clock and a fake Linq client keeps
+  it local, quick (~4 s at n = 25) and free of real contacts; SQLite (not Postgres) is the concurrency floor here.
+  "Typing + tapback before reveal" is checked on the fake client's call order; p95 counts receipt to the last reply,
+  because `BackgroundTasks` finish inside the ASGI call.
+- **Rebuild scope.** `replay_all.py` re-derives each reading from its stored raw payload with settlement's own
+  parsers, recomputes the outcome, re-checks the lock-time bindings (latest snapshot `created_at ≤ lock_ts`; each
+  model's latest `model_ts ≤ lock_ts`; `admin_shadow` forecasts skip the binding check by design) and rescoring to
+  1e-12. It does not refit `p_ref` from the raw ensemble payloads (the slate stores the snapshot it computed; a refit
+  would need the whole input pipeline); BACKLOG.
+- **Fallbacks.** No `PUBLIC_BASE_URL` → acceptance wasn't run against a live site; it ran against the real app
+  in-process in tests. No `/help` answers (H03) → user evidence keeps the USR-4 aggregate shape and README makes no
+  claim about the `/help` format.
+**Consequence:** The gate now renders the site on every merge and catches copy, privacy and secret slips in code and
+pages, not just in templates. Running `python scripts/acceptance.py --base-url <live url>` after deploy is the one
+remaining live check (needs no secrets).
+
+## D-038 v4 fix without outside feedback or usage data: ratios and number words in text answers, measured from the log (T21)
+**Context:** T21 asks for the most valuable fix from outside-user feedback, a test, a before/after metric from the
+event log (PROG-4) and a v4 changelog line. `feedback/user-feedback.md` didn't exist (H12 not ready), and the card's
+fallback (real usage from the DB) wasn't reachable either: the worktree's `DATABASE_URL` is a local SQLite path with
+no file, `PUBLIC_BASE_URL` is empty, and nothing in the repo records the deployed URL. So no outside text, parse
+failure or drop-off could be read.
+**Decision:**
+- **Which fix.** By text, the one place a player can type anything is the answer, and a text that doesn't parse costs
+  the player a round trip (ASK_NUMBER) and then silence (asked once per question, SPEC §6.2), right at their first
+  question. Own testing of chance phrasings the v3 rules refuse found two clear, unambiguous families: a ratio
+  (`7 out of 10`, `1 in 3`, `3/4`) and one number in words (`seventy`, `sixty-five percent`, `a hundred`,
+  `zero chance`). The parser now reads them (rule 6 in `app/core/parser.py`, reasons `ratio` / `words`), still
+  regex + `Decimal`, no LLM (CORE-3).
+- **No v3 reading changes.** Rule 6 runs only when the §5.5 rules end in `ambiguous` (ratios have two numbers) or
+  `no_number` (words have none). Every text v3 reads keeps exactly its value (randomized test), and the 30-case table,
+  extras and property test are untouched. `parse_probability(text, extended=False)` is the v3 parser, kept so the
+  metric re-reads the same texts both ways.
+- **Guards, because answers lock for good.** A ratio needs N ≤ M, M from 2 to 100, and no other number in the text;
+  with `/` only M in {2, 3, 4, 5, 10, 100}, so a date like `12/19` stays `ambiguous`. A tens/teens/hundred word counts
+  anywhere (like a digit token does today: `"65 feels warmer"`); a single-digit word only with `%`/`percent`/`chance`
+  after it or as the whole text, so prose such as "no one knows" or "five more minutes" stays `no_number`. Two number
+  words → `ambiguous` (one ASK_NUMBER). A word temperature (`forty F`, `ten degrees`) is skipped. `1 in 3` stores
+  0.333… unrounded (§2: unclipped floats; shown as 33%).
+- **The metric.** `services/usage.py` defines an *answer text* as an inbound text the bot logged as `answer` for a
+  question its sender hadn't locked before it arrived (the locking text counts; chatter after a lock doesn't), with
+  its words from the stored, sanitized webhook payload. It reports, for outside players and testers apart (USR-2):
+  the share that couldn't be read by the v3 parser and by today's (same texts), what rule 6 newly reads, the reasons
+  still unread, and with `change_at` the answer texts and ASK_NUMBER replies before vs at/after that time. Aggregates
+  only. Exposed as `GET /admin/export/usage[?change_at=]` (bearer, read-only; a time without a zone → 422) and
+  `scripts/usage_metrics.py` (GET from `PUBLIC_BASE_URL`, `--database-url` SELECTs only, `--from-json`; exit 0/1/2).
+- **Changelog honesty.** The v4 line cites `source: "own test"`, not "usage data" or an outside user: neither existed
+  when this shipped, and the evidence says so and points to the built-in measure. The changelog entry opens `v4`
+  (T23 completes it and tags), so from this deploy `/version` reports `v4` (it reads the newest changelog entry,
+  D-001); T19's test that pinned v3 as newest now finds v3 by version.
+**Consequence:** PROG-3's outside-user change is still open until Jason pastes `feedback/user-feedback.md`; PROG-4's
+number comes from running `python scripts/usage_metrics.py` against the live app after deploy (BACKLOG), and the v4
+evidence line can then quote the measured rates.
+
+## D-039 Release v4: evidence export built here, START button, honest About and submission draft, changelog times (T23)
+**Context:** T23 asks for a final README pass, `/proof` and `/about` complete, the v4 changelog entry and
+`docs/SUBMISSION.md`, with the outside-user evidence "from `/admin/export/evidence`; fill in numbers if reachable,
+else placeholders". That route (SPEC §6.3, USR-4) had never been built (BACKLOG since T09, flagged for T23 by T22).
+`PUBLIC_BASE_URL` is empty in this worktree and the local `DATABASE_URL` is SQLite with no file, so no live number
+was reachable. `docs/briefs/help-answers.md` (H03) doesn't exist. The Nebius runtime task (T08) and Linq craft (T17)
+never merged. `/about` still said text play "joins the same live round next" and that the AI models "make their own
+forecasts", both untrue at v4. The v3 and v4 changelog dates carried UTC clock times labeled ET (v3 "19:20 ET"; its
+commit was 14:20 ET).
+**Decision:**
+- **Build the evidence export** (`services/evidence.py`, `GET /admin/export/evidence`, `scripts/evidence_summary.py`)
+  so the submission's numbers come from one read-only source Jason can run in one command. Definitions: an answer is
+  an `origin=player` forecast on a non-shadow question (I15); a player has ≥ 1; a settled answer has a score (void
+  questions score nobody); days are Eastern dates of the lock. Every total is split into outside / testers with the
+  tester count beside it (USR-2). Invite tags only for outside players (the judge keyword is never stored as a tag).
+  Quotes: only `consent_to_quote` rows from outside players, at most 3, scrubbed again. SPEC says "aggregates only";
+  USR-1 asks for per-player records in the export, so they are included **de-identified** (channel, first answer
+  date, counts, tag, tester flag; no id, nickname, chat id or hash). No `/help` format was available (USR-6), so the
+  lines follow USR-4's list; SUBMISSION tells Jason to reshape them if `/help` specified a format.
+- **START button** beside "Text PLAY now" on the play-by-text panel (`sms:` link with START): the Linq brief asks for
+  it, the bot already treats START like PLAY, and it's a two-line template change. The QR keeps PLAY.
+- **Not built:** the brief's `POST /api/brain` browser tester and a persisted page-visit counter. Both add a new
+  public write path days before the deadline (a new visitor POST route that must stay blind, and a DB write on every
+  page view); the web live round already is the online way to play the same game through the same code, and
+  `/proof` + `/leaderboard` already count unique text senders and players per channel. Listed in README known limits,
+  SUBMISSION ("be upfront if asked") and BACKLOG.
+- **Honest copy over aspirational copy:** `/about`, README and SUBMISSION say the Nebius models are wired but not
+  running; SUBMISSION gives a hook without "AI picks" and a Nebius paragraph to use if they still aren't live, and
+  the video script drops confetti and the contact card (cut). The `/proof` building banner now says v4 is out and
+  some sections fill in as parts go live.
+- **Changelog times:** v3 → "2026-12-19 14:20 ET" (the commit time of its entry), v4 → "2026-12-19 16:00 ET" (this
+  release), so the public dates are Eastern and in release order. Content of v1–v3 is unchanged. The v4 entry keeps
+  T21's line verbatim and adds three own-test lines (START button, About, evidence export), each with evidence.
+- **No private keyword in the repo:** SUBMISSION uses `PLAY <JUDGE_KEYWORD>` and phrases like "that private keyword"
+  and "contacts reserved for judges"; a test fails if the requirements' example keyword appears after `PLAY`, and on
+  internal strategy terms. The repo URL, live URL and number stay placeholders (the changelog also keeps `<GITHUB_REPO_URL>`).
+- `scripts/acceptance.py` now expects changelog versions v1–v4 by default (REQUIREMENTS §11).
+**Consequence:** the submission draft is complete except for numbers and URLs only the live deployment has; Jason
+runs `scripts/evidence_summary.py`, `scripts/usage_metrics.py --change-at …` and `scripts/acceptance.py` after the
+deploy and pastes the results. The Linq brief's `/api/brain` and visit counter, and every Nebius proof item, remain
+open.

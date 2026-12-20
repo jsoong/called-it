@@ -3,7 +3,10 @@
 `/` is the Blind Replay (T04, `app/services/replay.py`); `/live` + `POST /live/answer` are the web live round and
 `/me` + `POST /me/nickname` the returning visitor's calls (T10, WEB-3) on top of `services/play.py`,
 `services/history.py` and `services/players.py` (cookie identity); `/qr.svg` and the play-by-text panel are WEB-4;
-`/about`, `/changelog` and `/benchmark` (T20, behind the BENCH-5 gate in `services/benchmark.py`) are real pages. `/leaderboard` is still an intentional placeholder; `/proof` has the Linq craft list (T12) and the Nebius models (T08, also `/proof.json`); T18 adds the feed.
+`/about`, `/changelog` and `/benchmark` (T20, behind the BENCH-5 gate in `services/benchmark.py`) are real pages.
+T18: `/leaderboard` (WEB-6, `services/leaderboard.board_page`), the anonymized text feed on `/proof` and at
+`/api/turns` (WEB-7, `services/proof.text_feed`), and the share block after a replay and a live round (WEB-8,
+`channels/share.py`). T08: the Nebius models on `/proof` and at `/proof.json` (MOD-5, MOD-6, `services/proof.nebius_proof`).
 """
 
 from __future__ import annotations
@@ -24,14 +27,14 @@ from sqlalchemy.orm import Session
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.changelog import load_changelog
-from app.channels import formatting
+from app.channels import formatting, share
 from app.config import Settings
 from app.core.nickname import MESSAGES as NICKNAME_MESSAGES
 from app.core.nickname import clean_nickname
 from app.core.parser import parse_probability
 from app.db import session_scope
 from app.models import Forecast, Player, Question
-from app.services import benchmark, history, play, players, proof, replay
+from app.services import benchmark, history, leaderboard as boards, play, players, proof, replay
 from app.stations import get_station
 from app.timeutil import as_utc
 
@@ -52,6 +55,7 @@ NAV: tuple[tuple[str, str], ...] = (
 
 SITE_TZ = "America/New_York"  # times not tied to one station (results ETA) are shown in ET
 TEXT_KEYWORD = "PLAY"
+START_KEYWORD = "START"  # the Linq brief's START button; the bot takes START like PLAY (`linq/bot.py`)
 NEXT_PAGES = ("/live", "/me")  # where the nickname form may send people back to (no open redirects)
 
 router = APIRouter()
@@ -60,12 +64,15 @@ router = APIRouter()
 # ============================================================================================ play-by-text panel
 @dataclass(frozen=True)
 class TextPanel:
-    """The play-by-text panel (WEB-4): the game number, the keyword, an `sms:` link and the QR code."""
+    """The play-by-text panel (WEB-4): the game number, the keyword, an `sms:` link and the QR code, plus the Linq
+    brief's START button (an `sms:` link with START filled in)."""
 
     number_e164: str
     number_display: str
     keyword: str
     sms_href: str
+    start_keyword: str = START_KEYWORD
+    start_href: str = ""
 
 
 def text_panel_for(settings: Settings) -> TextPanel | None:
@@ -76,7 +83,8 @@ def text_panel_for(settings: Settings) -> TextPanel | None:
             log.warning("LINQ_PHONE_NUMBER is not a phone number; the play-by-text panel stays hidden")
         return None
     return TextPanel(number_e164=number, number_display=formatting.phone_display(number), keyword=TEXT_KEYWORD,
-                     sms_href=formatting.sms_uri(number, TEXT_KEYWORD))
+                     sms_href=formatting.sms_uri(number, TEXT_KEYWORD),
+                     start_href=formatting.sms_uri(number, START_KEYWORD))
 
 
 def qr_svg(panel: TextPanel) -> bytes:
@@ -94,9 +102,19 @@ def hide_text_panel(app: Any) -> None:
     app.state.qr_svg = None
 
 
+def share_base_for(settings: Settings) -> Callable[[Request], str]:
+    """The site's public address for share links: `PUBLIC_BASE_URL`, else the address this request came in on."""
+
+    def share_base(request: Request) -> str:
+        return (settings.public_base_url or "").strip() or str(request.base_url)
+
+    return share_base
+
+
 def make_templates(settings: Settings, version_info: dict[str, str]) -> Jinja2Templates:
     """Jinja environment with the site-wide values every page needs (nav, repo link, version, text panel)."""
     templates = Jinja2Templates(directory=TEMPLATES_DIR)
+    templates.env.filters["targethour"] = formatting.target_hour_label  # H1 target: "3 PM EST today" (T15)
     templates.env.globals.update(
         nav=NAV,
         github_repo_url=(settings.github_repo_url or "").rstrip("/") or None,
@@ -104,6 +122,9 @@ def make_templates(settings: Settings, version_info: dict[str, str]) -> Jinja2Te
         quick_picks=replay.QUICK_PICKS,
         text_panel=text_panel_for(settings),
         site_tz=SITE_TZ,
+        share_base=share_base_for(settings),  # share block (WEB-8, T18)
+        replay_share=share.replay_share,
+        live_share=share.live_share,
     )
     templates.env.filters.update(
         pct=formatting.percent,
@@ -118,6 +139,7 @@ def make_templates(settings: Settings, version_info: dict[str, str]) -> Jinja2Te
         targetday=formatting.target_day_label,
         ago=formatting.ago_label,
         latency=formatting.latency_label,
+        waiting=formatting.waiting_label,
     )
     return templates
 
@@ -382,30 +404,37 @@ def qr_code(request: Request) -> Response:
 
 
 @router.get("/leaderboard", response_class=HTMLResponse)
-def leaderboard(request: Request) -> HTMLResponse:
-    """Leaderboard placeholder until T18."""
-    return render(
-        request,
-        "coming_soon.html",
-        title="Leaderboard",
-        lede="Who beat the weather models? Ranked by average edge over the baseline once forecasts settle.",
-        when="Appears after the first live questions settle.",
-        points=[
-            "Every settled forecast gets a Brier score (lower is better).",
-            "Edge = the baseline's Brier score minus yours. Positive means you beat it.",
-            "Players with fewer than 10 settled forecasts are marked Provisional.",
-        ],
-    )
+def leaderboard(request: Request, cohort: str = boards.COHORT_OUTSIDE) -> HTMLResponse:
+    """Leaderboard (WEB-6): players and the Baseline / Raw sims / AI / Crowd rows ranked together by mean edge, with
+    Provisional badges and the cohort counters. `?cohort=testers` shows the testers, who never count as outside."""
+    chosen = cohort if cohort in (boards.COHORT_OUTSIDE, boards.COHORT_TESTERS) else boards.COHORT_OUTSIDE
+    with session_scope(request.app.state.session_factory) as session:
+        page = boards.board_page(session, _models(request), chosen)
+    return render(request, "leaderboard.html", board=page)
+
+
+def _text_feed(request: Request) -> proof.TextFeed:
+    settings: Settings = request.app.state.settings
+    with session_scope(request.app.state.session_factory) as session:
+        return proof.text_feed(session, settings.public_player_cap)
 
 
 @router.get("/proof", response_class=HTMLResponse)
 def proof_page(request: Request) -> HTMLResponse:
-    """Proof page: the Linq craft list with live counts (T12) and the Nebius models with their logged calls (T08);
-    the anonymized feed comes with T18."""
+    """Proof page: the Linq craft list with live counts (T12), the anonymized live text feed (T18, WEB-7) and the
+    Nebius models with their logged calls (T08, MOD-5/MOD-6; a model's answer stays masked until its question settles)."""
     with session_scope(request.app.state.session_factory) as session:
         craft = proof.linq_craft(session)
         nebius = proof.nebius_proof(session, request.app.state.settings)
-    return render(request, "proof.html", craft=craft, nebius=nebius)
+    return render(request, "proof.html", craft=craft, feed=_text_feed(request), models=_models(request),
+                  nebius=nebius, now=received_at(request))
+
+
+@router.get("/api/turns")
+def api_turns(request: Request) -> JSONResponse:
+    """The anonymized text feed as JSON (the Linq brief's redacted recent turns): no phone numbers, chat ids, names,
+    message text or probabilities."""
+    return JSONResponse(proof.feed_json(_text_feed(request)))
 
 
 def _iso(value: datetime | None) -> str | None:

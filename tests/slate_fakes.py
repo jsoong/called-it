@@ -17,6 +17,8 @@ from sqlalchemy.orm import Session
 from app.data import openmeteo as om
 from app.data.freshness import FetchState, save_state
 from app.data.inputs import NBM_SOURCE, RAW_ENSEMBLE, RAW_FORECAST, family_source
+from app.data.metar import make_metar
+from app.data.observations import ObservationRecord, save_observation
 from app.data.raw_store import store_raw_payload
 from app.models import ForecastSnapshot, ModelSnapshot, Player, Question
 from tests.weather_fakes import load_fixture
@@ -91,6 +93,33 @@ def seed_all(session: Session, at: datetime, **kwargs: Any) -> None:
     """`seed_weather` for both game stations."""
     for station in ("KNYC", "KMDW"):
         seed_weather(session, station, at, **kwargs)
+
+
+def tgroup(temp_c_tenths: int) -> str:
+    """The temperature-only T-group for tenths of °C: `22` → `T0022`, `-6` → `T1006`."""
+    return f"T{1 if temp_c_tenths < 0 else 0}{abs(temp_c_tenths):03d}"
+
+
+def metar_body(obs_time: datetime, temp_c_tenths: int, *, routine: bool = True, dew: str = "1050") -> str:
+    """A KNYC-style report body after the station id: `171351Z AUTO … RMK AO2 SLP261 T00221050` (a special has no SLP
+    group; `dew=""` leaves the T-group without its dew point)."""
+    slp = " SLP261" if routine else ""
+    return (f"{obs_time.astimezone(UTC):%d%H%M}Z AUTO 24005KT 10SM CLR 02/M04 A3032 RMK AO2{slp} "
+            f"{tgroup(temp_c_tenths)}{dew}")
+
+
+def seed_obs(session: Session, at: datetime, *, temp_c_tenths: int = 22, obs_time: datetime | None = None,
+             station: str = "KNYC") -> ObservationRecord:
+    """Store a routine KNYC observation fetched at `at` (observed 30 min earlier unless `obs_time` is given) as the
+    station's latest observation, with its AWC raw payload."""
+    obs_time = obs_time or at - timedelta(minutes=30)
+    raw = f"METAR {station} {metar_body(obs_time, temp_c_tenths)}"
+    payload = [{"icaoId": station, "obsTime": int(obs_time.timestamp()), "metarType": "METAR", "rawOb": raw}]
+    row = store_raw_payload(session, source="awc_metar", url="https://aviationweather.gov/api/data/metar",
+                            body=payload, fetched_at=at, http_status=200, params={"ids": station, "at": at.isoformat()})
+    record = ObservationRecord.of(make_metar(station, obs_time, raw, "awc_metar"), row.id, at)
+    save_observation(session, record, at)
+    return record
 
 
 def morning_max(day: date, hour: int = 7, value: float = 70.0) -> Transform:

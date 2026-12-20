@@ -44,8 +44,9 @@ def empty_changelog(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def client(settings: Settings, empty_changelog: Path) -> Iterator[TestClient]:
-    """A TestClient running the app's lifespan, with an empty changelog."""
+    """A TestClient running the app's lifespan, with an empty changelog and the v1 Blind Replay items only (the T04
+    tests walk the v1 deck by id; `tests/test_replay_v2.py` covers the served v2 + v1 deck)."""
     from app.main import create_app
 
-    with TestClient(create_app(settings, changelog_path=empty_changelog)) as test_client:
+    with TestClient(create_app(settings, changelog_path=empty_changelog, replay_v2_path=None)) as test_client:
         yield test_client

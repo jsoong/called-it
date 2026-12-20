@@ -1,29 +1,65 @@
 {
-  "id": "chatcmpl-fixture-oss",
-  "object": "chat.completion",
-  "created": 1797710000,
-  "model": "openai/gpt-oss-120b",
+  "id": "chatcmpl-d7f222f3-5e5e-4fb5-8fad-374f465d9a82",
   "choices": [
     {
+      "finish_reason": "stop",
       "index": 0,
+      "logprobs": null,
       "message": {
+        "content": "{\"probability\": 0.38}",
+        "refusal": null,
         "role": "assistant",
-        "content": "{\"probability\": 0.4}",
-        "reasoning_content": "The NBM says 41 and the threshold is 42, so slightly below even."
+        "annotations": null,
+        "audio": null,
+        "function_call": null,
+        "tool_calls": [],
+        "reasoning": "We need probability. Given forecast 41, likely around. Maybe 0.4."
       },
-      "finish_reason": "stop"
+      "stop_reason": null,
+      "token_ids": null,
+      "routed_experts": null
     }
   ],
+  "created": 1797764011,
+  "model": "openai/gpt-oss-120b",
+  "object": "chat.completion",
+  "moderation": null,
+  "service_tier": null,
+  "system_fingerprint": "vllm-v0.22.0-tp4-caa87454",
   "usage": {
-    "prompt_tokens": 160,
-    "completion_tokens": 74,
-    "total_tokens": 234,
-    "completion_tokens_details": {
-      "reasoning_tokens": 60
+    "completion_tokens": 37,
+    "prompt_tokens": 183,
+    "total_tokens": 220,
+    "completion_tokens_details": null,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 64
     }
   },
+  "prompt_logprobs": null,
+  "prompt_token_ids": null,
+  "prompt_text": null,
+  "kv_transfer_params": null,
   "_fixture": {
-    "source": "constructed from the OpenAI-compatible /chat/completions response schema (Token Factory is OpenAI-compatible); NOT recorded live: the account returned 402 on 2026-12-19",
-    "replace_with": "a recorded response once credits are added (tests/test_nebius_live.py)"
+    "source": "POST https://api.tokenfactory.nebius.com/v1/chat/completions (live, T08 retry)",
+    "recorded": "2026-12-20 10:53 UTC",
+    "http_status": 200,
+    "latency_ms": 506,
+    "request": {
+      "model": "openai/gpt-oss-120b",
+      "messages": [
+        {
+          "role": "user",
+          "content": "You are forecasting a weather outcome. Answer with a probability only.\nStation: KNYC (Central Park, New York). Quantity: the official NWS daily high temperature (°F) for Fri Dec 18, 2026 (local standard time day).\nMorning NBM forecast of the daily high: 41°F (NBM run 2026-12-20T10Z).\nQuestion: what is the probability that the official daily high is at least 42°F?\nReply with JSON only: {\"probability\": <number between 0 and 1>}"
+        }
+      ],
+      "temperature": 0,
+      "max_tokens": 1024,
+      "response_format": {
+        "type": "json_object"
+      },
+      "reasoning_effort": "low"
+    },
+    "note": "unchanged response body; request = what models_llm sent (no key)"
   }
 }

@@ -114,7 +114,8 @@ def test_load_deck_missing_or_invalid_file(tmp_path) -> None:
 def test_prompt_carries_no_hidden_field() -> None:
     names = {f.name for f in fields(ReplayPrompt)}
     assert not names & HIDDEN_UNTIL_ANSWER
-    assert names == set(replay.PROMPT_ITEM_FIELDS) | {"number", "total"}
+    # badge + anchor name are labels (the precomputed badge, "NBM"/"GFS"), never a hidden number (T19)
+    assert names == set(replay.PROMPT_ITEM_FIELDS) | {"number", "total", "badge", "anchor_name"}
     assert set(replay.prompt_field_names()) == names
 
 

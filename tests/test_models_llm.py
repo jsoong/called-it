@@ -36,6 +36,12 @@ NOW = utc(2026, 12, 18, 13)  # 08:00 ET: D1 (KNYC, Dec 18, locks 17:00Z) is open
 RUN_06Z = utc(2026, 12, 18, 6)
 
 
+def usage(model: str) -> tuple[int, int]:
+    """(prompt, completion) tokens of the recorded response the fake returns for `model`."""
+    body = load_fixture(f"nebius/chat_completion_{'qwen' if model == QWEN else 'gpt_oss'}.json")
+    return body["usage"]["prompt_tokens"], body["usage"]["completion_tokens"]
+
+
 @pytest.fixture
 def db(tmp_path):
     engine, factory = make_factory(tmp_path, now=NOW)
@@ -203,9 +209,13 @@ def test_default_models_apply_only_with_a_key_and_env_overrides(clean_env) -> No
 
 # ================================================================================================ adapter
 def test_adapter_reads_content_tokens_and_ignores_reasoning_text() -> None:
-    body = load_fixture("nebius/chat_completion_gpt_oss.json")
+    body = load_fixture("nebius/chat_completion_gpt_oss.json")  # recorded live: thinking in `message.reasoning`
+    assert body["choices"][0]["message"]["reasoning"]
     content, tokens_in, tokens_out, error = nebius.read_completion(json.dumps(body))
-    assert (content, tokens_in, tokens_out, error) == ('{"probability": 0.4}', 160, 74, None)
+    assert (content, tokens_in, tokens_out, error) == ('{"probability": 0.38}', 183, 37, None)
+    assert mp.parse_answer(content).p == 0.38
+    qwen = load_fixture("nebius/chat_completion_qwen.json")
+    assert mp.parse_answer(nebius.read_completion(json.dumps(qwen))[0]).p is not None
     assert nebius.read_completion("not json")[3] == "response body is not JSON"
     assert nebius.read_completion('{"choices": []}')[3] == "response has no choices"
 
@@ -261,9 +271,10 @@ def test_valid_answers_are_stored_with_the_full_call_log(db) -> None:
         assert json.loads(row.request_body) == fake.bodies(model)[0]
         assert json.loads(row.raw_response)["model"] == model
         assert dummy_key() not in row.request_body + row.raw_response
-    assert (qwen.tokens_in, qwen.tokens_out) == (118, 9)
-    assert qwen.cost_usd == pytest.approx((118 * 0.10 + 9 * 0.30) / 1e6)
-    assert oss.cost_usd == pytest.approx((160 * 0.15 + 74 * 0.60) / 1e6)
+    (q_in, q_out), (o_in, o_out) = usage(QWEN), usage(OSS)
+    assert (qwen.tokens_in, qwen.tokens_out) == (q_in, q_out) and (oss.tokens_in, oss.tokens_out) == (o_in, o_out)
+    assert qwen.cost_usd == pytest.approx((q_in * 0.10 + q_out * 0.30) / 1e6)
+    assert oss.cost_usd == pytest.approx((o_in * 0.15 + o_out * 0.60) / 1e6)
 
 
 def test_unchanged_inputs_make_no_call(db) -> None:
@@ -562,7 +573,7 @@ def test_proof_sample_shows_the_answer_once_its_question_settled(tmp_path, clean
         sample = client.get("/proof.json").json()["nebius"]["sample"]
         page = client.get("/proof").text
     assert sample["answer_masked"] is False and json.loads(sample["answer"]) == {"probability": 0.6421}
-    assert sample["response_ms"] == 420 and sample["tokens_in"] == (118 if sample["model_id"] == QWEN else 160)
+    assert sample["response_ms"] == 420 and sample["tokens_in"] == usage(sample["model_id"])[0]
     assert "&#34;probability&#34;: 0.6421" in page
 
 
@@ -604,3 +615,41 @@ def test_migration_5_adds_request_body_to_an_older_database_once(tmp_path) -> No
 def test_completion_fixture_helper_keeps_the_schema() -> None:
     body = completion(OSS, '{"probability": 0.1}', tokens=(10, 2))
     assert body["usage"]["total_tokens"] == 12 and "_fixture" not in body
+
+
+# ================================================================================================ leaderboard (MOD-6)
+def test_leaderboard_model_rows_show_release_date_and_cost_per_call(db) -> None:
+    from app.services import leaderboard
+
+    qid = seed_d1(db)
+    with session_scope(db) as session:
+        q = session.get(Question, qid)
+        add_model_snapshot(session, q, QWEN, 0.3, utc(2026, 12, 18, 12)).cost_usd = 0.00002
+        add_model_snapshot(session, q, QWEN, 0.4, utc(2026, 12, 18, 12, 30)).cost_usd = 0.00004
+        add_model_snapshot(session, q, OSS, 0.6, utc(2026, 12, 18, 12))  # no cost logged
+        facts_qwen = leaderboard.model_facts(session, QWEN)
+        facts_oss = leaderboard.model_facts(session, OSS)
+        facts_unknown = leaderboard.model_facts(session, "someone/else")
+    assert facts_qwen.release_date == date(2025, 7, 30) and facts_qwen.avg_cost_usd == pytest.approx(0.00003)
+    assert facts_oss.release_date == date(2025, 8, 5) and facts_oss.avg_cost_usd is None
+    assert facts_unknown.release_date is None and facts_unknown.avg_cost_usd is None
+
+
+def test_leaderboard_page_prints_the_model_facts_once_a_pick_settled(tmp_path, clean_env, empty_changelog) -> None:
+    app = proof_app(tmp_path, empty_changelog)
+    with TestClient(app) as client:
+        factory = app.state.session_factory
+        qid = seed_d1(factory)
+        refresh(factory, FakeNebius(), FakeClock(NOW))
+        before = client.get("/leaderboard").text
+        with session_scope(factory) as session:
+            from app.services import settlement
+            question = session.get(Question, qid)
+            question.status = "closed"
+            settlement.settle_question(session, question, settlement.Reading(44, "iem_cli", "p", None, None),
+                                       utc(2026, 12, 19, 6, 5))
+        after = client.get("/leaderboard").text
+    assert "Qwen3 30B, gpt-oss 120B: no settled pick yet" in before
+    assert "released Wed Jul 30, 2025 · about $0.00002 per call" in after
+    assert "released Tue Aug 5, 2025 · about $0.00005 per call" in after
+    assert "no settled pick yet" not in after

@@ -178,4 +178,21 @@ li { margin: 0.3rem 0; }
 .bench-table th[scope="row"] { min-width: 9rem; }
 .bench-arm { margin: 0 0 0.8rem; }
 .bench-arm:last-child { margin-bottom: 0; }
+/* T18: share block (WEB-8), leaderboard and the /proof text feed */
+.share-block { border-color: var(--accent); }
+.share-block h3 { margin-top: 0; }
+.share-label { display: block; font-weight: 600; margin-bottom: 0.4rem; }
+.share-text { width: 100%; box-sizing: border-box; font: inherit; font-size: 1.05rem; padding: 0.6rem 0.7rem;
+  border: 2px solid var(--line); border-radius: 0.5rem; background: #fff; color: var(--ink); resize: vertical; }
+.badge { display: inline-block; font-size: 0.85rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: 0.35rem;
+  border: 1px solid var(--line); color: var(--muted); background: #fff; white-space: nowrap; }
+.badge-provisional { color: var(--note); border-color: #fcd34d; background: var(--note-bg); }
+.badge-ref { color: var(--replay); border-color: #c4b5fd; }
+.board-table { min-width: 34rem; }
+.board-table .row-ref th { font-weight: 600; }
+.board-table .row-baseline { background: #f1f5f9; }
+.counter-list { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; padding: 0; margin: 0.4rem 0 0; list-style: none; }
+.counter-list strong { font-size: 1.25rem; }
+.feed-table { min-width: 38rem; }
+.feed-table td { font-weight: 400; }
 .proof-sample { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--note-bg, #f5f5f5); padding: 0.75rem; border-radius: 6px; font-size: 16px; }

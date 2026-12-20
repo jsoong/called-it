@@ -1,6 +1,7 @@
 # Nebius Token Factory (open-weight AI forecasters, MOD-1…MOD-6)
 
-Checked live on **2026-12-19 ~19:00 UTC** (T08) with the account's key from `.env`. Fixtures: `tests/fixtures/nebius/`.
+Checked live on **2026-12-19 ~19:00 UTC** (T08: model list, prices, the 402) and **2026-12-20 ~10:50 UTC** (T08 retry:
+real completions from both models) with the account's key from `.env`. Fixtures: `tests/fixtures/nebius/`.
 Code: `app/data/nebius.py` (HTTP), `app/core/model_prompt.py` (catalog, prompt, hash, parser, cost),
 `app/services/models_llm.py` (input-hash-gated refresh), `tests/test_nebius_live.py` (`live`).
 
@@ -41,7 +42,7 @@ Code: `app/data/nebius.py` (HTTP), `app/core/model_prompt.py` (catalog, prompt, 
 - Request settings: `temperature: 0` and `response_format: {"type": "json_object"}` for both. Qwen gets
   `max_tokens: 64` (a reply is ~10 tokens). gpt-oss gets `reasoning_effort: "low"` and `max_tokens: 1024`, because
   its thinking tokens count against `max_tokens` before the answer appears; its thinking comes back in
-  `message.reasoning_content` (vLLM convention) and is never read as the answer.
+  `message.reasoning` (recorded live; not `reasoning_content`) and is never read as the answer.
 - Cost per call (estimate from the prompt's ~120–160 input tokens): Qwen ≈ $0.000015, gpt-oss ≈ $0.00007 (with ~70
   thinking tokens). Questions change facts roughly hourly (new NBM run), so 2 questions × 2 models × ~24 runs ≈ 100
   calls/day ≈ $0.01/day, far below `NEBIUS_DAILY_SPEND_LIMIT_USD`.
@@ -64,12 +65,23 @@ Code: `app/data/nebius.py` (HTTP), `app/core/model_prompt.py` (catalog, prompt, 
 - Rate-limit headers (docs): `x-ratelimit-limit-requests|tokens`, `x-ratelimit-remaining-*`, `x-ratelimit-reset-*`,
   `x-ratelimit-over-limit: yes` (an early warning). Not read yet.
 
-## Not verified yet (account out of credits)
+## Verified live on 2026-12-20 (after credits were added)
 
-The completion bodies in `tests/fixtures/nebius/chat_completion_*.json` are **constructed** from the OpenAI schema, not
-recorded. Once credits are added, run `python -m pytest -m live tests/test_nebius_live.py` (asks each model once
-through the real refresh code) and check: JSON mode accepted by both, `reasoning_effort` accepted by gpt-oss, the
-answer in `content`, token counts present, latency. Replace the constructed fixtures with recorded ones then.
+`python -m pytest -m live tests/test_nebius_live.py` passed (GET `/models` lists both picks; one real call per model
+through `models_llm.refresh_models`), and one more call per model recorded `chat_completion_{qwen,gpt_oss}.json`:
+
+| Model | Answer (`content`) | Response time | Tokens in / out | Cost estimate |
+|---|---|---|---|---|
+| Qwen3 30B | `{"probability": 0.45}`, then `0.42` | 743 ms, 591 ms | 133 / 10 | $0.000016 |
+| gpt-oss 120B | `{"probability": 0.37}`, then `0.38` | 748 ms, 506 ms | 183 / 69, 183 / 37 | $0.00005–0.00007 |
+
+- `response_format: json_object` is accepted by both; the answer is exactly the requested object in `content`.
+- `reasoning_effort: "low"` is accepted by gpt-oss; its thinking comes back in **`message.reasoning`** (not
+  `reasoning_content`) and is billed inside `completion_tokens` (`completion_tokens_details` is `null`).
+- The 200 body is vLLM's (`system_fingerprint: "vllm-v0.22.0-…"`), with extra null fields (`refusal`, `audio`,
+  `tool_calls: []`, `prompt_logprobs`, `kv_transfer_params`) and `usage.prompt_tokens_details.cached_tokens` (64 of 183
+  on a repeat prompt: Token Factory caches prompt prefixes; cached input is cheaper, so our estimate runs slightly high).
+- Response times ~0.5–0.75 s for both at low effort, far inside the 45 s read timeout.
 
 ## Brief proof checks (docs/briefs/nebius.md)
 
@@ -78,5 +90,5 @@ answer in `content`, token counts present, latency. Replace the constructed fixt
 - Live model name **and actual response time** beside the result: reveal (web "Qwen3 30B (open AI, 8:20 AM EST,
   answered in 420 ms)"; text "AI: Qwen3 30B 35% in 420 ms · …"), `/proof` (median response per model, one real call
   with its response time) and the server response `/proof.json` (`median_response_ms`, `sample.response_ms`).
-- "Check Token Factory recorded the tokens": compare `/proof.json` token counts with the Token Factory usage page after
-  the first real calls (Jason, with credits).
+- "Check Token Factory recorded the tokens": compare `/proof.json` token counts with the Token Factory usage page
+  (Jason: the Dec 20 live calls above should appear there; screenshot for the submission).

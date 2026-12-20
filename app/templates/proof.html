@@ -14,43 +14,12 @@
     {% endfor %}
   </ul>
 </div>
-<div class="card">
-  <h2 style="margin-top:0">Live text feed, anonymized</h2>
-  <p>Recent game messages with names and numbers removed, so you can watch rounds being played and settled.</p>
+<div class="card" id="feed">
+  {% include "partials/proof_feed.html" %}
 </div>
 <div class="card" id="nebius">
   <h2 style="margin-top:0">Open-weight AI forecasters</h2>
-  <p>Open-weight models on Nebius Token Factory, asked for a probability on every live question. They see exactly the facts you see before you lock (station, day, threshold, the morning NBM forecast and its run), never the simulations. A background job asks them only when those facts change, so no AI call ever happens while you play; your reveal shows the answer each model gave before you locked, with its time and response time.</p>
-  {% if nebius.models %}
-  <table class="replay-table">
-    <thead>
-      <tr><th scope="col">Model</th><th scope="col">Released</th><th scope="col">Calls</th><th scope="col">Answers</th><th scope="col">Median response</th></tr>
-    </thead>
-    <tbody>
-      {% for m in nebius.models %}
-      <tr>
-        <th scope="row">{{ m.name }}<br><code class="small">{{ m.model_id }}</code><br><span class="muted small">{{ m.family }}{% if m.developer %} · {{ m.developer }}{% endif %}{% if m.license %} · {{ m.license }}{% endif %}{% if m.price_in_per_m is not none %} · ${{ "%.2f"|format(m.price_in_per_m) }} in / ${{ "%.2f"|format(m.price_out_per_m) }} out per 1M tokens{% endif %}{% if m.avg_cost_usd is not none %} · about ${{ "%.5f"|format(m.avg_cost_usd) }} per call{% endif %}</span></th>
-        <td>{% if m.release_date %}{{ m.release_date|day }}{% else %}<span class="muted">unknown</span>{% endif %}</td>
-        <td>{{ m.calls }}</td>
-        <td>{{ m.answers }}{% if m.no_forecast %} <span class="muted">({{ m.no_forecast }} no forecast)</span>{% endif %}</td>
-        <td>{% if m.p50_latency_ms is not none %}{{ m.p50_latency_ms|latency }}{% else %}<span class="muted">no calls yet</span>{% endif %}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% if nebius.sample %}{% set s = nebius.sample %}
-  <h3>One real call</h3>
-  <p class="muted small">{{ s.name }} ({{ s.model_id }}) · {{ s.at|when(site_tz) }} · answered in {{ s.latency_ms|latency }}{% if s.tokens_in is not none %} · {{ s.tokens_in }} tokens in, {{ s.tokens_out }} out{% endif %}</p>
-  <p class="small">Request sent to <code>POST /v1/chat/completions</code>:</p>
-  <pre class="small proof-sample">{{ s.request }}</pre>
-  <p class="small">Answer{% if s.masked %} (the number stays hidden until this question settles, so nobody sees an AI pick before locking){% endif %}:</p>
-  <pre class="small proof-sample">{{ s.answer }}</pre>
-  {% else %}
-  <p class="muted">No answers logged yet. The first sample appears here after the next background run.</p>
-  {% endif %}
-  <p class="muted small">Every call is logged with model ID, prompt hash, raw response, response time, tokens, cost estimate and UTC time. Same data as JSON: <a href="/proof.json">/proof.json</a>.</p>
-  {% else %}
-  <p class="muted">Not running yet: no Nebius models are configured on this server.</p>
-  {% endif %}
+  <p>Open-weight models on Nebius Token Factory, asked for a probability on every live question. They see exactly the facts you see before you lock (station, day or hour, threshold, the morning NBM forecast and its run, and for the hourly question the latest observation), never the simulations. A background job asks them only when those facts change, so no AI call ever happens while you play; your reveal shows the answer each model gave before you locked, with its time and response time.</p>
+  {% include "partials/proof_models.html" %}
 </div>
 {% endblock %}
