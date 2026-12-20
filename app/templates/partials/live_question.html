@@ -23,18 +23,20 @@
     <input type="hidden" name="prompt_snapshot_id" value="{{ q.snapshot_id }}">
     {% if step.ref %}<input type="hidden" name="ref" value="{{ step.ref }}">{% endif %}
     <label class="chance-label" for="chance-live-{{ q.question_id }}">Your chance it happens (0–100%)</label>
-    <div class="chance-row">
-      <input class="chance-slider untouched" type="range" min="0" max="100" step="1" value="50"
-             aria-label="Chance slider, 0 to 100 percent" data-chance-slider>
+    <p class="chance-hint small muted" id="chance-hint-live-{{ q.question_id }}">Type any whole number from 0 to 100, or tap a preset.</p>
+    <div class="chance-entry">
       <span class="chance-box">
         <input class="chance-input" id="chance-live-{{ q.question_id }}" name="p" type="number" min="0" max="100" step="1"
-               inputmode="numeric" placeholder="0–100" autocomplete="off" required data-chance-input>
+               inputmode="numeric" placeholder="0–100" autocomplete="off" required
+               aria-describedby="chance-hint-live-{{ q.question_id }}" data-chance-input>
         <span aria-hidden="true">%</span>
       </span>
+      <div class="quick-picks" role="group" aria-label="Quick picks">
+        {% for value in quick_picks %}<button type="button" class="quick-pick" data-chance-pick="{{ value }}" aria-pressed="false">{{ value }}%</button>{% endfor %}
+      </div>
     </div>
-    <div class="quick-picks" role="group" aria-label="Quick picks">
-      {% for value in quick_picks %}<button type="button" class="quick-pick" data-chance-pick="{{ value }}" aria-pressed="false">{{ value }}%</button>{% endfor %}
-    </div>
+    <input class="chance-slider untouched" type="range" min="0" max="100" step="1" value="50"
+           aria-label="Chance slider, 0 to 100 percent" data-chance-slider>
     <button type="submit" class="lock-button">Lock it in</button>
     <p class="muted small">Your first answer locks; no edits. Then you see the NBM-centered baseline, the physics simulations, the open-weight AI picks and the crowd.</p>
   </form>

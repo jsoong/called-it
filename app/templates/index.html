@@ -1,22 +1,24 @@
 {% extends "base.html" %}
 {% block title %}Blind Replay{% endblock %}
-{% block head_extra %}<script src="/static/replay.js" defer></script><script src="/static/share.js" defer></script>{% endblock %}
+{% block head_extra %}<script src="/static/replay.js" defer></script><script src="/static/share.js" defer></script><script src="/static/units.js" defer></script>{% endblock %}
 {% block banner %}{% include "partials/replay_banner.html" %}{% endblock %}
 {% block content %}
 <section class="hero">
+  {% include "partials/opener.html" %}
   <p class="tagline">The text game where you forecast today's weather against weather models and open-weight AI, and it texts you back with who got it right.</p>
   <h1>Blind Replay</h1>
   <p class="lede">Call three settled US daily highs in about 45 seconds, no login. You see what forecasters saw that morning; the date, the NBM-centered baseline and the official reading stay hidden until you lock. Then you see who called it better.</p>
+  {% if step %}{% include "partials/unit_toggle.html" %}{% endif %}{# paused: no temperatures to convert #}
 </section>
 
-<div id="replay" class="replay" aria-live="polite">
+<div id="replay" class="replay" aria-live="polite" data-temps>
   {% include "partials/replay_body.html" %}
 </div>
 
 <div class="grid-2 after-replay">
   <div class="card">
     <h3>How you're scored</h3>
-    <p>Brier score = (your chance − what happened)², where what happened is 1 or 0. Lower is better. Your edge is the baseline's Brier score minus yours, so positive means you beat it.</p>
+    <p>Brier score = (your chance − what happened)², where what happened is 1 or 0. Lower is better. Edge = Baseline Brier − Yours, so positive is better: every edge is marked "beat baseline" or "behind baseline".</p>
   </div>
   <div class="card">
     <h3>Now: the live round</h3>

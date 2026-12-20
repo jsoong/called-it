@@ -12,6 +12,8 @@
   --replay: #6d28d9;
   --note: #92400e;
   --note-bg: #fef3c7;
+  --good: #166534;  /* beat the baseline; also "yes, it reached" */
+  --bad: #9a3412;   /* behind the baseline; also "no, it stayed below" */
 }
 
 html { font-size: 18px; }
@@ -19,7 +21,7 @@ body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 1rem;
-  line-height: 1.6;
+  line-height: 1.55;
   color: var(--ink);
   background: var(--paper);
 }
@@ -41,26 +43,27 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .banner-live { background: var(--live); color: #fff; }
 .banner-replay { background: var(--replay); color: #fff; }
 
-main { padding: 2rem 0 3rem; }
-h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 0.75rem; }
-h2 { font-size: 1.4rem; line-height: 1.3; margin: 2rem 0 0.6rem; }
-h3 { font-size: 1.15rem; margin: 1.2rem 0 0.4rem; }
-p, ul, ol { margin: 0 0 1rem; }
+main { padding: 1.5rem 0 2.5rem; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 0.5rem; }
+h2 { font-size: 1.4rem; line-height: 1.3; margin: 1.6rem 0 0.5rem; }
+h3 { font-size: 1.15rem; line-height: 1.3; margin: 1.1rem 0 0.35rem; }
+p, ul, ol { margin: 0 0 0.9rem; }
 ul, ol { padding-left: 1.4rem; }
-li { margin: 0.3rem 0; }
-.lede { font-size: 1.25rem; color: var(--muted); }
+li { margin: 0.25rem 0; }
+.lede { font-size: 1.15rem; line-height: 1.5; color: var(--muted); }
 .muted { color: var(--muted); }
 
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 0.75rem; padding: 1.25rem 1.4rem; margin: 1.25rem 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 0.75rem; padding: 1.1rem 1.25rem; margin: 1rem 0; }
 .card > :last-child { margin-bottom: 0; }
-.pill { display: inline-block; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
-        background: #e0e7ff; color: #3730a3; border-radius: 999px; padding: 0.1rem 0.7rem; }
+/* Small labels never drop below 16 px, also on the 17 px phone root (NFR-11). */
+.pill { display: inline-block; font-size: max(16px, 0.9rem); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+        background: #e0e7ff; color: #3730a3; border-radius: 999px; padding: 0.05rem 0.7rem; }
 .steps { counter-reset: step; list-style: none; padding-left: 0; }
 .steps li { counter-increment: step; position: relative; padding-left: 2.4rem; margin: 0.7rem 0; }
 .steps li::before { content: counter(step); position: absolute; left: 0; top: 0.05rem; width: 1.7rem; height: 1.7rem;
                     border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 700;
                     display: flex; align-items: center; justify-content: center; font-size: 0.95rem; }
-.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.9rem; }
 .grid-2 .card { margin: 0; }
 
 .site-footer { border-top: 1px solid var(--line); background: #fff; color: var(--muted); font-size: 1rem; }
@@ -81,23 +84,27 @@ li { margin: 0.3rem 0; }
 .replay-reveal { border-color: var(--replay); background: #faf5ff; }
 .replay-summary { border-color: var(--ink); }
 .replay-paused { border-color: var(--note); background: var(--note-bg); }
-.replay-card h2 { margin-top: 0.4rem; }
+.replay-card h2 { margin-top: 0.35rem; }
 .replay-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
-.label-precomputed { font-size: 0.9rem; font-weight: 600; color: var(--replay); border: 1px solid #c4b5fd;
+.label-precomputed { font-size: max(16px, 0.9rem); font-weight: 600; color: var(--replay); border: 1px solid #c4b5fd;
                      border-radius: 999px; padding: 0.05rem 0.65rem; background: #f5f3ff; }
-.replay-place { font-size: 1.2rem; font-weight: 700; margin: 0.8rem 0 0.2rem; }
-.replay-q { font-size: 1.6rem; line-height: 1.25; margin: 0.2rem 0 0.6rem; }
-.replay-fact { font-size: 1.2rem; }
+.replay-place { font-size: 1.2rem; font-weight: 700; margin: 0.6rem 0 0.15rem; }
+.replay-q { font-size: 1.6rem; line-height: 1.25; margin: 0.15rem 0 0.5rem; }
+.replay-fact { font-size: 1.2rem; margin-bottom: 0.6rem; }
 
-.replay-form { margin-top: 1rem; }
-.chance-label { display: block; font-weight: 700; margin-bottom: 0.4rem; }
-.chance-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
-.chance-slider { flex: 1 1 14rem; min-width: 12rem; height: 2.75rem; accent-color: var(--accent); }
+.replay-form { margin-top: 0.9rem; }
+.chance-label { display: block; font-weight: 700; margin-bottom: 0.15rem; }
+/* Platform v2 (PN-1): the typed box sits right beside the presets; the slider is the third way in. */
+.chance-hint { margin: 0 0 0.5rem; }
+.chance-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0 0 0.5rem; }
+.chance-slider { display: block; width: 100%; max-width: 30rem; height: 2.75rem; margin: 0 0 0.6rem;
+                 accent-color: var(--accent); }
 .chance-slider.untouched { opacity: 0.55; }
 .chance-box { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 1.5rem; font-weight: 700; }
-.chance-input { width: 5.5rem; font-size: 1.5rem; font-weight: 700; padding: 0.35rem 0.5rem; border: 2px solid var(--line);
-                border-radius: 0.5rem; text-align: right; }
-.quick-picks { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.9rem 0; }
+.chance-input { width: 6rem; font-size: 1.6rem; font-weight: 700; padding: 0.3rem 0.5rem; border: 2px solid var(--accent);
+                border-radius: 0.5rem; text-align: right; background: #fff; color: var(--ink); }
+.chance-input::placeholder { color: #64748b; font-weight: 600; }
+.quick-picks { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
 .quick-pick { min-width: 3.6rem; min-height: 2.75rem; font-size: 1.05rem; font-weight: 700; border-radius: 0.5rem;
               border: 2px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
 .quick-pick[aria-pressed="true"] { border-color: var(--accent); background: #dbeafe; }
@@ -110,27 +117,27 @@ li { margin: 0.3rem 0; }
 .form-error { color: var(--live); font-weight: 700; }
 
 .replay-outcome { font-size: 1.5rem; }
-.replay-outcome.is-yes { color: #166534; }
-.replay-outcome.is-no { color: #9a3412; }
-.replay-table { width: 100%; border-collapse: collapse; margin: 0.6rem 0 0.8rem; font-size: 1.15rem; }
-.replay-table th, .replay-table td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--line); }
+.replay-outcome.is-yes { color: var(--good); }
+.replay-outcome.is-no { color: var(--bad); }
+.replay-table { width: 100%; border-collapse: collapse; margin: 0.5rem 0 0.7rem; font-size: 1.15rem; }
+.replay-table th, .replay-table td { text-align: left; padding: 0.4rem 0.55rem; border-bottom: 1px solid var(--line); }
 .replay-table td { font-variant-numeric: tabular-nums; font-weight: 700; }
 .replay-table thead th { font-size: 0.95rem; color: var(--muted); }
 .replay-table .row-you { background: #eef2ff; }
-.replay-edge { font-size: 1.25rem; }
+.replay-edge { font-size: 1.25rem; margin-bottom: 0.5rem; }
 .replay-facts { font-size: 0.95rem; }
-.summary-headline { font-size: 1.4rem; }
+.summary-headline { font-size: 1.4rem; margin-bottom: 0.6rem; }
 .summary-means { font-size: 1.15rem; }
 .table-scroll { overflow-x: auto; }
 .summary-table { min-width: 34rem; }
-.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.8rem; }
-.after-replay { margin-top: 1.5rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.7rem; }
+.after-replay { margin-top: 1.25rem; }
 .after-replay h3 { margin-top: 0; }
 
 @media (max-width: 30rem) {
   html { font-size: 17px; }
   .replay-q { font-size: 1.4rem; }
-  .card { padding: 1rem; }
+  .card { padding: 0.9rem; }
 }
 
 /* ---- Live round, My calls, play by text (T10) ---- */
@@ -184,15 +191,60 @@ li { margin: 0.3rem 0; }
 .share-label { display: block; font-weight: 600; margin-bottom: 0.4rem; }
 .share-text { width: 100%; box-sizing: border-box; font: inherit; font-size: 1.05rem; padding: 0.6rem 0.7rem;
   border: 2px solid var(--line); border-radius: 0.5rem; background: #fff; color: var(--ink); resize: vertical; }
-.badge { display: inline-block; font-size: 0.85rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: 0.35rem;
+.badge { display: inline-block; font-size: max(16px, 0.9rem); font-weight: 700; padding: 0 0.45rem; border-radius: 0.35rem;
   border: 1px solid var(--line); color: var(--muted); background: #fff; white-space: nowrap; }
 .badge-provisional { color: var(--note); border-color: #fcd34d; background: var(--note-bg); }
 .badge-ref { color: var(--replay); border-color: #c4b5fd; }
-.board-table { min-width: 34rem; }
+.board-table { min-width: 40rem; font-size: 1.05rem; margin-top: 0.3rem; }
+.board-table th, .board-table td { padding: 0.35rem 0.5rem; }
+.board-table caption { caption-side: top; padding: 0 0 0.3rem; }
 .board-table .row-ref th { font-weight: 600; }
 .board-table .row-baseline { background: #f1f5f9; }
-.counter-list { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; padding: 0; margin: 0.4rem 0 0; list-style: none; }
+.counter-list { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; padding: 0; margin: 0.3rem 0 0.6rem; list-style: none; }
+.counter-list li { margin: 0; }
 .counter-list strong { font-size: 1.25rem; }
 .feed-table { min-width: 38rem; }
 .feed-table td { font-weight: 400; }
 .proof-sample { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--note-bg, #f5f5f5); padding: 0.75rem; border-radius: 6px; font-size: 16px; }
+
+/* ---- Platform v2 (peer notes PN-1…PN-3): opener, °F | °C switch, edge labels, probability bars ---- */
+.opener { font-size: 1.2rem; font-weight: 700; line-height: 1.4; color: var(--ink); margin: 0 0 0.7rem;
+          padding: 0.5rem 0.85rem; border-left: 4px solid var(--accent); background: #eff6ff; border-radius: 0 0.5rem 0.5rem 0; }
+.play-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1rem; margin: 0.3rem 0 0; }
+.unit-toggle { display: inline-flex; align-items: center; gap: 0.4rem; }
+.unit-toggle-label { font-weight: 600; color: var(--muted); }
+.unit-btn { min-width: 3.2rem; min-height: 2.5rem; font: inherit; font-weight: 700; border: 2px solid var(--line);
+            border-radius: 0.5rem; background: #fff; color: var(--ink); cursor: pointer; }
+.unit-btn[aria-pressed="true"] { border-color: var(--accent); background: #dbeafe; }
+.unit-toggle[hidden], .unit-note[hidden] { display: none; }  /* `display` above would otherwise beat `hidden` */
+.unit-note { margin: 0; }
+
+/* Every edge says which way it went, in words (and color, never color alone). */
+.edge-status { font-weight: 700; white-space: nowrap; }
+.edge-good { color: var(--good); }
+.edge-bad { color: var(--bad); }
+.edge-level { color: var(--muted); }
+.edge-caption { font-size: 0.95rem; font-weight: 400; color: var(--muted); }
+.replay-table td.edge-cell { padding-left: 0; font-weight: 400; }  /* leaderboard: the label right after the mean edge */
+
+/* Probability bars on reveal cards: each row sets --p to the whole percent it shows, and the bar is drawn under that
+   number in the Chance column on a light 0–100% track, so the table's text stays exactly as it was. */
+.prob-table tbody tr[style] > td:first-of-type {
+  min-width: 7.5rem; padding-bottom: 0.85rem;
+  background-image: linear-gradient(90deg, var(--bar, #475569) 0 var(--p, 0%), transparent var(--p, 0%)),
+                    linear-gradient(#dbe2ea, #dbe2ea);
+  background-size: calc(100% - 1.1rem) 0.45rem;
+  background-position: 0.55rem calc(100% - 0.3rem);
+  background-repeat: no-repeat;
+}
+.prob-table .row-you { --bar: var(--accent); }
+.prob-table .row-base { --bar: #475569; }
+.prob-table .row-raw { --bar: #0f766e; }
+.prob-table .row-ai { --bar: var(--replay); }
+.prob-table .row-crowd { --bar: #b45309; }
+.bar-legend { margin: -0.2rem 0 0.6rem; }
+
+@media (max-width: 30rem) {  /* after the rules above, so it wins on phones */
+  .opener { font-size: 1.1rem; }
+  .prob-table tbody tr[style] > td:first-of-type { min-width: 5.5rem; }
+}

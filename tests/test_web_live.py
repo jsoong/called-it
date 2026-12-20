@@ -340,8 +340,9 @@ def test_scorecard_after_settlement_on_recorded_cli(app_client: TestClient, cloc
     assert "(29 of 82)</span></th><td>35%</td><td>0.418</td>" in html
     assert "<td>64%</td>\n        <td>0.128</td>" in html
     assert "no forecast" in html
-    assert "Your edge: <strong>+0.239</strong> ·\n    you beat the baseline" in html
-    assert "1 settled · mean edge <strong>+0.239</strong> · mean Brier 0.090" in html
+    assert 'Your edge: <strong>+0.239</strong> <span class="edge-status edge-good">(beat baseline)</span>' in html
+    assert ('1 settled · mean edge <strong>+0.239</strong> <span class="edge-status edge-good">(beat baseline)</span>'
+            ' · mean Brier 0.090') in html
     assert "Rank 1 of 1" in html and "Provisional" in html
 
 

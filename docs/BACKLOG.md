@@ -186,3 +186,14 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   malformed answers rarer than `json_object`; worth a live comparison. (T08)
 - Nebius: prices and release dates live in `core/model_prompt.MODEL_CATALOG`; a weekly check against
   `GET /v1/models?verbose=true` could flag a price change on `/status`. (T08)
+- SMS results and SCORE texts: add "(beat baseline)" / "(behind baseline)" after "Edge +0.019" within the 6-line
+  limit (PN-2); Platform v2 changed the web only, as asked. (Platform v2)
+- The replay share text says "mean edge +0.041" without the label; add it the next time share copy changes. (Platform v2)
+- °C by text (say a `UNITS C` keyword) if international players text the line; the web switch is display only and
+  stores nothing server side. (Platform v2)
+- Streaks (PN-3): need a per-player record of days with a settled call; show them on `/me` and in the SCORE text.
+  Skipped in Platform v2 to avoid new stored data. (Platform v2)
+- Once Platform v2 is deployed: add "Platform v2" to `scripts/acceptance.py` `DEFAULT_VERSIONS` (and its test).
+  (Platform v2)
+- Look at the probability bars, the edge labels and the °C switch on a real phone and a projector (built without a
+  browser: HTML tests plus a Node run of `units.js` against a stub DOM). (Platform v2)

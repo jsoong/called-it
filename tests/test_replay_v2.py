@@ -479,9 +479,9 @@ def test_changelog_v3_is_newest_sourced_and_claims_only_shipped_work(clean_env) 
 
     entries = load_changelog()
     versions = [e.version for e in entries]
-    v3 = entries[versions.index("v3")]  # T21 starts v4 above it (then /version reports the newest entry)
+    v3 = entries[versions.index("v3")]  # T21 starts v4 above it, Platform v2 above that (/version reports the newest)
     assert versions.index("v3") < versions.index("v2") and v3.date.endswith(" ET")
-    assert resolve_version() == entries[0].version and versions[0] in ("v3", "v4")
+    assert resolve_version() == entries[0].version and versions[0] in ("v3", "v4", "Platform v2")
     assert all(c.source == "own test" and c.evidence for c in v3.changes)  # every change names its source
     text = " ".join(c.what for c in v3.changes)
     for shipped in ("hourly question", "/status", "/leaderboard", "/proof", "share box", "/benchmark",

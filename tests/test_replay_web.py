@@ -132,7 +132,9 @@ def test_answer_reveals_both_brier_scores_and_the_outcome(client: TestClient) ->
     assert "<td>30%</td><td>0.090</td>" in html  # you: (0.30 − 0)² = 0.090
     assert f"<td>{percent(item.p_ref)}</td><td>{brier_text(item.p_ref ** 2)}</td>" in html  # baseline: 27%, 0.075
     assert "<td>27%</td><td>0.075</td>" in html
-    assert f"Your edge: <strong>{MINUS}0.015</strong>" in html and "the baseline was closer" in html
+    # Platform v2 (PN-2): the sign is said in words right after the number
+    assert f'Your edge: <strong>{MINUS}0.015</strong> <span class="edge-status edge-bad">(behind baseline)</span>' in html
+    assert "Edge = Baseline Brier − Yours; positive is better." in html
     assert html_lib.escape(item.sources.nbm_mos) in html and item.sources.cli_text in html
     assert DECK.badge in html
     # ...followed by the next question
@@ -143,7 +145,7 @@ def test_answer_reveals_both_brier_scores_and_the_outcome(client: TestClient) ->
 def test_beating_the_baseline_is_called_out(client: TestClient) -> None:
     html = post_answer(client, "v1-1", "10", "").text  # outcome 0: 0.010 vs the baseline's 0.075
     assert "<td>10%</td><td>0.010</td>" in html
-    assert "Your edge: <strong>+0.065</strong>" in html and "you beat the baseline" in html
+    assert 'Your edge: <strong>+0.065</strong> <span class="edge-status edge-good">(beat baseline)</span>' in html
 
 
 def test_summary_after_three_answers(client: TestClient) -> None:

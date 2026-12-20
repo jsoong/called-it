@@ -1,0 +1,11 @@
+{# °F | °C switch (peer note PN-2), driven by /static/units.js. Hidden until that script runs, so a page without
+   JavaScript never shows a control that does nothing. Display only: the server sends every temperature in °F, and
+   questions are set, stored and settled in °F. #}
+<div class="play-tools">
+  <div class="unit-toggle" role="group" aria-label="Temperature units" data-unit-toggle hidden>
+    <span class="unit-toggle-label">Temperatures in</span>
+    <button type="button" class="unit-btn" data-unit="F" aria-pressed="true">°F</button>
+    <button type="button" class="unit-btn" data-unit="C" aria-pressed="false">°C</button>
+  </div>
+  <p class="unit-note small muted" data-unit-note hidden>°C is converted on your screen only; every question is set and scored in °F.</p>
+</div>

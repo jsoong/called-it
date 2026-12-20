@@ -1,4 +1,4 @@
-# Called It: submission draft (v4)
+# Called It: submission draft (Platform v2)
 
 Draft for the Merry Shipmas 2026 portal (Linq main challenge, Nebius power-up). Everything in `<ANGLE_BRACKETS>` or
 `[square brackets]` is a placeholder for Jason to fill in by hand before pasting; nothing private belongs in this
@@ -33,17 +33,33 @@ doesn't show:
 
 - Live site: `<PUBLIC_BASE_URL>` (the Railway URL; the home page is the Blind Replay)
 - Source code: `<GITHUB_REPO_URL>` (public repo; README explains what's real, precomputed or mocked)
-- Changelog: `<PUBLIC_BASE_URL>/changelog` (v1–v4, each change with its source and evidence)
+- Changelog: `<PUBLIC_BASE_URL>/changelog` (v1–v4 and Platform v2, each change with its source and evidence)
 - Proof: `<PUBLIC_BASE_URL>/proof` (texting features with live counts, anonymized text round trips, AI models)
 - Status: `<PUBLIC_BASE_URL>/status` (each data source and job's last success, text line expiry)
 - Health and redacted turns (no sign-in): `<PUBLIC_BASE_URL>/api/health`, `<PUBLIC_BASE_URL>/api/turns`
+
+## What changed in Platform v2
+
+Platform v2 is internal release v4 plus one shipped change for each peer note (all on the web; scoring, settlement
+and the text bot are unchanged):
+
+- **PN-1 (@valentin), "Let me type 35":** the number box now sits right beside the 10/30/50/70/90 presets on the
+  Blind Replay and the live round, so any whole chance from 0 to 100 goes straight in.
+- **PN-2 (@eliot), °C and the edge sign:** a °F | °C switch converts temperatures on screen (questions are still set
+  and settled in °F), and every edge reads "+0.019 (beat baseline)" or "−0.019 (behind baseline)" with "Edge =
+  Baseline Brier − Yours; positive is better" beside it.
+- **PN-3 (@ilya-fayerman), "say what I'm competing against":** the first line of the replay and the live round is
+  "Beat the forecast: call the temperature against weather models and open-weight AI, and we score your Brier edge
+  automatically." Streaks are left for later.
+- Also: reveal cards draw each chance as a bar, and no text on the site is smaller than 16 px.
 
 ## How judges play
 
 No phone and no login needed on the web:
 
 1. **Blind Replay** (`/`, about 45 seconds): three settled days. See the city, station, morning NBM forecast and the
-   threshold, call the chance, lock, then see the official high, the baseline and both Brier scores.
+   threshold, call the chance (type any whole number or tap a preset), lock, then see the official high, the
+   baseline and both Brier scores. The °F | °C switch above the card converts the temperatures on screen.
 2. **Live round** (`/live`): today's real New York and Chicago questions (daily highs, plus Central Park's temperature
    at 9 AM, 3 PM or 9 PM ET). Lock a chance and the reveal shows the baseline, the raw "k of 82 sims", the AI line and
    the crowd (once 3+ people locked), all as they stood when your answer arrived.
@@ -55,11 +71,16 @@ By text (iMessage or SMS): text **`PLAY <JUDGE_KEYWORD>`** to **`<LINQ_PHONE_NUM
 public player cap and marks you as a tester, so your calls never count in the outside-player totals. Reply with a
 chance like `65`, `65%`, `7 out of 10` or `seventy`; your first answer locks. `HELP`, `SCORE`, `WEB` and
 `STOP` work any time. The home page also has a Play by text panel with the number, a QR code and PLAY/START buttons.
+The text line is a live Linq sandbox line until Dec 26, 2026 (`/status` shows the exact expiry); after that the web
+round keeps working.
 
 ## Linq proof
 
-What the Linq brief asks for and where it is (checked against the code at v4):
+What the Linq brief asks for and where it is (checked against the code at Platform v2):
 
+- **Live line:** a real Linq number, live now on the Linq sandbox (100 contacts, expires Dec 26, 2026; `/status`
+  shows the expiry and the contact count). A peer reviewer played on it by text (PN-3: "Sending and receiving
+  through Linq worked smoothly, with no app or login needed").
 - **Real number, inbound first, task done in the chat:** text PLAY (or START) and the whole game runs in the thread:
   one question per message, the reveal right after your answer, the next question, and a results text after the
   official reading (held overnight until 07:30 ET). The first message has no link; STOP silences the thread until
@@ -159,7 +180,7 @@ Record on the live site and a real iPhone; keep an offline copy.
 3. **35–50 s:** web Blind Replay: lock a call, flip to the settled NWS high, the Brier scores and your edge; then
    `/proof` with the anonymized text feed.
 4. **50–60 s:** the automatic results text after an official reading (the shadow S0, an hourly H1 or a daily high),
-   the leaderboard, and `/changelog` showing v1–v4. End on the URL and the number.
+   the leaderboard, and `/changelog` showing v1–v4 and Platform v2. End on the URL and the number.
 
 Notes: point at the AI line (each model's pick with its response time) only if the reveal shows numbers, not "no
 forecast"; there's no confetti or contact card (cut), so don't promise them.

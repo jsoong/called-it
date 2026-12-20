@@ -3,14 +3,17 @@
 The text game where you forecast today's weather against weather models and open-weight AI, and it texts you back
 with who got it right. Built from scratch during Merry Shipmas 2026 (Linq main challenge, Nebius power-up).
 
-**Status: v4 (release).** The home page is a 45-second Blind Replay of three settled days; `/live` runs today's real
-New York and Chicago questions (daily highs, plus a fixed-hour New York temperature) on the web, and the same round
-plays by text through Linq (text `PLAY` or `START`). Scorecards on `/me`, a leaderboard, a `/proof` feed of
-anonymized text round trips and a public `/status` page. v4 reads text answers written as ratios or words
-("7 out of 10", "seventy"), adds a START button next to PLAY, brings `/about` up to date and adds a read-only
-outside-player evidence export. Two open-weight AI models on Nebius Token Factory (Qwen3 30B and gpt-oss 120B) answer
-every live question in the background and appear in every reveal with their response time, on the leaderboard and on
-`/proof` (T08). `/changelog` on the site lists what changed in each version and why.
+**Status: Platform v2** (internal release v4 plus the peer-review fixes). The home page is a 45-second Blind Replay of
+three settled days; `/live` runs today's real New York and Chicago questions (daily highs, plus a fixed-hour New York
+temperature) on the web, and the same round plays by text on our live Linq line (text `PLAY` or `START`; a sandbox
+line, live until Dec 26, 2026). Scorecards on `/me`, a leaderboard, a `/proof` feed of anonymized text round trips and
+a public `/status` page. Two open-weight AI models on Nebius Token Factory (Qwen3 30B and gpt-oss 120B) answer every
+live question in the background and appear in every reveal with their response time, on the leaderboard and on
+`/proof` (T08). v4 reads text answers written as ratios or words ("7 out of 10", "seventy"), adds a START button next
+to PLAY and a read-only outside-player evidence export. Platform v2 adds what the peer notes asked for: a typed chance
+box right beside the presets (PN-1), a °F | °C display switch and an edge that says "(beat baseline)" or
+"(behind baseline)" everywhere it appears (PN-2), and a one-line opener on `/` and `/live` (PN-3), plus probability
+bars on the reveal cards. `/changelog` on the site lists what changed in each version and why.
 
 `SPEC.md` is the design, `docs/` holds progress, decisions and architecture (and `docs/SUBMISSION.md`, the
 submission draft), and `autopilot/` is the headless Claude Code build runner (see `autopilot/RUNBOOK.md`).
@@ -19,9 +22,12 @@ submission draft), and `autopilot/` is the headless Claude Code build runner (se
 
 Open the site: the home page starts the **Blind Replay** right away, no login. Three settled daily highs from
 Dec 14–16, 2026 (New York Central Park, Chicago Midway). For each one you see the city, the station, the morning NBM
-forecast and the threshold; you call the chance (slider, number box or a 10/30/50/70/90 quick pick) and lock. Then
-the date, the official NWS high, the NBM-centered baseline, both Brier scores and your edge appear, followed by the
-next day. A summary closes the round; a reload starts fresh. It works without JavaScript too (plain form posts).
+forecast and the threshold; you call the chance (type any whole number 0–100 in the box beside the 10/30/50/70/90
+presets, tap a preset, or use the slider) and lock. Then the date, the official NWS high, the NBM-centered baseline,
+both Brier scores (each chance also drawn as a bar) and your edge appear, labeled "(beat baseline)" or
+"(behind baseline)", followed by the next day. A summary closes the round; a reload starts fresh. It works without
+JavaScript too (plain form posts). A °F | °C switch on `/`, `/live` and `/me` converts the temperatures on screen
+(`app/static/units.js`; display only: every question is set, stored and settled in °F, and pages are served in °F).
 
 Then open **Live** (`/live`): today's real questions, one per city. You see the city, station, threshold and the
 morning NBM forecast with its run; you call the chance and lock (your first answer stands). The reveal shows the
@@ -157,13 +163,18 @@ never counted in outside totals). Settlement texts that come due between 23:00 a
   tried only when the rules above find no usable number, so nothing they read changes; a date like `12/19` and
   "no one knows" still don't lock.
 - **Scoring:** Brier score `(p − outcome)²` (lower is better); your **edge** is the baseline's Brier minus yours
-  (positive means you beat it). The leaderboard ranks by mean edge and marks anyone with fewer than 10 settled
-  forecasts as provisional.
+  (positive means you beat it). Every edge on the web says so next to the number, "+0.019 (beat baseline)" or
+  "−0.019 (behind baseline)", with the caption "Edge = Baseline Brier − Yours; positive is better". The leaderboard
+  ranks by mean edge and marks anyone with fewer than 10 settled forecasts as provisional.
+- **Units:** everything is set, stored, compared and settled in °F. The web's °C view is `(°F − 32) × 5/9` on screen
+  only, to 0.1 °C, with more decimals only when two different readings on a card would otherwise look equal (35.96 °F
+  vs a 36 °F threshold are both 2.2 °C at one decimal).
 
 ## What's real, precomputed or mocked
 
 - **Today:** the Blind Replay is playable at `/` and the live round at `/live` (scorecards on `/me`) and by text
-  through Linq (T12; real iMessage/SMS replies once the webhook is subscribed). `/leaderboard` ranks settled live
+  on the live Linq line (T12; real iMessage/SMS replies; a sandbox line that expires Dec 26, 2026, see Known limits).
+  `/leaderboard` ranks settled live
   calls (T18); `/proof` lists the texting features with live counts, the anonymized text feed (T18; also
   `/api/turns`, and `/api/health` = `/healthz`) and the open-weight AI models with their logged calls (T08; also
   `/proof.json`). A model joins the board once one of its picks settles. The replay data is built and hand-checked
@@ -178,8 +189,8 @@ never counted in outside totals). Settlement texts that come due between 23:00 a
   results text read the same stored snapshots as the web.
   Since T07 the server opens the live questions from real Open-Meteo NBM and ECMWF/GEFS ensemble data and stores
   every snapshot it shows; since T10 `/live` shows them, locks answers at the moment the request arrived, and the
-  reveal and the `/me` scorecard read only those stored snapshots, model picks and settlements. The AI line says "not
-  running yet" while no Nebius model is configured.
+  reveal and the `/me` scorecard read only those stored snapshots, model picks and settlements. The live site runs
+  both Nebius models (next item); only a server with no Nebius model configured shows "not running yet" on the AI line.
 - **Real (AI forecasters, T08):** two open-weight models on Nebius Token Factory, Qwen3 30B
   (`Qwen/Qwen3-30B-A3B-Instruct-2507`, Alibaba, Jul 30 2025) and gpt-oss 120B (`openai/gpt-oss-120b`, OpenAI, Aug 5
   2025), are asked in the background, at temperature 0, for a probability on each live question, given exactly the
@@ -215,7 +226,8 @@ at forecasting the official daily high at Central Park, Chicago Midway, Miami an
 - **Published only after a hand audit** (BENCH-5): `data/reconciliation_audit.md` checks 4 city-days against the raw
   NWS climate bulletins, NBM runs and ACIS. Without ≥ 3 matching audited days, the page says "In progress".
 - **Today:** the baseline arms are filled in. The NBM-based baseline beats climatology clearly. The Nebius arms are
-  "Missing" because the models (T08) aren't set up yet. To fill them:
+  still "Missing": the two models answer every live question since T08, but they haven't been run on these 64
+  benchmark city-days yet. To fill them:
   `python scripts/build_benchmark.py --models --model "<id>|<Name>|<release YYYY-MM-DD>"` (needs `NEBIUS_API_KEY`).
 - **Rebuild:** `python scripts/build_benchmark.py` reads only `data/benchmark/inputs_g16.json` (trimmed inputs);
   `--fetch` refreshes them with read-only GETs; `--check` verifies the committed JSON.
@@ -424,8 +436,12 @@ after texters have played. Web players are a random cookie id plus their answers
   design). The play-by-text panel appears as soon as `LINQ_PHONE_NUMBER` is set (and hides itself if the Linq line
   check says it isn't the line).
 - Text play needs `LINQ_API_KEY` and the webhook subscription (see "Linq setup"); without the key nothing is texted
-  and each due text is recorded as not sent. The sandbox line takes 100 contacts for 7 days: 70 public players, the
-  rest for judges and testers (`PLAY <JUDGE_KEYWORD>`); #71 and later are pointed to the web.
+  and each due text is recorded as not sent. The live text line is a Linq sandbox line: 100 contacts (70 public
+  players, the rest for judges and testers, `PLAY <JUDGE_KEYWORD>`; #71 and later are pointed to the web), and it
+  expires on Dec 26, 2026 (`LINQ_SANDBOX_EXPIRES_AT`; `/status` shows the exact time). After that, texts stop until a
+  paid line replaces it; the web round keeps working.
+- The °F | °C switch and the probability bars are web only: text messages stay in °F, and the SMS results and SCORE
+  texts keep their "Edge +0.019" line without the "(beat baseline)" label (SMS copy wasn't part of Platform v2).
 - Text replies run in the web process right after the webhook's 200; if the process restarts in between, the
   every-minute sweep answers instead (up to a minute late; the lock time is still the arrival time).
 - Failure alerts need the database: if it goes down, jobs (and so alerts) stop, and `/healthz` and `/status` answer

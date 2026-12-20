@@ -1,5 +1,26 @@
-# Public changelog (PROG-1), rendered at /changelog newest first. Format: SPEC §11.
-# Only milestone cards (T04, T14, T19, T21, T23) add entries; every change names its source.
+# Public changelog (PROG-1), rendered at /changelog newest first (sorted by date). Format: SPEC §11.
+# Only milestone cards (T04, T14, T19, T21, T23) and Jason's releases add entries; every change names its source.
+# Platform v2 is the public name of internal release v4 plus the peer-review fixes; it is first in this file.
+- version: "Platform v2"
+  date: "2026-12-20 08:05 ET"
+  title: "Peer-review fixes on internal v4: type any chance, °F or °C, and an edge you can read at a glance"
+  tag_url: "https://github.com/jsoong/called-it/tree/platform-v2"
+  changes:
+    - what: "Type any chance: on the Blind Replay and the live round the number box now sits right beside the 10/30/50/70/90 presets, under \"Type any whole number from 0 to 100, or tap a preset\", so 35 goes straight in. Both forms already took any whole number; the box was easy to miss next to the slider."
+      source: "peer note PN-1 (@valentin)"
+      evidence: "before: \"Let me type 35, not only the five presets\"; after: tests type 35 on the replay and on the live round and get 35% back in the reveal, and every whole number from 0 to 100 is read as exactly that percent on both"
+    - what: "A °F | °C switch on the replay, the live round and My calls converts the temperatures on your screen: (°F − 32) × 5/9 to a tenth of a degree, with more digits only when two different readings would otherwise look the same. Questions are still set, stored and settled in °F from the official NWS readings, and the switch remembers your choice in this browser."
+      source: "peer note PN-2 (@eliot)"
+      evidence: "before: \"temps are °F-only, so a °C toggle would help international players\"; after: the server still sends every page in °F (tests check the pages, and that the switch stays hidden until its script runs); the switch only rewrites what is on screen"
+    - what: "Every edge says which way it went: \"+0.019 (beat baseline)\" or \"−0.019 (behind baseline)\", with \"Edge = Baseline Brier − Yours; positive is better\" beside it, on replay reveals and the replay summary, scorecards, My calls and the leaderboard."
+      source: "peer note PN-2 (@eliot)"
+      evidence: "before: \"the edge sign (+ good / − bad) took a second to parse\"; after: tests check the wording for a positive, a negative and a level edge, and find the label on each of those pages"
+    - what: "A one-line opener at the top of the Blind Replay and the live round: \"Beat the forecast: call the temperature against weather models and open-weight AI, and we score your Brier edge automatically.\" Streaks are left for later, since they need new stored data."
+      source: "peer note PN-3 (@ilya-fayerman)"
+      evidence: "before: \"In the first few seconds, say what I'm competing against and how I score\"; after: the opener is the first line on / and /live (tests check it, and the replay and live blind scans still pass)"
+    - what: "Reveal cards and scorecards draw each chance as a bar under its number (you, the baseline, the raw sims, each AI model and the crowd), and settled cards say whether a longer or a shorter bar was closer. Cards, tables and the leaderboard are tighter, and no text on the site is smaller than 16 px."
+      source: "own test"
+      evidence: "each bar is drawn from the same whole percent the table shows, and only after a lock (the blind route scans still pass); pills, badges and the precomputed label dropped to 14.5–15.3 px on some screens and are now at least 16 px (a test checks every font size in the stylesheet)"
 - version: v1
   date: "2026-12-17 09:27 ET"
   title: "Blind Replay: three settled days, played blind"

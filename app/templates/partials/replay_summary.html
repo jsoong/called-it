@@ -1,4 +1,5 @@
-{# After the last item: every answer, mean Brier for you and the baseline, mean edge. #}
+{# After the last item: every answer, mean Brier for you and the baseline, mean edge (each edge labeled, PN-2). #}
+{% from "partials/macros.html" import edge_status, edge_caption %}
 {% set s = step.summary %}
 <section class="card replay-card replay-summary" aria-labelledby="replay-summary-title">
   <span class="pill">Replay complete</span>
@@ -16,13 +17,14 @@
           <td>{{ r.p|pct }}</td>
           <td>{{ r.p_ref|pct }}</td>
           <td>{{ r.observed_high_f|temp }} ({% if r.outcome %}yes{% else %}no{% endif %})</td>
-          <td>{{ r.edge|signed }}</td>
+          <td>{{ r.edge|signed }} {{ edge_status(r.edge) }}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-  <p class="summary-means">Mean Brier: <strong>you {{ s.mean_brier|brier }}</strong> · baseline {{ s.mean_brier_ref|brier }} · mean edge <strong>{{ s.mean_edge|signed }}</strong></p>
+  <p class="summary-means">Mean Brier: <strong>you {{ s.mean_brier|brier }}</strong> · baseline {{ s.mean_brier_ref|brier }} · mean edge <strong>{{ s.mean_edge|signed }}</strong> {{ edge_status(s.mean_edge) }}</p>
+  <p>{{ edge_caption() }}</p>
   <div class="actions">
     <a class="button" href="/">Play again</a>
     <a class="button button-secondary" href="/live">Play the live round</a>

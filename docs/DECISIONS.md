@@ -1099,3 +1099,63 @@ commit was 14:20 ET).
 runs `scripts/evidence_summary.py`, `scripts/usage_metrics.py --change-at …` and `scripts/acceptance.py` after the
 deploy and pastes the results. The Linq brief's `/api/brain` and visit counter, and every Nebius proof item, remain
 open.
+
+## D-040 Platform v2: the peer-note fixes on the web only; °C for display; edge labels; bars that leave the cells alone (Platform v2)
+**Context:** Three peer notes arrived on Dec 20 (`feedback/peer-notes.md`): PN-1 (@valentin) "Let me type 35, not only
+the five presets"; PN-2 (@eliot) a °C toggle for international players, and the edge sign (+ good / − bad) "took a
+second to parse"; PN-3 (@ilya-fayerman) say in the first seconds what you compete against and how you score, plus
+streaks. Jason asked for one release named Platform v2 (internal v4 → Platform v2), limited to templates, CSS and light
+client-side JS (no change to scoring, settlement, the schema or the Linq webhook), plus two post-T08 checks (Open-Meteo
+units, `/proof` blindness), a doc sync, and no commit, tag or push.
+**Decision:**
+- **PN-1 was about finding the box, not a missing feature.** Both forms already accepted every whole number 0–100 (the
+  replay's `parse_percent` and the live round's `parse_probability`, checked for each n). The box sat to the right of
+  a full-width slider and the presets drew the eye. Now the box comes first, beside the presets, under "Type any whole
+  number from 0 to 100, or tap a preset" (`aria-describedby`); the slider stays (SPEC §6.1) as the third way in.
+- **°F | °C is display only and client side** (`app/static/units.js`). The server still sends °F, so the blind scans,
+  the °F assertions, scoring and SMS are untouched. In °C mode the script converts `NN°F` text inside opt-in
+  `[data-temps]` containers only (the replay, the live round, the `/me` calls), never the whole page: `/about` and the
+  benchmark write spreads ("σ = 2.5 °F", "2 °F bins") that must not be converted as temperatures. One decimal, and up
+  to 3 only when two different °F values in a container would otherwise read the same: an H1 METAR reading of
+  35.96 °F and a 36 °F threshold are both 2.2 °C at one decimal, which would make a "no" look like a tie. Whole-degree
+  °C was rejected for the same reason (39 °F and 40 °F are both 4 °C). The scored °F value is the span's `title`. The
+  switch is hidden without JavaScript and rendered only where temperatures exist (not on a paused replay, whose test
+  requires no "°F" on the page, nor on a done or paused live round); the choice lives in `localStorage` (nothing
+  stored server side). In °F mode the script doesn't touch the page.
+- **Edge labels:** one macro, `partials/macros.html` `edge_status`, wherever an edge shows on the web (replay reveal,
+  replay summary rows and mean, scorecard, `/me`, leaderboard). The sign comes from the unrounded value with the
+  replay's 1e-12 tolerance, so a 0.0004 edge reads "0.000 (beat baseline)" and agrees with "You beat the baseline on N
+  of 3" (the scorecard used to decide on the rounded text; it now follows the replay). The baseline's own row says
+  "(zero line)". On the leaderboard the label is its own cell under a two-column "Mean edge" header, because tests pin
+  `<td>+0.240</td>`; on cards it follows the `<strong>` value. The caption "Edge = Baseline Brier − Yours; positive is
+  better." is inline on each card ("− each row's Brier" on the leaderboard). The old phrases ("you beat the baseline",
+  "the baseline was closer") gave way to the labels; the three test assertions that pinned them now pin the label.
+- **PN-3:** "Beat the forecast: call the temperature against weather models and open-weight AI, and we score your Brier
+  edge automatically." is the first line of `/` and `/live` (`partials/opener.html`); the retell line stays on `/`
+  (SPEC §6.1). **Streaks skipped:** they need a per-player record of days played (new stored data).
+- **Bars without touching the cells:** each reveal row gets `style="--p: NN%"` (the same `pct` text its Chance cell
+  shows) and CSS draws a bar under the number; "no forecast" rows get none. Bars exist only in the reveal and scorecard
+  templates, i.e. after the player locked, so no new string reaches a pre-lock page. Settled cards add one legend line
+  ("It happened, so a longer bar was closer").
+- **Legibility:** pills, badges and the precomputed label used 0.85–0.9 rem (14.5–15.3 px on the 17 px phone root);
+  now `max(16px, 0.9rem)`. A test reads every `font-size` in `site.css` at the phone root. Card padding, heading
+  margins and table cells are slightly tighter on every page, including `/`, `/live` and `/leaderboard`.
+- **Changelog:** a "Platform v2" entry, first in the file as Jason asked (the page sorts by date anyway), in ET, one
+  change per peer note (PN-2 twice) with `source: "peer note PN-n (@handle)"` and a short quoted phrase as evidence,
+  plus one own-test line (bars, 16 px). Its `tag_url` is the full `…/tree/platform-v2` URL Jason gave for the tag he
+  creates (not the `<GITHUB_REPO_URL>` placeholder of the older entries, so it shows even without that setting).
+  `/about` says "Live now (Platform v2)" and
+  the `/proof` banner "Platform v2 is out"; `test_release_v4.py` now reads v4 as the entry after Platform v2.
+- **Unchanged on purpose:** SMS copy (results and SCORE texts keep "Edge +0.019"; texts stay in °F), the replay share
+  text ("mean edge +0.041"), and everything in `app/services`, `app/core`, `app/data`, the schema and the webhook.
+- **The two checks:** `app/data/openmeteo.py` sends `temperature_unit=fahrenheit` on both ensemble families and on the
+  NBM and GFS forecast calls, and refuses a member column whose unit isn't °F (`_check_unit`). So "0 of 82 sims" in New
+  York is not a unit bug (a °C payload would fail closed, and if one got through, every New York count would be 0 at
+  every threshold). It is the raw ensemble's cold bias: in the recorded Dec 17 run the 82 Central Park members ran
+  1.0–2.1 °F below NBM within a 4–7 °F spread (Dec 17: NBM 43.1 °F, members 40.6–44.9 °F, so T = 46 gives 0 of 82),
+  which is what the NBM-centered baseline corrects for. No code change; a test now pins the unit on every request.
+  `/proof` and `/proof.json` show an AI answer only for a settled question; a new test puts an open question's newer
+  pick beside a settled one and finds only the settled one.
+**Consequence:** the web reads the way the peer notes asked, with no backend change and the same blind guarantees.
+Edge labels by text, °C by text, a labeled share text and streaks are in BACKLOG. Jason commits, tags `platform-v2`
+(the entry already links to it) and deploys.

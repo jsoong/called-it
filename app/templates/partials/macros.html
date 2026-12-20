@@ -1,0 +1,16 @@
+{# Shared markup (Platform v2). Use: {% from "partials/macros.html" import edge_status, edge_caption %} #}
+
+{# Peer note PN-2: an edge's sign said in words, right after the number. `value` is the unrounded edge (baseline
+   Brier − yours); the tolerance is the one services/replay.py uses, so the label agrees with "You beat the baseline
+   on N of 3". `level` names a zero edge ("level with baseline", or "zero line" for the baseline's own row). #}
+{% macro edge_status(value, level="level with baseline") -%}
+{%- if value > 0.000000000001 -%}<span class="edge-status edge-good">(beat baseline)</span>
+{%- elif value < -0.000000000001 -%}<span class="edge-status edge-bad">(behind baseline)</span>
+{%- else -%}<span class="edge-status edge-level">({{ level }})</span>
+{%- endif -%}
+{%- endmacro %}
+
+{# Peer note PN-2: what an edge is, in one short line. `who` is whose Brier score is subtracted. #}
+{% macro edge_caption(who="Yours") -%}
+<span class="edge-caption">Edge = Baseline Brier − {{ who }}; positive is better.</span>
+{%- endmacro %}

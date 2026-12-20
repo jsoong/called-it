@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Leaderboard{% endblock %}
 {% block content %}
+{% from "partials/macros.html" import edge_status, edge_caption %}
 {% set kind_labels = {"baseline": "the zero line", "raw": "unadjusted ensemble", "model": "open-weight AI", "crowd": "players' average"} %}
 {% set c = board.counts %}{% set j = board.joined %}
 <h1>Leaderboard</h1>
@@ -22,9 +23,9 @@
 {% if board.rows %}
 <div class="table-scroll">
   <table class="replay-table board-table">
-    <caption class="muted small" style="text-align:left">{% if board.cohort == "testers" %}Testers{% else %}Outside players{% endif %} and the forecasters to beat, by mean edge vs the baseline (ties: more settled calls first).</caption>
+    <caption class="muted small" style="text-align:left">{% if board.cohort == "testers" %}Testers{% else %}Outside players{% endif %} and the forecasters to beat, by mean edge vs the baseline (ties: more settled calls first). {{ edge_caption("each row's Brier") }}</caption>
     <thead>
-      <tr><th scope="col">#</th><th scope="col">Forecaster</th><th scope="col">Mean edge</th><th scope="col">Mean Brier</th><th scope="col">Settled</th></tr>
+      <tr><th scope="col">#</th><th scope="col">Forecaster</th><th scope="col" colspan="2">Mean edge</th><th scope="col">Mean Brier</th><th scope="col">Settled</th></tr>
     </thead>
     <tbody>
       {% for r in board.rows %}
@@ -32,6 +33,7 @@
         <td>{{ r.rank }}</td>
         <th scope="row">{{ r.label }}{% if r.kind != "player" %} <span class="badge badge-ref">{{ kind_labels.get(r.kind, r.kind) }}</span>{% endif %}{% if r.kind == "model" %}{% set mf = (board.model_facts or {}).get(r.key) %} <span class="muted small">{% if mf and mf.release_date %}released {{ mf.release_date|day }}{% else %}release date unknown{% endif %}{% if mf and mf.avg_cost_usd is not none %} · about ${{ "%.5f"|format(mf.avg_cost_usd) }} per call{% endif %}</span>{% endif %}{% if r.provisional %} <span class="badge badge-provisional">Provisional</span>{% endif %}</th>
         <td>{{ r.mean_edge|signed }}</td>
+        <td class="edge-cell">{{ edge_status(r.mean_edge, "zero line" if r.kind == "baseline" else "level with baseline") }}</td>
         <td>{{ r.mean_brier|brier }}</td>
         <td>{{ r.n }}</td>
       </tr>

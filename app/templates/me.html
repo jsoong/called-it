@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}My calls{% endblock %}
+{% block head_extra %}<script src="/static/units.js" defer></script>{% endblock %}
 {% block banner %}{% include "partials/live_banner.html" %}{% endblock %}
 {% block content %}
+{% from "partials/macros.html" import edge_status, edge_caption %}
 <h1>My calls</h1>
 <p class="lede">Your live calls from this browser: what you locked, how the official reading settled it, and your Brier score against the baseline.</p>
 
@@ -12,14 +14,17 @@
   <p><a class="button" href="/live">Play the live round</a></p>
 </section>
 {% else %}
+{% include "partials/unit_toggle.html" %}
+<div data-temps>
 <section class="card me-summary" aria-label="Your standing">
   <p class="summary-headline">
     {% if history.n_settled %}
-    {{ history.n_settled }} settled · mean edge <strong>{{ history.mean_edge|signed }}</strong> · mean Brier {{ history.mean_brier|brier }}
+    {{ history.n_settled }} settled · mean edge <strong>{{ history.mean_edge|signed }}</strong> {{ edge_status(history.mean_edge) }} · mean Brier {{ history.mean_brier|brier }}
     {% else %}
     No settled calls yet. Scorecards appear after the official reading.
     {% endif %}
   </p>
+  {% if history.n_settled %}<p>{{ edge_caption() }}</p>{% endif %}
   {% if history.rank %}
   <p>Rank {{ history.rank }} of {{ history.n_players }}{% if history.provisional %} <span class="pill">Provisional</span> <span class="muted small">until 10 settled calls</span>{% endif %}</p>
   {% endif %}
@@ -50,6 +55,7 @@
   {% endfor %}
 </ul>
 {% endif %}
+</div>
 <p><a class="button button-secondary" href="/live">Back to the live round</a></p>
 {% endif %}
 

@@ -756,3 +756,40 @@ One entry per task, newest last (format: SPEC §11).
   to the pair), then check Token Factory's usage page shows the Dec 20 calls and screenshot it for SUBMISSION's
   "Nebius proof" (and fill `[N]`/`[ms]` from `/proof.json`). T20 can run its Nebius arms with these IDs. BACKLOG:
   rate-limit headers, structured outputs, cached-input pricing, price check.
+
+## Platform v2 Peer-review fixes (PN-1…PN-3), reveal bars, post-T08 checks, doc sync — 2026-12-20 08:05 ET
+- Built (Jason's brief, run in the main checkout; templates, CSS and client-side JS only: nothing in `app/services`,
+  `app/core`, `app/data`, the schema or the Linq webhook changed): **PN-1** the typed box sits beside the five presets
+  on the replay and the live round, under "Type any whole number from 0 to 100, or tap a preset" (`aria-describedby`),
+  slider after them. **PN-2** `app/static/units.js` °F | °C display switch (`partials/unit_toggle.html`; opt-in
+  `[data-temps]` containers, one decimal or more when two readings would collide, `localStorage`, hidden without JS and
+  where a page has no temperatures) and `partials/macros.html` (`edge_status`, `edge_caption`) on replay reveals and
+  summary, scorecards, `/me` and the leaderboard (label in its own cell under a two-column "Mean edge" header).
+  **PN-3** `partials/opener.html`, first line of `/` and `/live`; streaks skipped. Probability bars: `--p` on each
+  reveal/scorecard row + `.prob-table` CSS, legend on settled cards. CSS: pills, badges and the precomputed label
+  ≥ 16 px (`max(16px, 0.9rem)`), tighter cards, headings and tables (incl. `/leaderboard`). Changelog: "Platform v2"
+  entry first (PN-1, PN-2 ×2, PN-3, own test), so `/version` and the footer now say Platform v2. Docs synced past
+  T08: `/about` ("Live now (Platform v2)", the live Linq line and its Dec 26 sandbox expiry, °F/°C, edge words, the
+  stale "once their calls run (not yet)" AI sentence replaced), `/proof` banner, README (status, try it, scoring and
+  units, Linq line and expiry, benchmark's Nebius arms, known limits), `docs/SUBMISSION.md` (Platform v2 section, live
+  line, Dec 26, changelog v1–v4 + Platform v2; `PLAY <JUDGE_KEYWORD>` placeholder untouched), ARCHITECTURE, BACKLOG.
+- Decisions: D-040 (PN-1 was findability; °C display-only, client-side, collision-safe; edge sign from the unrounded
+  value with the replay's tolerance; leaderboard label cell; bars via `--p` so cells stay byte-identical; the switch
+  only where temperatures exist; `tag_url` = the `platform-v2` tag URL Jason gave; SMS and share copy unchanged).
+- Checks Jason asked for: (1) `app/data/openmeteo.py` sends `temperature_unit=fahrenheit` on both ensemble families
+  and the NBM/GFS calls and refuses a non-°F member column, so New York's "0 of 82 sims" is a real raw-ensemble cold
+  bias, not a unit bug (recorded Dec 17 run: members 1.0–2.1 °F below NBM in a 4–7 °F spread; e.g. Dec 17, NBM
+  43.1 °F, members 40.6–44.9 °F, so T = 46 gives 0 of 82). No edit to the adapter; a regression test pins the unit.
+  (2) `/proof` and `/proof.json` mask every AI answer until its question settles; new test: an open question's newer
+  pick next to a settled one never shows.
+- Verified: `pytest -q -m "not live"` 1763 passed (25 new in `tests/test_platform_v2.py`; older assertions that pinned
+  the replaced copy or v4-as-newest now pin the new label and order in `test_replay_web`, `test_web_live`,
+  `test_release_v4`, `test_replay_v2`, `test_v4_fixes`); `ruff check .` clean; `scripts/check_invariants.py` OK
+  (291 files). `units.js` run in Node 24 against a stub DOM: stored °C converts on load, 35.96 °F / 36 °F escalate to
+  2 decimals (2.2 vs 2.22 °C), textarea untouched, °F restores the served text exactly, htmx-swapped cards convert.
+  `/`, `/live`, `/me`, `/leaderboard`, `/about`, `/changelog` rendered in-process and read through. One ad-hoc render
+  script booted the app with its scheduler on (pytest turns it off): a job began a read-only Open-Meteo `meta.json`
+  request that was cancelled at shutdown; no key was loaded and nothing else left the machine.
+- Not done / follow-ups: nothing committed, tagged or pushed (Jason's instruction). BACKLOG: edge labels in SMS
+  results/SCORE texts and the replay share text, °C by text, streaks, "Platform
+  v2" in `scripts/acceptance.py` after deploy, a look on a real phone and projector.
