@@ -706,3 +706,53 @@ One entry per task, newest last (format: SPEC §11).
   `python scripts/usage_metrics.py --change-at <v4 deploy>Z`, `python scripts/acceptance.py --base-url <live url>`,
   then fill SUBMISSION's placeholders in the portal text only. Linq brief `POST /api/brain` + page-visit counter not
   built; Nebius proof items open until T08 runs (then update `/about`, README, SUBMISSION).
+
+## T08 Nebius open models: input-hash snapshots — 2026-12-19 17:32 ET
+- Built: picked two open-weight families from `GET /v1/models` (live): **Qwen3 30B** `Qwen/Qwen3-30B-A3B-Instruct-2507`
+  (Alibaba, 2025-07-30, $0.10/$0.30 per 1M) and **gpt-oss 120B** `openai/gpt-oss-120b` (OpenAI, 2025-08-05,
+  $0.15/$0.60), both Apache-2.0 with JSON mode; `config.DEFAULT_NEBIUS_MODELS` used when a key is set and
+  `NEBIUS_MODELS` isn't. `app/core/model_prompt.py` (pure: catalog with release dates/prices/request settings, facts,
+  SPEC prompt (daily + H1), input hash, request body, strict `{"probability": x}` parser, cost estimate);
+  `app/data/nebius.py` (`chat_completion` with 5xx/timeout retries and no 4xx retries, `read_completion` ignoring
+  reasoning text, `list_models`); `app/services/models_llm.py` (gate on the latest row's hash, one retry on a malformed
+  reply then "no forecast", HTTP failures logged and asked again next run, spend cap on the UTC day shared with
+  `/status`, one row per call with request body, raw response, latency, tokens, cost, prompt/input hashes, ≤ 4 calls
+  at once, one refresh per event loop). Jobs: `refresh_models` (20 min, first run at 60 s; fails on HTTP errors or the
+  cap) and the real `trigger_refresh_models` after new snapshots (never fails the weather job). Migration 5:
+  `model_snapshots.request_body`. Reveals show each pick's response time (web "answered in 420 ms", text "35% in
+  420 ms"); `/proof` Nebius section and `/proof.json` (IDs, family, release date, license, price, calls, answers,
+  no-forecasts, median response, avg cost, one real call with the answer masked until its question settles).
+- Decisions: D-032 (models and default, request settings, prompt facts incl. unknown run and GFS anchor, hash = SPEC
+  fields + anchor + prompt version, final vs retryable failures, row fields, spend cap, jobs and lock, response times,
+  `/proof` masking).
+- Brief (`docs/briefs/nebius.md`): model ID + Token Factory code in the repo, key only in env; model name and actual
+  response time beside the result in reveals, `/proof` and the server response `/proof.json`. "Token Factory recorded
+  the tokens" needs credits (below).
+- Verified: `pytest -q -m "not live"` 1450 passed (58 new in `tests/test_models_llm.py`; `test_linq_migration.py` now
+  compares with the newest migration instead of pinning 4); `ruff check .` clean; `scripts/check_invariants.py` OK.
+  Card items: respx tests for valid → stored, malformed → retry → no forecast (and never re-asked for the same facts),
+  unchanged hash → no call (also a new snapshot whose model-visible facts didn't change), new facts → call, 402 →
+  logged and retried next run, spend cap, trigger right after `refresh_forecasts`, lock binds picks with
+  `model_ts ≤ lock_ts`, zero Nebius calls during web lock/reveal, `/proof` masks open answers. Live: `GET /v1/models`
+  test **passed** (both picks listed); the completion test **failed with HTTP 402 `credit_balance_exhausted`** for both
+  models (the account has no credits; the code logged it as designed). Mutation check: 10 deliberate bugs (gate
+  ignoring the hash, no retry, invalid not final, sample unmasked, cap ignored, HTTP error treated as final, parser
+  taking strings, hash without the run, no latency in the text line, trigger raising) all failed the suite; files
+  restored byte for byte.
+- Retry + merge (2026-12-20 11:01 ET): merged `main` (T14–T23). Conflicts kept both intents: `/proof` = T18's craft
+  list + text feed + `/api/turns` and T08's Nebius section, now in T18's `partials/proof_models.html` slot, plus
+  `/proof.json`; T18's identical `latency_label` merged as one. Also wired what T18/T23 left for T08's merge: the
+  leaderboard's model rows show release date and cost per call (`leaderboard.model_facts`; "no settled pick yet"
+  instead of "coming"), `/about`, README and `docs/SUBMISSION.md` say the models run (Nebius proof section filled in,
+  `[N]` calls/`[ms]` left for Jason), and T15's parity test builds the real model prompt and checks the model hash
+  moves with the observation. Tests that pinned the old copy (`test_release_v4.py` "not running yet",
+  `test_leaderboard_page.py` "coming", `test_linq_migration.py` "latest = 4") assert the new facts.
+- Verified live (retry): the account has credits now. `pytest -m live tests/test_nebius_live.py` **2 passed**
+  (Qwen3 30B 0.45 in 743 ms, 133/10 tokens; gpt-oss 120B 0.37 in 748 ms, 183/69 tokens). One more call per model
+  recorded the completion fixtures (replacing the constructed ones): JSON mode and `reasoning_effort` accepted;
+  gpt-oss's thinking is in `message.reasoning`. After the merge: `pytest -q -m "not live"` 1738 passed;
+  `ruff check .` clean; `scripts/check_invariants.py` OK (incl. T22's new scans).
+- Not done / follow-ups: **Jason:** set `NEBIUS_API_KEY` on Railway if it isn't (`NEBIUS_MODELS` optional, defaults
+  to the pair), then check Token Factory's usage page shows the Dec 20 calls and screenshot it for SUBMISSION's
+  "Nebius proof" (and fill `[N]`/`[ms]` from `/proof.json`). T20 can run its Nebius arms with these IDs. BACKLOG:
+  rate-limit headers, structured outputs, cached-input pricing, price check.

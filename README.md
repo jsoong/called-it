@@ -8,9 +8,9 @@ New York and Chicago questions (daily highs, plus a fixed-hour New York temperat
 plays by text through Linq (text `PLAY` or `START`). Scorecards on `/me`, a leaderboard, a `/proof` feed of
 anonymized text round trips and a public `/status` page. v4 reads text answers written as ratios or words
 ("7 out of 10", "seventy"), adds a START button next to PLAY, brings `/about` up to date and adds a read-only
-outside-player evidence export. The open-weight AI picks (Nebius) are wired into every reveal but not running yet:
-they show "no forecast" until real calls are logged. `/changelog` on the site lists what changed in each version and
-why.
+outside-player evidence export. Two open-weight AI models on Nebius Token Factory (Qwen3 30B and gpt-oss 120B) answer
+every live question in the background and appear in every reveal with their response time, on the leaderboard and on
+`/proof` (T08). `/changelog` on the site lists what changed in each version and why.
 
 `SPEC.md` is the design, `docs/` holds progress, decisions and architecture (and `docs/SUBMISSION.md`, the
 submission draft), and `autopilot/` is the headless Claude Code build runner (see `autopilot/RUNBOOK.md`).
@@ -164,9 +164,9 @@ never counted in outside totals). Settlement texts that come due between 23:00 a
 
 - **Today:** the Blind Replay is playable at `/` and the live round at `/live` (scorecards on `/me`) and by text
   through Linq (T12; real iMessage/SMS replies once the webhook is subscribed). `/leaderboard` ranks settled live
-  calls (T18); `/proof` lists the texting features with live counts and the anonymized text feed (T18; also
-  `/api/turns`, and `/api/health` = `/healthz`). The open-weight AI section of `/proof` and the model rows on the
-  board say "coming" until the Nebius models run (T08): no model number is shown before real calls are logged. The replay data is built and hand-checked
+  calls (T18); `/proof` lists the texting features with live counts, the anonymized text feed (T18; also
+  `/api/turns`, and `/api/health` = `/healthz`) and the open-weight AI models with their logged calls (T08; also
+  `/proof.json`). A model joins the board once one of its picks settles. The replay data is built and hand-checked
   (`data/replay/blind_replay_v1.json`, `docs/replay_v1_handcheck.md`) and loaded as is: the page never recomputes the
   baseline or the outcome, and if the file fails validation the replay shows a paused notice instead of numbers.
   **Replay of live rounds (T19, v3):** when `data/replay/blind_replay_v2.json` exists, its items (settled live
@@ -180,6 +180,15 @@ never counted in outside totals). Settlement texts that come due between 23:00 a
   every snapshot it shows; since T10 `/live` shows them, locks answers at the moment the request arrived, and the
   reveal and the `/me` scorecard read only those stored snapshots, model picks and settlements. The AI line says "not
   running yet" while no Nebius model is configured.
+- **Real (AI forecasters, T08):** two open-weight models on Nebius Token Factory, Qwen3 30B
+  (`Qwen/Qwen3-30B-A3B-Instruct-2507`, Alibaba, Jul 30 2025) and gpt-oss 120B (`openai/gpt-oss-120b`, OpenAI, Aug 5
+  2025), are asked in the background, at temperature 0, for a probability on each live question, given exactly the
+  facts players see before locking (never the simulations). They're asked again only when those facts change (an
+  input hash), never while you play; your reveal shows each model's answer from before your lock with its time and
+  its actual response time ("Qwen3 30B 35% · answered in 420 ms"). A reply that isn't a clean probability is retried
+  once, then shown as "no forecast" (never a made-up number). Every call is logged (model, prompt hash, request, raw
+  response, response time, tokens, cost estimate, UTC time); `/proof` shows the counts, median response times and one
+  real call. A daily spend limit (`NEBIUS_DAILY_SPEND_LIMIT_USD`) pauses the calls if reached.
 - **Precomputed:** Blind Replay days are settled history prepared in advance and labeled on screen. v1 uses three
   settled Dec 14–16, 2026 daily highs (New York Central Park, Chicago Midway): the morning NBM MOS forecast (IEM
   `NBS` 06Z run, daytime max), the official NWS high from the final daily climate report, and a Normal baseline
@@ -354,12 +363,13 @@ A broken or missing v2 file leaves the replay on v1.
 ## AI tools
 
 The application code is written by Claude Code (Claude Opus 5.5), one task card at a time, driven by the
-`autopilot/` runner, with tests at each step. At runtime, open-weight models on Nebius Token Factory will forecast
-alongside players; they never parse answers, settle questions or score anyone.
+`autopilot/` runner, with tests at each step. At runtime, two open-weight models on Nebius Token Factory (Qwen3 30B
+and gpt-oss 120B, see above and `docs/api-notes/nebius.md`) forecast alongside players from a background job; they
+never parse answers, settle questions, score anyone or run on a player's request.
 
 Runtime models: the open-weight models come from `NEBIUS_MODELS` (`id|Display Name`, chosen from Nebius Token
-Factory's `GET /v1/models`); until that task ships, every AI line reads "no forecast" and `/proof` lists them as
-"coming".
+Factory's `GET /v1/models`; unset with a key set = Qwen3 30B + gpt-oss 120B). Their calls, response times, release
+dates and prices are on `/proof` and `/proof.json`.
 
 All application code was written from Dec 17, 2026 in this repo (the initial commit was the spec and the autopilot
 runner only).
@@ -382,7 +392,8 @@ after texters have played. Web players are a random cookie id plus their answers
 
 1. **Real vs mocked?** Live Open-Meteo NBM and 82-member ECMWF + GEFS ensembles, live official NWS readings (IEM
    CLI, METAR), live Linq texts. The Blind Replay (and the preliminary benchmark) replays verified, settled, stored
-   snapshots and says so. Nothing on the live path is mocked; the Nebius picks say "no forecast" until real calls run.
+   snapshots and says so. Nothing on the live path is mocked; the Nebius picks are real background calls (logged on
+   `/proof`), and a model with no valid answer says "no forecast".
 2. **Under the hood?** FastAPI opens rolling questions (D1 New York, D2 Chicago, fixed-hour H1) anchored on
    `ncep_nbm_conus`, with per-model demeaned, spread-floored ensemble members; jobs refresh models only when their
    inputs change; answers lock blind; a poller settles only from the official final CLI or a routine METAR T-group and
@@ -404,8 +415,9 @@ after texters have played. Web players are a random cookie id plus their answers
 
 ## Known limits
 
-- Work in progress: the Nebius models (T08) aren't running yet, so `/proof` lists the configured models as "coming"
-  with no call counts, response times, release dates or prices, and no AI row appears on `/leaderboard`.
+- The AI forecasters run on the Nebius account's credits: if they run out, every call returns HTTP 402, each reveal
+  shows "no forecast" for both models, and `refresh_models` fails so an alert goes out. Prices and release dates on
+  `/proof` and `/leaderboard` come from a table in the code (checked Dec 19, 2026), not fetched live.
 - The leaderboard's position mixes people with the baseline, sims, AI and crowd; the rank in the SMS `SCORE` and
   results texts counts players only ("Rank 2 of 5").
 - Web identity is one cookie per browser: clearing cookies or switching devices starts a new player (no login, by

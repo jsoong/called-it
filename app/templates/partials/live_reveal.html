@@ -22,7 +22,7 @@
       <tr><th scope="row">Raw sims <span class="muted">({{ h.raw.k }} of {{ h.raw.m }}{% if h.raw.family_note %}, {{ h.raw.family_note }}{% endif %})</span></th><td>{{ h.raw.p|pct }}</td></tr>
       {% endif %}
       {% for m in h.models %}
-      <tr><th scope="row">{{ m.name }} <span class="muted">(open AI{% if m.model_ts %}, {{ m.model_ts|clock(r.tz) }}{% endif %})</span></th>
+      <tr><th scope="row">{{ m.name }} <span class="muted">(open AI{% if m.model_ts %}, {{ m.model_ts|clock(r.tz) }}{% endif %}{% if m.latency_ms is not none %}, answered in {{ m.latency_ms|latency }}{% endif %})</span></th>
         <td>{% if m.p is not none %}{{ m.p|pct }}{% else %}<span class="muted">no forecast</span>{% endif %}</td></tr>
       {% else %}
       <tr><th scope="row">Open-weight AI</th><td><span class="muted">not running yet</span></td></tr>

@@ -1,0 +1,59 @@
+{
+  "id": "chatcmpl-94ce2642-8466-4d57-9100-050a7e714dff",
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "logprobs": null,
+      "message": {
+        "content": "{\"probability\": 0.42}",
+        "refusal": null,
+        "role": "assistant",
+        "annotations": null,
+        "audio": null,
+        "function_call": null,
+        "tool_calls": [],
+        "reasoning": null
+      },
+      "stop_reason": null,
+      "token_ids": null
+    }
+  ],
+  "created": 1797764011,
+  "model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+  "object": "chat.completion",
+  "moderation": null,
+  "service_tier": null,
+  "system_fingerprint": null,
+  "usage": {
+    "completion_tokens": 10,
+    "prompt_tokens": 133,
+    "total_tokens": 143,
+    "completion_tokens_details": null,
+    "prompt_tokens_details": null
+  },
+  "prompt_logprobs": null,
+  "prompt_token_ids": null,
+  "kv_transfer_params": null,
+  "_fixture": {
+    "source": "POST https://api.tokenfactory.nebius.com/v1/chat/completions (live, T08 retry)",
+    "recorded": "2026-12-20 10:53 UTC",
+    "http_status": 200,
+    "latency_ms": 591,
+    "request": {
+      "model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+      "messages": [
+        {
+          "role": "user",
+          "content": "You are forecasting a weather outcome. Answer with a probability only.\nStation: KNYC (Central Park, New York). Quantity: the official NWS daily high temperature (°F) for Fri Dec 18, 2026 (local standard time day).\nMorning NBM forecast of the daily high: 41°F (NBM run 2026-12-20T10Z).\nQuestion: what is the probability that the official daily high is at least 42°F?\nReply with JSON only: {\"probability\": <number between 0 and 1>}"
+        }
+      ],
+      "temperature": 0,
+      "max_tokens": 64,
+      "response_format": {
+        "type": "json_object"
+      }
+    },
+    "note": "unchanged response body; request = what models_llm sent (no key)"
+  }
+}

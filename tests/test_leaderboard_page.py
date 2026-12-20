@@ -1,6 +1,7 @@
 """T18 `/leaderboard` (WEB-6, SCORE-2, USR-2, I15, MOD-6 fallback): players and the Baseline / Raw sims / AI / Crowd
 rows ranked together by mean edge (ties → more settled), Provisional badges, cohort counters that match the database
-(checked here with independent SQL), the testers view, and the "coming" line for models without a scored pick.
+(checked here with independent SQL), the testers view, and the "no settled pick yet" line for models without a
+scored pick (T08: release date and cost per call beside a scored model; these fake ids aren't in the catalog).
 Questions are settled directly from readings (no network)."""
 
 from __future__ import annotations
@@ -122,9 +123,9 @@ def test_badges_mark_forecasters_provisional_and_models_coming(client: TestClien
     assert all("Provisional" in row for row in rows)  # nobody has 10 settled calls yet
     assert 'badge-ref">the zero line<' in rows[4] and 'badge-ref">unadjusted ensemble<' in rows[6]
     assert 'badge-ref">players&#39; average<' in rows[3]
-    assert 'badge-ref">open-weight AI<' in rows[2] and "release date and cost per call: coming" in rows[2]
+    assert 'badge-ref">open-weight AI<' in rows[2] and "release date unknown" in rows[2]  # not in the T08 catalog
     assert "badge-ref" not in rows[0] and "badge-ref" not in rows[1]  # people carry no forecaster badge
-    assert "Qwen: coming" in html  # configured, but no scored pick (T08 fallback: no invented numbers)
+    assert "Qwen: no settled pick yet" in html  # configured, but no scored pick (no invented numbers)
 
 
 def test_provisional_badge_only_under_ten_settled(client: TestClient) -> None:
@@ -211,7 +212,7 @@ def test_empty_board_explains_when_rows_appear(client: TestClient) -> None:
     html = client.get("/leaderboard").text
     assert "Nothing has settled yet" in html and 'href="/live"' in html
     assert "<strong>0</strong> outside players with a settled call (0 settled calls)" in html
-    assert "Llama, Qwen: coming" in html
+    assert "Llama, Qwen: no settled pick yet" in html
     assert "<tbody>" not in html
 
 

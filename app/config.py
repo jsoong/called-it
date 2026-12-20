@@ -11,6 +11,10 @@ from functools import lru_cache
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# The open-weight models T08 picked (D-032, docs/api-notes/nebius.md): two families, both released before Dec 2026.
+# Used when NEBIUS_MODELS is unset but NEBIUS_API_KEY is set; NEBIUS_MODELS overrides it.
+DEFAULT_NEBIUS_MODELS = "Qwen/Qwen3-30B-A3B-Instruct-2507|Qwen3 30B,openai/gpt-oss-120b|gpt-oss 120B"
+
 
 class Settings(BaseSettings):
     """Every environment variable the app reads. Optional ones default to `None`."""
@@ -58,9 +62,13 @@ class Settings(BaseSettings):
 
     @property
     def nebius_model_list(self) -> list[tuple[str, str]]:
-        """`NEBIUS_MODELS` parsed from `id|Display Name,id2|Name 2` into `(id, display name)` pairs."""
+        """`NEBIUS_MODELS` parsed from `id|Display Name,id2|Name 2` into `(id, display name)` pairs. Unset with a
+        Nebius key set → `DEFAULT_NEBIUS_MODELS`; no key and no list → no models."""
+        raw = self.nebius_models
+        if raw is None and self.nebius_api_key is not None and self.nebius_api_key.get_secret_value().strip():
+            raw = DEFAULT_NEBIUS_MODELS
         pairs: list[tuple[str, str]] = []
-        for chunk in (self.nebius_models or "").split(","):
+        for chunk in (raw or "").split(","):
             chunk = chunk.strip()
             if not chunk:
                 continue

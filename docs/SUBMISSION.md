@@ -21,8 +21,9 @@ file. Fill-in steps are under "Before you paste" at the end.
 > forecast; the NBM-centered baseline, 82 physics simulations and open-weight AI picks stay hidden until you lock.
 > Then you see who's ahead, and you're scored automatically when the official NWS reading comes in.
 
-If the Nebius models still aren't running when you submit (see "Nebius proof"), use this version instead, so the
-hook never promises a number the app doesn't show:
+The Nebius models run since T08 (see "Nebius proof"). If they stop before you submit (e.g. the account runs out of
+credits and reveals say "no forecast"), use this version instead, so the hook never promises a number the app
+doesn't show:
 
 > Text our number, or play on the web with no login, to call live US temperatures in 30 seconds. You see the morning
 > forecast; the NBM-centered baseline and 82 physics simulations stay hidden until you lock. Then you see who's ahead,
@@ -85,24 +86,29 @@ What the Linq brief asks for and where it is (checked against the code at v4):
 
 ## Nebius proof
 
-Honest state at v4: the Nebius Token Factory integration is **wired but not running**. Every reveal, the leaderboard
-and `/proof` have a slot per model, and each says "no forecast" or "coming" until real calls are logged; no model
-number is ever typed in by hand. The Token Factory client code is in the public repo
-(`scripts/build_benchmark.py`, `nebius_complete`: OpenAI-compatible `/chat/completions`, temperature 0, JSON mode),
-with the key read from `NEBIUS_API_KEY` and never committed.
+Since T08, two open-weight models from different families answer every live question through Nebius Token Factory:
+**Qwen3 30B** (`Qwen/Qwen3-30B-A3B-Instruct-2507`, Alibaba, released Jul 30, 2025) and **gpt-oss 120B**
+(`openai/gpt-oss-120b`, OpenAI, released Aug 5, 2025). A background job asks them, at temperature 0 with JSON mode,
+for a probability given exactly the facts players see before locking, and only when those facts change (an input
+hash), so no AI call ever runs on a player's request. Every call is logged (model ID, prompt hash, request, raw
+response, response time, tokens, cost estimate, UTC time). Code: `app/data/nebius.py` (OpenAI-compatible
+`/chat/completions`), `app/core/model_prompt.py` (model IDs, prompt, strict parser), `app/services/models_llm.py`
+(the input-hash gate); the key is read from `NEBIUS_API_KEY` and never committed.
 
-- If the models go live before you submit, replace this section with: model IDs `[model id 1]`, `[model id 2]`
-  (from `NEBIUS_MODELS`), `[N]` logged calls, median response time `[ms]` shown next to each pick in reveals and on
-  `/proof`, and a screenshot of Token Factory's usage page showing the recorded tokens.
-- If they don't, keep this paragraph and don't claim the power-up proof checks.
+- Model name **and actual response time** beside each pick: every reveal ("gpt-oss 120B 37% in 748 ms" by text;
+  "answered in 748 ms" on the web), `/proof` (median response per model and one real logged request and response)
+  and the server response `/proof.json` (`median_response_ms`, `sample.response_ms`).
+- Fill in before submitting: `[N]` logged calls and median response `[ms]` per model from `/proof.json`, and a
+  screenshot of Token Factory's usage page showing the recorded tokens.
+- If the models stop running before you submit, say so here and don't claim the power-up proof checks.
 
 ## AI tools used
 
 - **Building:** Claude Code with Claude Opus 5.5 wrote the application code, one task card at a time, driven by a
   headless runner (`autopilot/`) that merges, tags and deploys only after the tests, lint and invariant checks pass.
   `SPEC.md` is the design it built from; `docs/PROGRESS.md` and `docs/DECISIONS.md` record each task.
-- **Runtime:** open-weight models on Nebius Token Factory are set up to forecast alongside players (not running at
-  v4, see above). No AI reads answers, settles questions or scores anyone: parsing, settlement and scoring are plain
+- **Runtime:** two open-weight models on Nebius Token Factory (Qwen3 30B, gpt-oss 120B) forecast alongside players
+  from a background job (see above). No AI reads answers, settles questions or scores anyone: parsing, settlement and scoring are plain
   rules, enforced by a check that fails the build if a model client is imported on those paths.
 
 ## Built from scratch
@@ -155,14 +161,15 @@ Record on the live site and a real iPhone; keep an offline copy.
 4. **50–60 s:** the automatic results text after an official reading (the shadow S0, an hourly H1 or a daily high),
    the leaderboard, and `/changelog` showing v1–v4. End on the URL and the number.
 
-Notes: if the Nebius models aren't live, don't point at the AI line or say "AI picks" in the voice-over; there's no
-confetti or contact card (cut), so don't promise them.
+Notes: point at the AI line (each model's pick with its response time) only if the reveal shows numbers, not "no
+forecast"; there's no confetti or contact card (cut), so don't promise them.
 
 ## Q&A cheat sheet
 
 1. **Real vs mocked?** Live Open-Meteo NBM and 82-member ECMWF + GEFS ensembles, live official NWS readings (IEM CLI,
    METAR), live Linq texts. The Blind Replay (and the preliminary benchmark) replays verified, settled, stored
-   snapshots and says so. Nothing on the live path is mocked; the Nebius picks say "no forecast" until real calls run.
+   snapshots and says so. Nothing on the live path is mocked; the Nebius picks are real background calls, logged on
+   `/proof`.
 2. **Under the hood?** FastAPI opens rolling questions (D1 New York, D2 Chicago, fixed-hour H1) anchored on
    `ncep_nbm_conus`, with per-model demeaned, spread-floored ensemble members; jobs refresh models only when their
    inputs change; answers lock blind; a poller settles only from the official final CLI or a routine METAR T-group and

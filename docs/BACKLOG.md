@@ -77,6 +77,8 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
 - Run the benchmark's Nebius arms once T08 has picked the models and the key is set:
   `python scripts/build_benchmark.py --models --model "<id>|<Name>|<release date>"` (≈ 128 calls per model), then
   commit `model_answers_g16.json` + the rebuilt `prelim_g16.json`. The design and gate don't change. (T20)
+  T08 picked `Qwen/Qwen3-30B-A3B-Instruct-2507|Qwen3 30B|2025-07-30` and `openai/gpt-oss-120b|gpt-oss 120B|2025-08-05`;
+  the account needs credits first (HTTP 402 on Dec 19).
 - Refit the σ priors with the benchmark's error windows: the 30-day NBS 00Z error SDs ran ~2.2 °F (KNYC), ~1.9
   (KMDW), ~1.3 (KMIA), ~1.5 (KLAX) in early December, vs priors 2.5 / 2.5 / 1.6 / 2.0. Use it as evidence only after
   the event, as SPEC §5.1 says. (T20)
@@ -113,9 +115,10 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   ("Chicago opens once its data is fresh") so nobody assumes the round is one city. (T14)
 - Peer notes (`feedback/peer-notes.md`) hadn't arrived when T14 ran: when they do, ship one fix per note and add it to
   the next changelog entry with `source: "peer note PN-n"` (PROG-3 needs 2). (T14)
-- H1 parity test: once T08 merges, build the real model prompt in `tests/test_h1.py`
+- ~~H1 parity test: once T08 merges, build the real model prompt in `tests/test_h1.py`
   (`model_prompt.build_prompt(models_llm.facts_for(question, snapshot))`) and assert it contains the same observation
-  line and NBM value the player saw (today it checks the snapshot fields `facts_for` reads, D-034). (T15)
+  line and NBM value the player saw (today it checks the snapshot fields `facts_for` reads, D-034).~~ Done in the T08
+  merge (the test also checks the model input hash moves with the observation). (T15)
 - H1 observation cadence: the latest routine METAR refreshes with `refresh_forecasts` (20 min). A 5-min refresh (e.g.
   inside `settle_h1`, plus an H1-only snapshot refresh) would show each new hourly report within minutes. (T15)
 - H1 void text: a voided H1 sends nothing (no SPEC copy); a one-line "No result for NYC 3 PM: no official reading
@@ -123,9 +126,10 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
 - H1 outage cap: if both METAR feeds stay down, an H1 waits (and alerts) forever; an admin void route, or a void after
   ~24 h with a clear reason, would let it end. Same need as the daily "never-arriving high" item. (T15)
 - `/status`: show the stored H1 observation (time, age) next to the NWS/AWC rows. (T15)
-- After T08 merges: show each model's release date and cost per call from its catalog in
+- ~~After T08 merges: show each model's release date and cost per call from its catalog in
   `partials/proof_models.html` (T08's own section can replace the partial) and beside the model's name on
-  `/leaderboard` (today both say "coming", D-035). (T18)
+  `/leaderboard` (today both say "coming", D-035).~~ Done in the T08 merge (`proof_models.html` is T08's section;
+  `leaderboard.model_facts`). (T18)
 - `/proof` feed: a "worker lag" column (`forecasts.created_at − locked_at`) and iMessage delivery time from
   `message.delivered` events would show more of the round trip; both are stored already. (T18)
 - `/leaderboard` could show the player's own row highlighted (cookie) and a per-question breakdown on a settled day;
@@ -166,8 +170,19 @@ Out-of-scope ideas and leftovers, one line each with the reason. Pick up only wh
   `[brackets]` in "Outside-user evidence"; `python scripts/usage_metrics.py --change-at <v4 deploy time>Z` for the v4
   measure; `python scripts/acceptance.py --base-url <live url>` (now expects v1–v4); replace `<PUBLIC_BASE_URL>`,
   `<GITHUB_REPO_URL>`, `<LINQ_PHONE_NUMBER>` and `<JUDGE_KEYWORD>` only in the portal text. (T23)
-- If the Nebius models (T08) ever run: update `/about` ("Open-weight AI (Nebius)" bullet and the AI tools paragraph),
+- ~~If the Nebius models (T08) ever run: update `/about` ("Open-weight AI (Nebius)" bullet and the AI tools paragraph),
   README status and known limits, and SUBMISSION's hook and "Nebius proof" (model IDs, call counts, response times,
-  the Token Factory usage screenshot); today all of them say "not running yet". (T23)
+  the Token Factory usage screenshot); today all of them say "not running yet".~~ Done in the T08 merge; Jason still
+  fills SUBMISSION's `[N]` calls / `[ms]` and the usage screenshot. (T23)
 - The evidence export's daily table uses Eastern dates for both cities; a Chicago-only player's late-evening answers
   fall on the next Eastern day. Fine for totals; a per-station zone would only matter for a per-city table. (T23)
+- ~~Nebius: replace the constructed completion fixtures with recorded bodies; confirm `reasoning_effort` and JSON
+  mode~~ Done on the T08 retry (Dec 20: both accepted; thinking arrives in `message.reasoning`). (T08)
+- Nebius: the cost estimate ignores Token Factory's cheaper cached-input price (`prompt_tokens_details.cached_tokens`,
+  64 of 183 on a gpt-oss call), so it slightly overstates spend; fine for a cap. (T08)
+- Nebius: read the `x-ratelimit-*` headers and `Retry-After` on 429 to space calls; today a 429 waits for the next
+  20-min run, which is fine at ~100 calls/day. (T08)
+- Nebius: `structured_outputs` (a JSON schema with `minimum`/`maximum`) is listed for both models and would make
+  malformed answers rarer than `json_object`; worth a live comparison. (T08)
+- Nebius: prices and release dates live in `core/model_prompt.MODEL_CATALOG`; a weekly check against
+  `GET /v1/models?verbose=true` could flag a price change on `/status`. (T08)

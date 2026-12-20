@@ -16,8 +16,10 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from app.channels import formatting
 from app.channels.linq import messages
 from app.config import Settings
+from app.core import model_prompt
 from app.core.reference import p_ref
 from app.core.scoring import brier, hourly_temp_outcome
 from app.core.thresholds import band_for
@@ -28,7 +30,7 @@ from app.db import session_scope
 from app.jobs import tasks
 from app.main import create_app
 from app.models import ForecastSnapshot, JobRun, Question, Score, Settlement
-from app.services import history, leaderboard, play, settlement, slate
+from app.services import history, leaderboard, models_llm, play, settlement, slate
 from tests.settle_fakes import RecordingNotifier, job_ctx, run
 from tests.slate_fakes import add_model_snapshot, add_player, metar_body, seed_all, seed_obs, utc
 from tests.test_blind_routes import count_patterns, find_leaks, get_routes, probability_patterns
@@ -228,7 +230,14 @@ def test_prompt_facts_equal_model_facts_and_the_obs_drives_new_snapshots(db) -> 
         assert prompt_facts == model_facts and shown.snapshot_id == snap.id
         assert (shown.obs_time_utc, shown.obs_temp_f) == (utc(2026, 12, 18, 14, 51), 42.08)
         lines = messages.question_lines(shown, at, first=False)
+        # T08 merged: build the real model prompt from that snapshot; it carries the player's facts word for word.
+        facts = models_llm.facts_for(question, snap)
+        asked = model_prompt.build_prompt(facts)
     assert lines[1].endswith("for that hour (run 13Z) · Latest obs: 42.08°F at 9:51 AM EST")
+    assert "Latest routine observation: 42.08°F at 9:51 AM EST." in asked
+    assert f"at that hour: {formatting.temp_f(shown.nbm_value_f)} (NBM run 2026-12-18T13Z)." in asked
+    assert f"at least {formatting.temp_f(shown.threshold_f)}?" in asked
+    assert f"at {formatting.clock_label(shown.target_time_utc, 'America/New_York')} on Fri Dec 18, 2026" in asked
     # Same inputs → same hash → no new version; a new routine observation → v2 with it, reported for the model hook.
     assert h1.id not in refresh(db, at + timedelta(minutes=20)).new_snapshots
     with session_scope(db) as session:
@@ -238,6 +247,11 @@ def test_prompt_facts_equal_model_facts_and_the_obs_drives_new_snapshots(db) -> 
     v1, v2 = snapshots(db, h1.id)
     assert (v2.obs_time_utc, v2.obs_temp_f) == (utc(2026, 12, 18, 15, 51), 42.98)
     assert v2.input_hash != v1.input_hash and v2.nbm_value_f == v1.nbm_value_f and v2.p_ref == v1.p_ref
+    # …and the models' input hash moves with the observation too, so they are asked again (T08 gate).
+    with session_scope(db) as session:
+        question = session.get(Question, h1.id)
+        assert model_prompt.input_hash(models_llm.facts_for(question, v2)) != model_prompt.input_hash(
+            models_llm.facts_for(question, v1)) == model_prompt.input_hash(facts)
 
 
 def test_snapshot_hash_covers_the_observation_only_for_h1(db) -> None:

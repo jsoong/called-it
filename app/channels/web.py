@@ -6,7 +6,7 @@
 `/about`, `/changelog` and `/benchmark` (T20, behind the BENCH-5 gate in `services/benchmark.py`) are real pages.
 T18: `/leaderboard` (WEB-6, `services/leaderboard.board_page`), the anonymized text feed on `/proof` and at
 `/api/turns` (WEB-7, `services/proof.text_feed`), and the share block after a replay and a live round (WEB-8,
-`channels/share.py`).
+`channels/share.py`). T08: the Nebius models on `/proof` and at `/proof.json` (MOD-5, MOD-6, `services/proof.nebius_proof`).
 """
 
 from __future__ import annotations
@@ -422,11 +422,12 @@ def _text_feed(request: Request) -> proof.TextFeed:
 @router.get("/proof", response_class=HTMLResponse)
 def proof_page(request: Request) -> HTMLResponse:
     """Proof page: the Linq craft list with live counts (T12), the anonymized live text feed (T18, WEB-7) and the
-    Nebius models (coming with T08; no numbers until real calls are logged)."""
+    Nebius models with their logged calls (T08, MOD-5/MOD-6; a model's answer stays masked until its question settles)."""
     with session_scope(request.app.state.session_factory) as session:
         craft = proof.linq_craft(session)
+        nebius = proof.nebius_proof(session, request.app.state.settings)
     return render(request, "proof.html", craft=craft, feed=_text_feed(request), models=_models(request),
-                  now=received_at(request))
+                  nebius=nebius, now=received_at(request))
 
 
 @router.get("/api/turns")
@@ -434,6 +435,35 @@ def api_turns(request: Request) -> JSONResponse:
     """The anonymized text feed as JSON (the Linq brief's redacted recent turns): no phone numbers, chat ids, names,
     message text or probabilities."""
     return JSONResponse(proof.feed_json(_text_feed(request)))
+
+
+def _iso(value: datetime | None) -> str | None:
+    return as_utc(value).isoformat() if value is not None else None
+
+
+@router.get("/proof.json")
+def proof_json(request: Request) -> JSONResponse:
+    """The Nebius proof as JSON (MOD-5; Nebius brief "server responses"): model ids, calls, median response time,
+    one sample request/response (answer masked until its question settles)."""
+    with session_scope(request.app.state.session_factory) as session:
+        nebius = proof.nebius_proof(session, request.app.state.settings)
+    models = [{"model_id": m.model_id, "name": m.name, "family": m.family, "developer": m.developer,
+               "release_date": m.release_date.isoformat() if m.release_date else None, "license": m.license,
+               "price_usd_per_million_tokens": ({"input": m.price_in_per_m, "output": m.price_out_per_m}
+                                                if m.price_in_per_m is not None else None),
+               "calls": m.calls, "answers": m.answers, "no_forecast": m.no_forecast,
+               "median_response_ms": m.p50_latency_ms, "avg_cost_usd_per_call": m.avg_cost_usd,
+               "last_answer_at": _iso(m.last_answer_at)} for m in nebius.models]
+    sample = None
+    if nebius.sample is not None:
+        s = nebius.sample
+        sample = {"model_id": s.model_id, "name": s.name, "at": _iso(s.at), "response_ms": s.latency_ms,
+                  "tokens_in": s.tokens_in, "tokens_out": s.tokens_out, "cost_usd": s.cost_usd,
+                  "request": s.request, "answer": s.answer, "answer_masked": s.masked, "prompt_hash": s.prompt_hash,
+                  "input_hash": s.input_hash}
+    return JSONResponse({"nebius": {"base_url": request.app.state.settings.nebius_base_url,
+                                    "configured": nebius.configured, "total_calls": nebius.total_calls,
+                                    "models": models, "sample": sample}})
 
 
 @router.get("/about", response_class=HTMLResponse)

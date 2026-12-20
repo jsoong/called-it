@@ -202,12 +202,19 @@ def _webhook_event_message(conn: Connection) -> None:
                             unique=True)
 
 
+def _model_snapshot_request(conn: Connection) -> None:
+    """v5 (T08): `model_snapshots.request_body`, the exact JSON sent to Nebius (no key), so every logged call shows
+    its request beside its raw response (MOD-4) and `/proof` can print a real sample (MOD-5)."""
+    add_column_if_missing(conn, "model_snapshots", "request_body", "TEXT")
+
+
 # Append new steps here (never edit or reorder applied ones). Each must be idempotent.
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(1, "baseline: SPEC §4 tables", _baseline),
     Migration(2, "forecast_snapshots.nbm_model", _snapshot_anchor_model),
     Migration(3, "message_log.question_id", _message_log_question),
     Migration(4, "webhook_events.message_id + attempts", _webhook_event_message),
+    Migration(5, "model_snapshots.request_body", _model_snapshot_request),
 )
 
 

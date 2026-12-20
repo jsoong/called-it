@@ -26,3 +26,4 @@ Written by the autopilot at each merge (times ET; active = agent working time, e
 | Sat 15:06 ET | T22 | Hardening: invariants, privacy, acceptance script | medium → xhigh | 1 | 24m | 0 | 0m |
 | Sat 15:33 ET | T21 | v4: fix from outside-user feedback | medium → xhigh | 1 | 22m | 0 | 0m |
 | Sat 15:55 ET | T23 | Release v4: README, proof, submission draft | low → xhigh | 1 | 16m | 0 | 0m |
+| Sun 06:10 ET | T08 | Nebius open models: input-hash snapshots | medium → xhigh | 3 | 46m | 0 | 0m |

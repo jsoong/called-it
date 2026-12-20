@@ -147,6 +147,7 @@ class ModelSnapshot(Base):
     raw_response: Mapped[str | None] = mapped_column(Text)
     prompt_hash: Mapped[str | None] = mapped_column(String(64))
     error: Mapped[str | None] = mapped_column(Text)  # why p is None (invalid JSON, timeout, spend cap…)
+    request_body: Mapped[str | None] = mapped_column(Text)  # the exact JSON sent (never the key); T08, migration 5
 
 
 class Forecast(Base):

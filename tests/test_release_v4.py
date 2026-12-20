@@ -70,9 +70,11 @@ def test_about_says_what_is_live_in_v4_and_what_is_not(tmp_path: Path, clean_env
     with make_client(tmp_path, clock) as client:
         html = client.get("/about").text
     for text in ("Live now (v4)", "by text (iMessage or SMS through Linq)", "PLAY (or START)",
-                 "7 out of 10", "not running yet", "no forecast", "What we store", "salted hash",
+                 "7 out of 10", "answer every live question from a background job", "no forecast",
+                 "What we store", "salted hash",
                  "leave out testers"):
         assert text in html, text
+    assert "not running yet" not in html  # true until T08 merged; the models run now
     assert "joins the same live round next" not in html
     assert "make their own forecasts from the same facts players see; they never" not in html
     assert not BANNED.search(html)

@@ -23,6 +23,13 @@ T16 job:
 - `alerts_check` (5 min): any registered job whose latest finished run failed 2+ times in a row → a ≤ 10-line post to
   `ALERT_WEBHOOK_URL`, at most once per job per hour (`app/ops/alerts.py`, OPS-3). Fails when a post failed.
 
+T08 job:
+- `refresh_models` (20 min, first run 60 s after start): input-hash-gated Nebius calls for every open question and
+  configured model (`services/models_llm.py`, SPEC §5.9). Also triggered right after `refresh_forecasts`/`roll_slate`
+  write a new snapshot (`trigger_refresh_models`, which logs but never fails the weather job). Fails when a call got no
+  usable HTTP answer (402 credits, 429, 5xx, timeout) or the daily spend limit stopped calls, so alerts fire. Off (OK)
+  without `NEBIUS_API_KEY` or models.
+
 T12 job:
 - `process_webhooks` (60 s): Linq webhook events left `pending` after a restart (≥ 30 s old), `working` rows whose
   worker died (≥ 5 min), and `error` rows (up to 5 attempts), oldest first, through the bot (`channels/linq/bot.py`).
@@ -48,7 +55,7 @@ from app.data.inputs import refresh_inputs
 from app.data.observations import refresh_observation
 from app.jobs.scheduler import HEARTBEAT_EVERY, JobContext, JobRegistry
 from app.ops import alerts
-from app.services import notify, settlement, slate
+from app.services import models_llm, notify, settlement, slate
 
 log = logging.getLogger(__name__)
 
@@ -61,6 +68,8 @@ SETTLE_DAILY_EVERY = timedelta(minutes=15)
 SETTLE_H1_EVERY = timedelta(minutes=5)  # SPEC §8.1
 FLUSH_HELD_EVERY = timedelta(minutes=5)
 ALERTS_CHECK_EVERY = timedelta(minutes=5)
+REFRESH_MODELS_EVERY = timedelta(minutes=20)
+REFRESH_MODELS_FIRST_RUN = timedelta(seconds=60)  # after refresh_forecasts' first run (30 s) on a fresh deploy
 
 
 class WeatherRefreshError(RuntimeError):
@@ -83,6 +92,10 @@ class AlertDeliveryFailed(RuntimeError):
     """At least one due failure alert could not be posted to `ALERT_WEBHOOK_URL` (retried at the next check)."""
 
 
+class ModelRefreshError(RuntimeError):
+    """A Nebius call got no usable HTTP answer, or the daily spend limit stopped calls (the rest still ran)."""
+
+
 class WebhookEventsFailed(RuntimeError):
     """At least one Linq webhook event ended `error` in the sweep (retried at the next one, up to 5 attempts)."""
 
@@ -96,12 +109,24 @@ def lease_heartbeat(ctx: JobContext) -> None:
     ctx.lease.heartbeat(ctx.now())
 
 
+async def run_refresh_models(ctx: JobContext, question_ids: Sequence[int] | None = None) -> models_llm.ModelsReport:
+    """Input-hash-gated Nebius calls (SPEC §5.9) for every open question, or only `question_ids`."""
+    return await models_llm.refresh_models(ctx.http_client(), ctx.session_factory, ctx.settings, clock=ctx.clock,
+                                           question_ids=question_ids)
+
+
 async def trigger_refresh_models(ctx: JobContext, question_ids: Sequence[int]) -> None:
-    """Hook called whenever questions get a new forecast snapshot (SPEC §5.9: `refresh_models` runs right after
-    `refresh_forecasts` writes one). No-op until T08 wires the input-hash-gated Nebius calls in here."""
-    if question_ids:
-        log.info("refresh_models hook: new snapshots for questions %s (Nebius models arrive with T08)",
-                 list(question_ids))
+    """Hook called whenever questions get a new forecast snapshot (SPEC §5.9, §8.1: `refresh_models` runs right after
+    `refresh_forecasts` writes one). Model trouble is logged here and reported by the `refresh_models` job, never as
+    a failure of the weather job that called the hook."""
+    if not question_ids:
+        return
+    try:
+        report = await run_refresh_models(ctx, list(question_ids))
+    except Exception as exc:  # the scheduled refresh_models job records failures; the weather job must not fail
+        log.warning("refresh_models after new snapshots failed: %s", type(exc).__name__)
+        return
+    log.info("refresh_models after new snapshots for questions %s: %s", list(question_ids), report.summary())
 
 
 def _refresh_slate(ctx: JobContext) -> slate.SlateReport:
@@ -199,6 +224,17 @@ async def alerts_check(ctx: JobContext) -> None:
         log.info("alerts_check: %s", report.summary())
     if report.failed:
         raise AlertDeliveryFailed("; ".join(f"{job}: {error}" for job, error in sorted(report.failed.items()))[:400])
+
+
+@REGISTRY.job("refresh_models", every=REFRESH_MODELS_EVERY, start_after=REFRESH_MODELS_FIRST_RUN)
+async def refresh_models(ctx: JobContext) -> None:
+    """Ask each configured Nebius model about each open question whose facts changed since its last answer (SPEC
+    §5.9, §8.1). Never on a user request path."""
+    report = await run_refresh_models(ctx)
+    if report.calls or report.capped or report.disabled is None:
+        log.info("refresh_models: %s", report.summary())
+    if report.needs_attention:
+        raise ModelRefreshError(report.summary()[:400])
 
 
 @REGISTRY.job("process_webhooks", every=PROCESS_WEBHOOKS_EVERY)

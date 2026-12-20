@@ -25,8 +25,9 @@ from datetime import date, datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.model_prompt import card_for
 from app.core.scoring import ScoreEntry, aggregate_leaderboard, brier, edge
-from app.models import Forecast, ForecastSnapshot, Player, Question, Score, Settlement
+from app.models import Forecast, ForecastSnapshot, ModelSnapshot, Player, Question, Score, Settlement
 from app.services import play, slate
 from app.services.play import HiddenNumbers, ModelNames
 from app.stations import get_station
@@ -258,6 +259,15 @@ class JoinedCounts:
 
 
 @dataclass(frozen=True)
+class ModelFacts:
+    """MOD-6 beside a model's name: its public release date (catalog, `None` when unknown) and the average logged cost
+    of one call (`None` before any call with token counts)."""
+
+    release_date: date | None
+    avg_cost_usd: float | None
+
+
+@dataclass(frozen=True)
 class BoardPage:
     """Everything `/leaderboard` shows for one cohort."""
 
@@ -265,7 +275,8 @@ class BoardPage:
     rows: tuple[BoardRow, ...]
     counts: CohortCounts
     joined: JoinedCounts
-    waiting_models: tuple[str, ...]  # configured models with no scored pick yet (shown as "coming")
+    waiting_models: tuple[str, ...]  # configured models with no scored pick yet
+    model_facts: dict[str, ModelFacts] | None = None  # by row key `model:<id>` (T08 catalog + call log)
 
 
 def _kind_of(key: str) -> str:
@@ -309,13 +320,24 @@ def joined_counts(session: Session) -> JoinedCounts:
     return JoinedCounts(outside_web=web, outside_text=text, testers=testers)
 
 
+def model_facts(session: Session, model_id: str) -> ModelFacts:
+    """A model's public release date (T08 catalog) and average logged cost per call (MOD-6)."""
+    card = card_for(model_id)
+    avg = session.scalar(select(func.avg(ModelSnapshot.cost_usd))
+                         .where(ModelSnapshot.model_id == model_id, ModelSnapshot.cost_usd.is_not(None)))
+    return ModelFacts(release_date=card.release_date if card.known else None,
+                      avg_cost_usd=float(avg) if avg is not None else None)
+
+
 def board_page(session: Session, models: ModelNames = (), cohort: str = COHORT_OUTSIDE) -> BoardPage:
-    """The public board for one cohort, its counters, and which configured models have no scored pick yet."""
+    """The public board for one cohort, its counters, which configured models have no scored pick yet, and each
+    model row's release date and cost per call."""
     rows = board_rows(session, models, cohort)
     scored = {row.key for row in rows if row.kind == "model"}
     waiting = tuple(name for model_id, name in models if REF_MODEL_PREFIX + model_id not in scored)
+    facts = {key: model_facts(session, key.removeprefix(REF_MODEL_PREFIX)) for key in scored}
     return BoardPage(cohort=cohort, rows=rows, counts=cohort_counts(session), joined=joined_counts(session),
-                     waiting_models=waiting)
+                     waiting_models=waiting, model_facts=facts)
 
 
 def player_standing(session: Session, player: Player) -> tuple[PlayerRow | None, int]:

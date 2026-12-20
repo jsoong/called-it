@@ -17,9 +17,9 @@
 <div class="card" id="feed">
   {% include "partials/proof_feed.html" %}
 </div>
-<div class="card">
+<div class="card" id="nebius">
   <h2 style="margin-top:0">Open-weight AI forecasters</h2>
-  <p>The open-weight models we ask for a probability on every question: model IDs, how many calls, typical latency, and one full sample request and response.</p>
+  <p>Open-weight models on Nebius Token Factory, asked for a probability on every live question. They see exactly the facts you see before you lock (station, day or hour, threshold, the morning NBM forecast and its run, and for the hourly question the latest observation), never the simulations. A background job asks them only when those facts change, so no AI call ever happens while you play; your reveal shows the answer each model gave before you locked, with its time and response time.</p>
   {% include "partials/proof_models.html" %}
 </div>
 {% endblock %}

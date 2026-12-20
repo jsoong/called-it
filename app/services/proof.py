@@ -1,25 +1,35 @@
 """Data for `/proof` (SPEC §6.1). T12: the Linq craft list — what the text bot does beyond sending text, each with a
 live count from `message_log` / `webhook_events` / `app_kv`. T18: the anonymized live text feed (WEB-7: the last 10
 round trips with channel, question code, typing, tapback and reply time; also `/api/turns`) and the sender counts.
-The Nebius part (MOD-5, MOD-6) comes with T08; until then the page says the models are coming.
+T08: the Nebius part (MOD-5, MOD-6) — model IDs, family, release date, price, calls, answers, median response time and
+one real logged request/response (also `/proof.json`).
 
-Only metadata and aggregate counts: no phone numbers, chat ids, message text, and no probabilities at all — not even
-after settlement (I1, I4).
+Only metadata and aggregate counts: no phone numbers, chat ids or message text. The text feed shows no probabilities
+at all — not even after settlement (I1, I4). The Nebius sample shows a model's answer only once its question settled
+(where the blind rule ends, as on the leaderboard); before that the answer is masked.
 """
 
 from __future__ import annotations
 
+import json
+import statistics
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import AppKV, MessageLog, Question, WebhookEvent
+from app.config import Settings
+from app.core import model_prompt as mp
+from app.data.nebius import read_completion
+from app.models import AppKV, MessageLog, ModelSnapshot, Question, WebhookEvent
+from app.services.models_llm import is_final, is_no_forecast
 from app.services.players import contact_counts
+from app.services.slate import STATUS_SETTLED
 from app.timeutil import as_utc, iso_utc
 
 SENT = "sent"
+MASK = "hidden until this question settles"
 
 
 @dataclass(frozen=True)
@@ -63,6 +73,113 @@ def linq_craft(session: Session) -> list[CraftItem]:
         CraftItem("Group-chat guard", "In a group chat the bot answers once, asking people to text 1-on-1 so forecasts "
                   "stay blind.", "group chats", groups, "group chats answered once"),
     ]
+
+
+# ================================================================================================== Nebius
+@dataclass(frozen=True)
+class ModelProof:
+    """One configured Nebius model on `/proof`: identity, catalog facts and live call statistics."""
+
+    model_id: str
+    name: str
+    family: str
+    developer: str
+    release_date: date | None
+    license: str
+    price_in_per_m: float | None
+    price_out_per_m: float | None
+    card_url: str
+    calls: int
+    answers: int
+    no_forecast: int
+    p50_latency_ms: int | None
+    avg_cost_usd: float | None
+    last_answer_at: datetime | None
+
+
+@dataclass(frozen=True)
+class SampleCall:
+    """One logged call, as sent and as answered (`answer` masked until the question settles)."""
+
+    model_id: str
+    name: str
+    at: datetime
+    latency_ms: int | None
+    tokens_in: int | None
+    tokens_out: int | None
+    cost_usd: float | None
+    request: str
+    answer: str
+    masked: bool
+    prompt_hash: str | None
+    input_hash: str
+
+
+@dataclass(frozen=True)
+class NebiusProof:
+    """The Nebius section of `/proof`: `models` in display order, totals and one sample call."""
+
+    configured: bool
+    models: list[ModelProof]
+    total_calls: int
+    sample: SampleCall | None
+
+
+def model_proof(session: Session, model_id: str, name: str) -> ModelProof:
+    """Catalog facts plus counts over every logged call of one model (latency = median over answered calls)."""
+    card = mp.card_for(model_id)
+    rows = list(session.scalars(select(ModelSnapshot).where(ModelSnapshot.model_id == model_id)))
+    answered = [r for r in rows if is_final(r)]  # the model replied (valid, or malformed): its response time counts
+    latencies = [r.latency_ms for r in answered if r.latency_ms is not None]
+    costs = [r.cost_usd for r in rows if r.cost_usd is not None]
+    valid = [r for r in rows if r.p is not None]
+    return ModelProof(
+        model_id=model_id, name=name, family=card.family, developer=card.developer, release_date=card.release_date,
+        license=card.license, price_in_per_m=card.price_in_per_m if card.known else None,
+        price_out_per_m=card.price_out_per_m if card.known else None, card_url=card.card_url, calls=len(rows),
+        answers=len(valid), no_forecast=sum(1 for r in rows if is_no_forecast(r)),
+        p50_latency_ms=round(statistics.median(latencies)) if latencies else None,
+        avg_cost_usd=statistics.fmean(costs) if costs else None,
+        last_answer_at=as_utc(max(r.model_ts for r in valid)) if valid else None)
+
+
+def _pretty(text: str | None) -> str:
+    if text is None:
+        return ""
+    try:
+        return json.dumps(json.loads(text), indent=2, ensure_ascii=False)
+    except ValueError:
+        return text
+
+
+def sample_call(session: Session, names: dict[str, str]) -> SampleCall | None:
+    """The newest logged call with a valid answer and a stored request: from a settled question when there is one
+    (answer shown), else the newest overall with the answer masked — its question may still be open (I1)."""
+    base = (select(ModelSnapshot).join(Question, Question.id == ModelSnapshot.question_id)
+            .where(ModelSnapshot.p.is_not(None), ModelSnapshot.request_body.is_not(None),
+                   ModelSnapshot.model_id.in_(list(names)), Question.is_shadow.is_(False))
+            .order_by(ModelSnapshot.model_ts.desc(), ModelSnapshot.id.desc()).limit(1))
+    row = session.scalars(base.where(Question.status == STATUS_SETTLED)).first()
+    masked = row is None
+    if row is None:
+        row = session.scalars(base).first()
+    if row is None:
+        return None
+    content = read_completion(row.raw_response or "")[0]
+    answer = '{"probability": "' + MASK + '"}' if masked else _pretty(content)
+    return SampleCall(model_id=row.model_id, name=names.get(row.model_id, row.model_id), at=as_utc(row.model_ts),
+                      latency_ms=row.latency_ms, tokens_in=row.tokens_in, tokens_out=row.tokens_out,
+                      cost_usd=row.cost_usd, request=_pretty(row.request_body), answer=answer, masked=masked,
+                      prompt_hash=row.prompt_hash, input_hash=row.input_hash)
+
+
+def nebius_proof(session: Session, settings: Settings) -> NebiusProof:
+    """Everything `/proof` and `/proof.json` show about the Nebius models (MOD-5, MOD-6)."""
+    pairs = settings.nebius_model_list
+    names = dict(pairs)
+    total = int(session.scalar(select(func.count(ModelSnapshot.id))) or 0)
+    return NebiusProof(configured=bool(pairs), models=[model_proof(session, mid, name) for mid, name in pairs],
+                       total_calls=total, sample=sample_call(session, names) if names else None)
 
 
 # ============================================================================================ live text feed

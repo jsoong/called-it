@@ -97,13 +97,15 @@ class RawSims:
 
 @dataclass(frozen=True)
 class ModelPick:
-    """One Nebius model's probability at `model_ts` (`p=None` → "no forecast")."""
+    """One Nebius model's probability at `model_ts` (`p=None` → "no forecast"), with the response time of the call
+    that produced it (`latency_ms`, shown beside the pick: Nebius brief, D-032)."""
 
     model_id: str
     name: str
     p: float | None
     model_ts: datetime | None
     snapshot_id: int | None
+    latency_ms: int | None = None
 
 
 @dataclass(frozen=True)
@@ -281,11 +283,13 @@ def _model_picks(snapshots: Sequence[ModelSnapshot], models: ModelNames) -> tupl
     for model_id, name in models:
         row = by_id.get(model_id)
         picks.append(ModelPick(model_id, name, valid_probability(row.p) if row else None,
-                               row.model_ts if row else None, row.id if row else None))
+                               row.model_ts if row else None, row.id if row else None,
+                               row.latency_ms if row else None))
     configured = {model_id for model_id, _ in models}
     for row in sorted(snapshots, key=lambda s: s.model_id):
         if row.model_id not in configured:
-            picks.append(ModelPick(row.model_id, row.model_id, valid_probability(row.p), row.model_ts, row.id))
+            picks.append(ModelPick(row.model_id, row.model_id, valid_probability(row.p), row.model_ts, row.id,
+                                   row.latency_ms))
     return tuple(picks)
 
 

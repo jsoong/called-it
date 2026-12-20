@@ -195,3 +195,4 @@ li { margin: 0.3rem 0; }
 .counter-list strong { font-size: 1.25rem; }
 .feed-table { min-width: 38rem; }
 .feed-table td { font-weight: 400; }
+.proof-sample { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--note-bg, #f5f5f5); padding: 0.75rem; border-radius: 6px; font-size: 16px; }
